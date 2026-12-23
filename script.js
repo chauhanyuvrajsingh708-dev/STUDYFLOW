@@ -79,7 +79,8 @@ const logoutBtn = document.getElementById("logoutBtn");
 const userEmail = document.getElementById("userEmail");
 
 let isSignup = false;
-
+authUsername.hidden = true;
+authUsername.required = false;
 authToggle.addEventListener("click", () => {
   isSignup = !isSignup;
 
@@ -96,7 +97,8 @@ authToggle.addEventListener("click", () => {
   authPassword.autocomplete = isSignup
     ? "new-password"
     : "current-password";
-
+authUsername.hidden = !isSignup;
+authUsername.required = isSignup;
   authMessage.textContent = "";
 });
 authForm.addEventListener("submit", async (e) => {

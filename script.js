@@ -1,5 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  deleteUser
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import {
   getFirestore,
   doc,
   getDoc,
@@ -67,6 +75,7 @@ const appScreen = document.querySelector(".app");
 const authForm = document.getElementById("authForm");
 const authEmail = document.getElementById("authEmail");
 const authPassword = document.getElementById("authPassword");
+const authUsername = document.getElementById("authUsername");
 const authSubmit = document.getElementById("authSubmit");
 const authToggle = document.getElementById("authToggle");
 const authSubtitle = document.getElementById("authSubtitle");
@@ -96,38 +105,82 @@ authToggle.addEventListener("click", () => {
 
   authMessage.textContent = "";
 });
-
-authForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
   const email = authEmail.value.trim();
   const password = authPassword.value;
+  const username = authUsername.value.trim();
+  const usernameKey = username.toLowerCase();
 
-  authSubmit.disabled = true;
-  authMessage.textContent = "Please wait...";
+  authMessage.textContent = "";
 
   try {
-    if (isSignup) {
-      await createUserWithEmailAndPassword(auth, email, password);
+    authSubmit.disabled = true;
+
+    if (isSignUp) {
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        throw new Error("Username must be 3-20 characters. Use letters, numbers or _.");
+      }
+
+      const credential = await createUserWithEmailAndPassword(
+        auth, email, password
+      );
+
+      const user = credential.user;
+
+      try {
+        await runTransaction(db, async (transaction) => {
+          const usernameRef = doc(db, "usernames", usernameKey);
+          const userRef = doc(db, "users", user.uid);
+
+          const usernameSnapshot = await transaction.get(usernameRef);
+
+          if (usernameSnapshot.exists()) {
+            throw new Error("USERNAME_TAKEN");
+          }
+
+          transaction.set(usernameRef, {
+            uid: user.uid,
+            username: usernameKey
+          });
+
+          transaction.set(userRef, {
+            username: username,
+            email: email,
+            tasks: [],
+            notes: "",
+            createdAt: serverTimestamp()
+          });
+        });
+
+        authMessage.textContent = "Account created successfully!";
+
+      } catch (error) {
+        await deleteUser(user).catch(() => {});
+        throw error;
+      }
+
     } else {
       await signInWithEmailAndPassword(auth, email, password);
+      authMessage.textContent = "Login successful!";
     }
+
   } catch (error) {
-    const messages = {
-      "auth/email-already-in-use": "This email is already registered.",
-      "auth/invalid-email": "Please enter a valid email.",
-      "auth/weak-password": "Password must be at least 6 characters.",
-      "auth/invalid-credential": "Incorrect email or password.",
-      "auth/network-request-failed": "Check your internet connection."
-    };
+    console.error("Authentication error:", error);
 
     authMessage.textContent =
-      messages[error.code] || "Something went wrong. Please try again.";
+      error.message === "USERNAME_TAKEN"
+        ? "This username is already taken!"
+        : error.message;
 
   } finally {
     authSubmit.disabled = false;
   }
 });
+
+
+   
 
 onAuthStateChanged(auth, async (user) => {
   dataLoaded = false;

@@ -14,13 +14,15 @@
     <p id="authSubtitle">Welcome back! Sign in to continue.</p>
 
     <form id="authForm">
-      <input
-        id="authEmail"
-        type="email"
-        placeholder="Email address"
-        autocomplete="email"
-        required
-      >
+     <input
+  type="text"
+  id="authUsername"
+  placeholder="Choose a username"
+  autocomplete="username"
+  minlength="3"
+  maxlength="20"
+  required
+/>
 
       <input
         id="authPassword"

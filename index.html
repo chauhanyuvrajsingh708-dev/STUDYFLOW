@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow — Personal Study Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">✦ StudyFlow<span>.</span></div>
+      <p class="nav-label">WORKSPACE</p>
+
+      <nav>
+        <a class="active" href="#dashboard">⌂ Dashboard</a>
+        <a href="#planner">▦ My Planner</a>
+        <a href="#subjects">▤ Subjects</a>
+        <a href="#focus">◷ Focus Room</a>
+        <a href="#notes">✎ My Notes</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <p>✧ Small steps every day lead to big results.</p>
+        <button id="themeBtn">☼ Switch theme</button>
+      </div>
+    </aside>
+
+    <main class="main" id="dashboard">
+      <header class="topbar">
+        <div class="mobile-brand">✦ StudyFlow.</div>
+        <p>Your space to focus and grow</p>
+        <div class="avatar">S</div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
+          <h1>Make today<br><span>count.</span></h1>
+          <p>One task at a time. One step closer to your goals.</p>
+          <div id="todayDate">Your day starts here</div>
+        </div>
+        <div class="hero-art">🎯</div>
+      </section>
+
+      <section class="stats">
+        <div class="stat">
+          <p>Total tasks</p>
+          <strong id="totalTasks">0</strong>
+          <small>Tasks in your planner</small>
+        </div>
+        <div class="stat">
+          <p>Completed</p>
+          <strong id="completedTasks">0</strong>
+          <small>Tasks finished</small>
+        </div>
+        <div class="stat">
+          <p>Daily progress</p>
+          <strong id="progressPercent">0%</strong>
+          <div class="progress-track">
+            <div id="progressBar"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="planner">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">GET THINGS DONE</p>
+            <h2>Today's Planner</h2>
+          </div>
+        </div>
+
+        <div class="task-form">
+          <input id="taskInput" type="text" placeholder="What do you want to study today?">
+          <select id="subjectSelect">
+            <option>Physics</option>
+            <option>Chemistry</option>
+            <option>Mathematics</option>
+            <option>Revision</option>
+            <option>Other</option>
+          </select>
+          <button id="addTaskBtn">+ Add task</button>
+        </div>
+
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <section class="section" id="subjects">
+        <p class="eyebrow">KEEP LEARNING</p>
+        <h2>Your Subjects</h2>
+
+        <div class="subject-grid">
+          <div class="subject-card physics">
+            <div class="subject-icon">⚡</div>
+            <h3>Physics</h3>
+            <p>Concepts & numericals</p>
+          </div>
+
+          <div class="subject-card chemistry">
+            <div class="subject-icon">⚗️</div>
+            <h3>Chemistry</h3>
+            <p>Reactions & concepts</p>
+          </div>
+
+          <div class="subject-card maths">
+            <div class="subject-icon">∑</div>
+            <h3>Mathematics</h3>
+            <p>Practice & problem solving</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="focus">
+        <p class="eyebrow">DEEP WORK SESSION</p>
+        <h2>Focus Room</h2>
+
+        <div class="focus-card">
+          <div>
+            <h3>Focus on what matters.</h3>
+            <p>Take a deep breath and begin.</p>
+            <div class="timer-modes">
+              <button class="mode active" data-minutes="25" data-label="FOCUS SESSION">Focus 25</button>
+              <button class="mode" data-minutes="5" data-label="SHORT BREAK">Break 5</button>
+              <button class="mode" data-minutes="15" data-label="LONG BREAK">Break 15</button>
+            </div>
+          </div>
+
+          <div class="timer-area">
+            <p id="timerLabel">FOCUS SESSION</p>
+            <div id="timerDisplay">25:00</div>
+            <div class="timer-controls">
+              <button id="startTimer">Start</button>
+              <button id="pauseTimer">Pause</button>
+              <button id="resetTimer">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="notes">
+        <p class="eyebrow">SAVE YOUR THOUGHTS</p>
+        <h2>Quick Notes</h2>
+        <textarea id="notesInput" placeholder="Write your important notes here..."></textarea>
+        <p id="savedLabel">● Auto-save on</p>
+      </section>
+
+      <footer>
+        <span>✦ StudyFlow.</span>
+        <span>Designed for focus. Built for progress.</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

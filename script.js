@@ -1,0 +1,340 @@
+
+"use strict";
+
+/* =================================
+   STUDYFLOW - JAVASCRIPT
+================================= */
+
+
+/* 1. DATE */
+
+const dateElement = document.getElementById("todayDate");
+
+if (dateElement) {
+  dateElement.textContent = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+
+/* 2. SAFE LOCAL STORAGE */
+
+function loadData(key, fallback) {
+  try {
+    const data = localStorage.getItem(key);
+    return data === null ? fallback : JSON.parse(data);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+
+/* 3. TASK PLANNER */
+
+const taskInput = document.getElementById("taskInput");
+const subjectSelect = document.getElementById("subjectSelect");
+const taskList = document.getElementById("taskList");
+const addTaskBtn = document.getElementById("addTaskBtn");
+
+let tasks = loadData("sf_tasks", []);
+
+if (!Array.isArray(tasks)) {
+  tasks = [];
+}
+
+function saveTasks() {
+  localStorage.setItem("sf_tasks", JSON.stringify(tasks));
+}
+
+function updateStats() {
+  const total = tasks.length;
+  const completed = tasks.filter(task => task.done).length;
+
+  const percent = total === 0
+    ? 0
+    : Math.round((completed / total) * 100);
+
+  document.getElementById("totalTasks").textContent = total;
+
+  document.getElementById("completedTasks").textContent = completed;
+
+  document.getElementById("progressPercent").textContent = percent + "%";
+
+  document.getElementById("progressBar").style.width = percent + "%";
+}
+
+
+function renderTasks() {
+  taskList.innerHTML = "";
+
+  if (tasks.length === 0) {
+    const empty = document.createElement("p");
+
+    empty.className = "empty";
+    empty.textContent = "No tasks yet. Add your first task!";
+
+    taskList.appendChild(empty);
+  }
+
+  tasks.forEach(task => {
+    const item = document.createElement("div");
+
+    item.className = "task-item" + (task.done ? " done" : "");
+
+    const left = document.createElement("div");
+    left.className = "task-left";
+
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = task.done;
+
+    checkbox.addEventListener("change", () => {
+      task.done = checkbox.checked;
+
+      saveTasks();
+      renderTasks();
+    });
+
+    const info = document.createElement("div");
+    info.className = "task-info";
+
+    const title = document.createElement("span");
+
+    title.className = "task-title";
+    title.textContent = task.name;
+
+    const subject = document.createElement("small");
+
+    subject.textContent = task.subject;
+
+    info.append(title, subject);
+    left.append(checkbox, info);
+
+    const deleteBtn = document.createElement("button");
+
+    deleteBtn.className = "delete-btn";
+    deleteBtn.textContent = "×";
+    deleteBtn.setAttribute("aria-label", "Delete task");
+
+    deleteBtn.addEventListener("click", () => {
+      tasks = tasks.filter(t => t.id !== task.id);
+
+      saveTasks();
+      renderTasks();
+    });
+
+    item.append(left, deleteBtn);
+
+    taskList.appendChild(item);
+  });
+
+  updateStats();
+}
+
+
+function addTask() {
+  const name = taskInput.value.trim();
+
+  if (name === "") {
+    alert("Please enter a task first!");
+    return;
+  }
+
+  tasks.push({
+    id: Date.now() + Math.random(),
+    name: name,
+    subject: subjectSelect.value,
+    done: false
+  });
+
+  taskInput.value = "";
+
+  saveTasks();
+  renderTasks();
+}
+
+
+addTaskBtn.addEventListener("click", addTask);
+
+taskInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    addTask();
+  }
+});
+
+renderTasks();
+
+
+/* 4. POMODORO TIMER */
+
+let duration = 25 * 60;
+let timeLeft = duration;
+let timer = null;
+
+let currentLabel = "FOCUS SESSION";
+
+const timerDisplay = document.getElementById("timerDisplay");
+const timerLabel = document.getElementById("timerLabel");
+
+function updateTimer() {
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+
+  timerDisplay.textContent =
+    String(minutes).padStart(2, "0") +
+    ":" +
+    String(seconds).padStart(2, "0");
+}
+
+
+function stopTimer() {
+  clearInterval(timer);
+  timer = null;
+}
+
+
+document.getElementById("startTimer").addEventListener("click", () => {
+
+  if (timer !== null) return;
+
+  timer = setInterval(() => {
+
+    if (timeLeft > 0) {
+
+      timeLeft--;
+      updateTimer();
+
+    } else {
+
+      stopTimer();
+
+      timerLabel.textContent = "SESSION COMPLETE!";
+
+      alert("Your session is complete! Great work.");
+
+    }
+
+  }, 1000);
+
+});
+
+
+document.getElementById("pauseTimer").addEventListener("click", () => {
+  stopTimer();
+});
+
+
+document.getElementById("resetTimer").addEventListener("click", () => {
+
+  stopTimer();
+
+  timeLeft = duration;
+
+  timerLabel.textContent = currentLabel;
+
+  updateTimer();
+
+});
+
+
+document.querySelectorAll(".mode").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    stopTimer();
+
+    document.querySelectorAll(".mode").forEach(mode => {
+      mode.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    duration = Number(button.dataset.minutes) * 60;
+
+    timeLeft = duration;
+
+    currentLabel = button.dataset.label;
+
+    timerLabel.textContent = currentLabel;
+
+    updateTimer();
+
+  });
+
+});
+
+updateTimer();
+
+
+/* 5. DARK AND LIGHT MODE */
+
+const themeBtn = document.getElementById("themeBtn");
+
+let theme = localStorage.getItem("sf_theme") || "dark";
+
+function applyTheme() {
+
+  document.body.classList.toggle("light", theme === "light");
+
+  themeBtn.innerHTML = theme === "light"
+    ? "☾ Switch theme"
+    : "☼ Switch theme";
+
+}
+
+applyTheme();
+
+
+themeBtn.addEventListener("click", () => {
+
+  theme = theme === "dark" ? "light" : "dark";
+
+  localStorage.setItem("sf_theme", theme);
+
+  applyTheme();
+
+});
+
+
+/* 6. AUTO-SAVING NOTES */
+
+const notesInput = document.getElementById("notesInput");
+
+const savedLabel = document.getElementById("savedLabel");
+
+notesInput.value = localStorage.getItem("sf_notes") || "";
+
+notesInput.addEventListener("input", () => {
+
+  localStorage.setItem("sf_notes", notesInput.value);
+
+  savedLabel.textContent = "● Saved";
+
+});
+
+
+/* 7. NAVIGATION ACTIVE STATE */
+
+document.querySelectorAll("nav a").forEach(link => {
+
+  link.addEventListener("click", () => {
+
+    document.querySelectorAll("nav a").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    link.classList.add("active");
+
+  });
+
+});
+
+
+/* 8. STARTUP MESSAGE */
+
+console.log("StudyFlow loaded successfully!");
+console.log("All main features initialized.");

@@ -1,7 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 
 import { getFirestore } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCM7aWhhwg8rjynUtsNgR7qyrFzH7jzpMw",
   authDomain: "studyflow-7f652.firebaseapp.com",
@@ -14,8 +20,93 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-
+const auth = getAuth(app);
 console.log("🔥 StudyFlow Firebase Connected!");
+// STUDYFLOW AUTHENTICATION
+
+const authScreen = document.getElementById("authScreen");
+const appScreen = document.querySelector(".app");
+
+const authForm = document.getElementById("authForm");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authSubmit = document.getElementById("authSubmit");
+const authToggle = document.getElementById("authToggle");
+const authSubtitle = document.getElementById("authSubtitle");
+const authMessage = document.getElementById("authMessage");
+
+const logoutBtn = document.getElementById("logoutBtn");
+const userEmail = document.getElementById("userEmail");
+
+let isSignup = false;
+
+authToggle.addEventListener("click", () => {
+  isSignup = !isSignup;
+
+  authSubmit.textContent = isSignup ? "Create Account" : "Sign In";
+
+  authSubtitle.textContent = isSignup
+    ? "Create your StudyFlow account."
+    : "Welcome back! Sign in to continue.";
+
+  authToggle.textContent = isSignup
+    ? "Already have an account? Sign in"
+    : "New here? Create an account";
+
+  authPassword.autocomplete = isSignup
+    ? "new-password"
+    : "current-password";
+
+  authMessage.textContent = "";
+});
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+
+  authSubmit.disabled = true;
+  authMessage.textContent = "Please wait...";
+
+  try {
+    if (isSignup) {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (error) {
+    const messages = {
+      "auth/email-already-in-use": "This email is already registered.",
+      "auth/invalid-email": "Please enter a valid email.",
+      "auth/weak-password": "Password must be at least 6 characters.",
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/network-request-failed": "Check your internet connection."
+    };
+
+    authMessage.textContent =
+      messages[error.code] || "Something went wrong. Please try again.";
+
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    authScreen.hidden = true;
+    appScreen.hidden = false;
+    userEmail.textContent = user.email || "Signed in";
+  } else {
+    authScreen.hidden = false;
+    appScreen.hidden = true;
+    userEmail.textContent = "";
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await signOut(auth);
+});
 "use strict";
 
 /* =================================

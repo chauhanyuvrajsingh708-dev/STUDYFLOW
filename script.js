@@ -1,4 +1,21 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 
+import { getFirestore } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCM7aWhhwg8rjynUtsNgR7qyrFzH7jzpMw",
+  authDomain: "studyflow-7f652.firebaseapp.com",
+  projectId: "studyflow-7f652",
+  storageBucket: "studyflow-7f652.firebasestorage.app",
+  messagingSenderId: "909147349092",
+  appId: "1:909147349092:web:e042b776cf831eed227f71",
+  measurementId: "G-L0QYV6251W"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+console.log("🔥 StudyFlow Firebase Connected!");
 "use strict";
 
 /* =================================

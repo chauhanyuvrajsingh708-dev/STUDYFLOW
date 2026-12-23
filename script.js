@@ -1,4 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+
 import {
   getAuth,
   createUserWithEmailAndPassword,
@@ -7,6 +8,7 @@ import {
   onAuthStateChanged,
   deleteUser
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
 import {
   getFirestore,
   doc,
@@ -15,14 +17,6 @@ import {
   serverTimestamp,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-import {   getFirestore,   doc,   getDoc,   setDoc,   serverTimestamp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCM7aWhhwg8rjynUtsNgR7qyrFzH7jzpMw",
   authDomain: "studyflow-7f652.firebaseapp.com",
@@ -118,7 +112,7 @@ authForm.addEventListener("submit", async (e) => {
   try {
     authSubmit.disabled = true;
 
-    if (isSignUp) {
+    if (isSignup) {
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
         throw new Error("Username must be 3-20 characters. Use letters, numbers or _.");
       }

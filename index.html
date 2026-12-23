@@ -8,7 +8,39 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <h1>✦ StudyFlow<span>.</span></h1>
+    <p id="authSubtitle">Welcome back! Sign in to continue.</p>
 
+    <form id="authForm">
+      <input
+        id="authEmail"
+        type="email"
+        placeholder="Email address"
+        autocomplete="email"
+        required
+      >
+
+      <input
+        id="authPassword"
+        type="password"
+        placeholder="Password (minimum 6 characters)"
+        autocomplete="current-password"
+        minlength="6"
+        required
+      >
+
+      <button id="authSubmit" type="submit">Sign In</button>
+    </form>
+
+    <p id="authMessage" role="alert"></p>
+
+    <button id="authToggle" type="button">
+      New here? Create an account
+    </button>
+  </div>
+</section>
   <div class="app">
     <aside class="sidebar">
       <div class="brand">✦ StudyFlow<span>.</span></div>

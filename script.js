@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 
-import { getFirestore } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import {   getFirestore,   doc,   getDoc,   setDoc,   serverTimestamp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 import {
   getAuth,
   createUserWithEmailAndPassword,
@@ -21,6 +21,36 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+// FIRESTORE CLOUD SYNC
+
+let currentUser = null;
+let dataLoaded = false;
+let cloudSaveTimer = null;
+
+function scheduleCloudSave() {
+  if (!currentUser || !dataLoaded) return;
+
+  clearTimeout(cloudSaveTimer);
+
+  cloudSaveTimer = setTimeout(async () => {
+    try {
+      const userRef = doc(db, "users", currentUser.uid);
+
+      await setDoc(userRef, {
+        tasks: tasks,
+        notes: notesInput.value,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      savedLabel.textContent = "☁ Cloud Saved";
+      console.log("StudyFlow cloud sync successful!");
+
+    } catch (error) {
+      console.error("Cloud save error:", error);
+      savedLabel.textContent = "Cloud save failed";
+    }
+  }, 700);
+}
 console.log("🔥 StudyFlow Firebase Connected!");
 // STUDYFLOW AUTHENTICATION
 
@@ -92,15 +122,58 @@ authForm.addEventListener("submit", async (event) => {
   }
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    authScreen.hidden = true;
-    appScreen.hidden = false;
-    userEmail.textContent = user.email || "Signed in";
-  } else {
+onAuthStateChanged(auth, async (user) => {
+  dataLoaded = false;
+  clearTimeout(cloudSaveTimer);
+
+  currentUser = user;
+
+  if (!user) {
     authScreen.hidden = false;
     appScreen.hidden = true;
     userEmail.textContent = "";
+    return;
+  }
+
+  authScreen.hidden = true;
+  appScreen.hidden = false;
+  userEmail.textContent = user.email || "Signed in";
+
+  try {
+    const userRef = doc(db, "users", user.uid);
+    const snapshot = await getDoc(userRef);
+
+    // Ignore an old request if account changed.
+    if (auth.currentUser?.uid !== user.uid) return;
+
+    if (snapshot.exists()) {
+      const cloudData = snapshot.data();
+
+      tasks = Array.isArray(cloudData.tasks)
+        ? cloudData.tasks
+        : [];
+
+      notesInput.value =
+        typeof cloudData.notes === "string"
+          ? cloudData.notes
+          : "";
+
+    } else {
+      tasks = [];
+      notesInput.value = "";
+    }
+
+    dataLoaded = true;
+
+    renderTasks();
+
+    savedLabel.textContent = "☁ Cloud Synced";
+
+    console.log("StudyFlow data loaded from Firebase!");
+
+  } catch (error) {
+    console.error("Cloud loading error:", error);
+    alert("Could not load cloud data. Please check your internet connection.");
   }
 });
 
@@ -155,6 +228,7 @@ if (!Array.isArray(tasks)) {
 
 function saveTasks() {
   localStorage.setItem("sf_tasks", JSON.stringify(tasks));
+  scheduleCloudSave();
 }
 
 function updateStats() {
@@ -417,11 +491,11 @@ const savedLabel = document.getElementById("savedLabel");
 notesInput.value = localStorage.getItem("sf_notes") || "";
 
 notesInput.addEventListener("input", () => {
-
   localStorage.setItem("sf_notes", notesInput.value);
 
-  savedLabel.textContent = "● Saved";
+  savedLabel.textContent = "● Saving...";
 
+  scheduleCloudSave();
 });
 
 

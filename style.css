@@ -682,3 +682,103 @@ body.light .focus-card {
     display: none;
   }
 }
+[hidden] {
+  display: none !important;
+}
+
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #100d1c;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 410px;
+  padding: 35px;
+  border: 1px solid #39304e;
+  border-radius: 22px;
+  background: #1c1729;
+  color: white;
+  text-align: center;
+  box-shadow: 0 20px 60px #0005;
+}
+
+.auth-card h1 {
+  margin-bottom: 12px;
+}
+
+.auth-card h1 span {
+  color: #a78bfa;
+}
+
+.auth-card p {
+  color: #b9afca;
+  margin-bottom: 22px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #493d60;
+  border-radius: 10px;
+  background: #110e1b;
+  color: white;
+  font: inherit;
+}
+
+.auth-card button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #8b5cf6;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-card #authToggle {
+  background: transparent;
+  color: #c4b5fd;
+}
+
+#authMessage {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#logoutBtn {
+  padding: 9px 14px;
+  border: 1px solid #8b5cf6;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 25px 18px;
+  }
+
+  #userEmail {
+    font-size: 12px;
+  }
+}

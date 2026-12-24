@@ -456,7 +456,19 @@ prioritySelect.value = "medium";
   saveTasks();
   renderTasks();
 }
+filterButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    currentFilter = button.dataset.filter;
 
+    filterButtons.forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    renderTasks();
+  });
+});
 
 addTaskBtn.addEventListener("click", addTask);
 

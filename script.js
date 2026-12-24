@@ -433,8 +433,7 @@ editBtn.addEventListener("click", () => {
       saveTasks();
       renderTasks();
     });
-
-    item.append(left, deleteBtn);
+item.append(left, editBtn, deleteBtn);
     taskList.appendChild(item);
   });
 

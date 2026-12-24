@@ -333,11 +333,7 @@ if (filteredTasks.length === 0) {
   taskList.appendChild(empty);
 }
 
-const filteredTasks = tasks.filter(task => {
-  if (currentFilter === "pending") return !task.done;
-  if (currentFilter === "completed") return task.done;
-  return true;
-});
+
 
 filteredTasks.forEach(task => {
     const item = document.createElement("div");

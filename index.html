@@ -1,17 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow — Personal Study Dashboard</title>
+    <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#71866A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="StudyFlow">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StudyFlow — Personal Study Dashboard</title>
-  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <section id="authScreen" class="auth-screen">
@@ -168,39 +167,7 @@
 </div>
         <div id="taskList" class="task-list"></div>
       </section>
-<!-- EDIT TASK MODAL -->
-<div id="editModal" class="edit-modal" hidden>
-  <div class="edit-modal-content">
-    <h2>Edit Task</h2>
 
-    <label for="editTaskName">Task Name</label>
-    <input type="text" id="editTaskName">
-
-    <label for="editSubject">Subject</label>
-    <select id="editSubject">
-      <option>Physics</option>
-      <option>Chemistry</option>
-      <option>Mathematics</option>
-      <option>Revision</option>
-      <option>Other</option>
-    </select>
-
-    <label for="editPriority">Priority</label>
-    <select id="editPriority">
-      <option value="low">Low</option>
-      <option value="medium">Medium</option>
-      <option value="high">High</option>
-    </select>
-
-    <label for="editDueDate">Due Date</label>
-    <input type="date" id="editDueDate">
-
-    <div class="edit-modal-actions">
-      <button id="cancelEditBtn" type="button">Cancel</button>
-      <button id="saveEditBtn" type="button">Save Changes</button>
-    </div>
-  </div>
-</div>
       <section class="section" id="subjects">
         <p class="eyebrow">KEEP LEARNING</p>
         <h2>Your Subjects</h2>
@@ -265,6 +232,33 @@
         <span>Designed for focus. Built for progress.</span>
       </footer>
     </main>
+  </div>
+
+    <!-- SMALL CORNER INSTALL WIDGET -->
+  <div id="installCorner" class="install-corner">
+    <button id="installAppBtn" type="button" title="Download StudyFlow App">
+      <span class="install-icon">⬇</span>
+      <span class="install-label">Get App</span>
+    </button>
+    <button id="dismissInstallBtn" type="button" aria-label="Dismiss install button">×</button>
+  </div>
+
+  <!-- PLATFORM DOWNLOAD GUIDE MODAL (iOS / Manual fallback) -->
+  <div id="installModal" class="install-modal" hidden>
+    <div class="install-modal-card">
+      <div class="install-modal-head">
+        <h3>Get StudyFlow<span>.</span></h3>
+        <button id="closeInstallModal" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="install-modal-desc">
+        Install StudyFlow as an app on your device for quick access:
+      </p>
+      <ul class="install-steps">
+        <li><strong>Android (Chrome / Edge):</strong> Tap the browser menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> Tap the <em>Share</em> icon (□↑) at the bottom, then tap <em>Add to Home Screen</em>.</li>
+        <li><strong>Windows / macOS (Chrome / Edge):</strong> Click the install icon on the right side of the address bar.</li>
+      </ul>
+    </div>
   </div>
 
   <script type="module" src="script.js"></script>

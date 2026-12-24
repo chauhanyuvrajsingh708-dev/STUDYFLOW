@@ -605,26 +605,66 @@ document.querySelectorAll(".mode").forEach(button => {
 
 updateTimer();
 
-/* 5. DARK AND LIGHT MODE */
+/* 5. MULTI-THEME SWITCHER (COSMIC, SAGE, CYBERPUNK, LO-FI, GALAXY) */
 
-const themeBtn = document.getElementById("themeBtn");
+const THEMES = ["dark", "light", "cyberpunk", "lofi", "galaxy"];
+const THEME_META_COLORS = {
+  dark: "#0b0d17",
+  light: "#71866A",
+  cyberpunk: "#070510",
+  lofi: "#0c141d",
+  galaxy: "#04050d"
+};
+const THEME_LABELS = {
+  dark: "✦ Cosmic",
+  light: "🌿 Sage",
+  cyberpunk: "⚡ Cyber",
+  lofi: "🌧 Lo-Fi",
+  galaxy: "🌌 Galaxy"
+};
+
+const themePills = document.querySelectorAll(".theme-pill");
+const mobileThemeBtn = document.getElementById("mobileThemeBtn");
+const themeColorMeta = document.getElementById("themeColorMeta");
+
 let theme = localStorage.getItem("sf_theme") || "dark";
+if (!THEMES.includes(theme)) theme = "dark";
 
 function applyTheme() {
   document.body.classList.toggle("light", theme === "light");
-  themeBtn.innerHTML = theme === "light"
-    ? "☾ Switch theme"
-    : "☼ Switch theme";
+  document.body.dataset.theme = theme;
+
+  themePills.forEach((pill) => {
+    pill.classList.toggle("active", pill.dataset.theme === theme);
+  });
+
+  if (mobileThemeBtn) {
+    mobileThemeBtn.textContent = THEME_LABELS[theme] || "✦ Theme";
+  }
+
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute("content", THEME_META_COLORS[theme] || "#0b0d17");
+  }
 }
 
 applyTheme();
 
-themeBtn.addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark";
-  localStorage.setItem("sf_theme", theme);
-  applyTheme();
+themePills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    theme = pill.dataset.theme;
+    localStorage.setItem("sf_theme", theme);
+    applyTheme();
+  });
 });
 
+if (mobileThemeBtn) {
+  mobileThemeBtn.addEventListener("click", () => {
+    const idx = THEMES.indexOf(theme);
+    theme = THEMES[(idx + 1) % THEMES.length];
+    localStorage.setItem("sf_theme", theme);
+    applyTheme();
+  });
+}
 /* 6. AUTO-SAVING NOTES */
 
 const notesInput = document.getElementById("notesInput");
@@ -938,6 +978,384 @@ if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
       if (prefersReducedMotion) return;
 
       // Spawn 8 glowing sparks on click
+      for (let i = 0; i < 8; i++) {
+        const spark = document.createElement("span");
+        spark.className = "click-spark";
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 24 + Math.random() * 26;
+        spark.style.left = `${e.clientX}px`;
+        spark.style.top = `${e.clientY}px`;
+        spark.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+        spark.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(spark);
+        setTimeout(() => spark.remove(), 650);
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      document.body.classList.remove("cursor-down");
+    });
+
+    document.addEventListener("mouseleave", () => {
+      pointer.x = null;
+      pointer.y = null;
+      document.body.classList.remove("custom-cursor-ready", "cursor-hover", "cursor-down");
+    });
+
+    function animateCursor() {
+      ringX += (mouseX - ringX) * 0.18;
+      ringY += (mouseY - ringY) * 0.18;
+
+      glowX += (mouseX - glowX) * 0.08;
+      glowY += (mouseY - glowY) * 0.08;
+
+      cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+      cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+
+      requestAnimationFrame(animateCursor);
+    }
+
+    requestAnimationFrame(animateCursor);
+  }
+})();
+/* 9. PWA APP INSTALL CORNER */
+
+const installCorner = document.getElementById("installCorner");
+const installAppBtn = document.getElementById("installAppBtn");
+const dismissInstallBtn = document.getElementById("dismissInstallBtn");
+const installModal = document.getElementById("installModal");
+const closeInstallModal = document.getElementById("closeInstallModal");
+
+let deferredInstallPrompt = null;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+
+if (installAppBtn) {
+  installAppBtn.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    } else if (installModal) {
+      installModal.hidden = false;
+    }
+  });
+}
+
+if (dismissInstallBtn && installCorner) {
+  dismissInstallBtn.addEventListener("click", () => {
+    installCorner.hidden = true;
+  });
+}
+
+if (closeInstallModal && installModal) {
+  closeInstallModal.addEventListener("click", () => {
+    installModal.hidden = true;
+  });
+
+  installModal.addEventListener("click", (event) => {
+    if (event.target === installModal) {
+      installModal.hidden = true;
+    }
+  });
+}
+
+/* 10. MULTI-THEME CANVAS ENGINE + GLOWING CURSOR */
+
+(() => {
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pointer = { x: null, y: null };
+
+  const canvas = document.getElementById("bgCanvas");
+  if (canvas && !prefersReducedMotion) {
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let nodes = [];
+    let raindrops = [];
+    let stars = [];
+    let meteors = [];
+
+    function initScene() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const nodeCount = Math.min(72, Math.max(30, Math.floor((width * height) / 22000)));
+      nodes = Array.from({ length: nodeCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.65,
+        vy: (Math.random() - 0.5) * 0.65,
+        r: Math.random() * 2 + 1.1,
+        pulse: Math.random() * Math.PI * 2,
+        altColor: Math.random() > 0.5
+      }));
+
+      const rainCount = Math.min(130, Math.max(60, Math.floor(width / 11)));
+      raindrops = Array.from({ length: rainCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        len: 12 + Math.random() * 22,
+        speed: 6 + Math.random() * 7,
+        alpha: 0.14 + Math.random() * 0.32
+      }));
+
+      const starCount = Math.min(180, Math.max(90, Math.floor((width * height) / 9500)));
+      stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.8 + 0.4,
+        twinkle: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.015 + Math.random() * 0.04,
+        drift: 0.08 + Math.random() * 0.25,
+        tint: Math.random() > 0.7 ? "192, 132, 252" : Math.random() > 0.5 ? "125, 211, 252" : "255, 255, 255"
+      }));
+
+      meteors = [];
+    }
+
+    initScene();
+    window.addEventListener("resize", initScene);
+
+    function drawConstellation(activeTheme) {
+      const isLight = activeTheme === "light";
+      const isCyber = activeTheme === "cyberpunk";
+
+      for (let i = 0; i < nodes.length; i++) {
+        const p = nodes[i];
+        p.x += p.vx * (isCyber ? 1.55 : 1);
+        p.y += p.vy * (isCyber ? 1.55 : 1);
+        p.pulse += 0.035;
+
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
+        if (p.y < -10) p.y = height + 10;
+        if (p.y > height + 10) p.y = -10;
+
+        if (pointer.x !== null && pointer.y !== null) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 160) {
+            const alpha = (1 - dist / 160) * (isLight ? 0.32 : 0.46);
+            const mouseLine = isLight ? "83, 105, 77" : isCyber ? "255, 42, 133" : "56, 249, 215";
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.strokeStyle = `rgba(${mouseLine}, ${alpha})`;
+            ctx.lineWidth = isCyber ? 1.2 : 1;
+            ctx.stroke();
+
+            if (dist > 35) {
+              p.x += dx * 0.0025;
+              p.y += dy * 0.0025;
+            }
+          }
+        }
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const p2 = nodes[j];
+          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (dist < 120) {
+            const alpha = (1 - dist / 120) * (isLight ? 0.16 : 0.22);
+            const lineRGB = isLight ? "113, 134, 106" : isCyber ? "0, 245, 212" : "161, 138, 255";
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(${lineRGB}, ${alpha})`;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+        }
+
+        const dotRGB = isLight
+          ? "83, 105, 77"
+          : isCyber
+            ? (p.altColor ? "0, 245, 212" : "255, 42, 133")
+            : "180, 160, 255";
+        const glowAlpha = (isLight ? 0.45 : 0.6) + Math.sin(p.pulse) * 0.25;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${dotRGB}, ${glowAlpha})`;
+        ctx.fill();
+      }
+    }
+
+    function drawRain() {
+      ctx.lineCap = "round";
+      for (const drop of raindrops) {
+        let wind = -1.6;
+        if (pointer.x !== null) {
+          wind += ((pointer.x / width) - 0.5) * 2.4;
+        }
+        drop.x += wind;
+        drop.y += drop.speed;
+
+        if (drop.y > height + 30) {
+          drop.y = -25;
+          drop.x = Math.random() * width;
+        }
+        if (drop.x < -20) drop.x = width + 20;
+        if (drop.x > width + 20) drop.x = -20;
+
+        ctx.beginPath();
+        ctx.moveTo(drop.x, drop.y);
+        ctx.lineTo(drop.x + wind * 2.2, drop.y + drop.len);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${drop.alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < Math.min(22, nodes.length); i++) {
+        const p = nodes[i];
+        p.y -= 0.25;
+        p.pulse += 0.02;
+        if (p.y < -15) p.y = height + 15;
+        const alpha = 0.14 + Math.sin(p.pulse) * 0.08;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(245, 198, 120, ${alpha})`;
+        ctx.fill();
+      }
+    }
+
+    function drawGalaxy() {
+      for (const s of stars) {
+        s.twinkle += s.twinkleSpeed;
+        s.x -= s.drift;
+        if (s.x < -5) {
+          s.x = width + 5;
+          s.y = Math.random() * height;
+        }
+
+        const alpha = 0.25 + (Math.sin(s.twinkle) * 0.5 + 0.5) * 0.7;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${s.tint}, ${alpha})`;
+        ctx.fill();
+      }
+
+      if (Math.random() < 0.015 && meteors.length < 3) {
+        meteors.push({
+          x: Math.random() * width * 0.9 + width * 0.1,
+          y: Math.random() * height * 0.45,
+          vx: -(8 + Math.random() * 6),
+          vy: 4 + Math.random() * 4,
+          life: 1
+        });
+      }
+
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        const tailX = m.x - m.vx * 6;
+        const tailY = m.y - m.vy * 6;
+        const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${m.life})`);
+        grad.addColorStop(0.4, `rgba(192, 132, 252, ${m.life * 0.7})`);
+        grad.addColorStop(1, "rgba(192, 132, 252, 0)");
+
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life -= 0.025;
+        if (m.life <= 0) meteors.splice(i, 1);
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, width, height);
+      const activeTheme = document.body.dataset.theme || "dark";
+
+      if (activeTheme === "lofi") {
+        drawRain();
+      } else if (activeTheme === "galaxy") {
+        drawGalaxy();
+      } else {
+        drawConstellation(activeTheme);
+      }
+
+      requestAnimationFrame(animateCanvas);
+    }
+
+    requestAnimationFrame(animateCanvas);
+  }
+
+  document.querySelectorAll(".stat, .subject-card").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    });
+  });
+
+  const cursorDot = document.getElementById("cursorDot");
+  const cursorRing = document.getElementById("cursorRing");
+  const cursorGlow = document.getElementById("cursorGlow");
+
+  const supportsFinePointer =
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let ringX = mouseX;
+    let ringY = mouseY;
+    let glowX = mouseX;
+    let glowY = mouseY;
+    let started = false;
+
+    const interactiveSelector =
+      "a, button, select, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item";
+
+    window.addEventListener("mousemove", (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      pointer.x = mouseX;
+      pointer.y = mouseY;
+
+      if (!started) {
+        ringX = mouseX;
+        ringY = mouseY;
+        glowX = mouseX;
+        glowY = mouseY;
+        started = true;
+      }
+
+      document.body.classList.add("custom-cursor-ready");
+      cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+    });
+
+    document.addEventListener("mouseover", (e) => {
+      const isInteractive = Boolean(e.target.closest(interactiveSelector));
+      document.body.classList.toggle("cursor-hover", isInteractive);
+    });
+
+    window.addEventListener("mousedown", (e) => {
+      document.body.classList.add("cursor-down");
+      if (prefersReducedMotion) return;
+
       for (let i = 0; i < 8; i++) {
         const spark = document.createElement("span");
         spark.className = "click-spark";

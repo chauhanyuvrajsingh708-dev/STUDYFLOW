@@ -1593,3 +1593,299 @@ body:not(.light) .install-icon {
     padding: 20px;
   }
 }
+/* ==================================
+   ANIMATED AURORA BACKGROUND & GLASS
+================================== */
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
+.animated-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(95px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+/* Dark Mode Orbs (Cosmic Violet / Indigo / Cyan) */
+.orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -140px;
+  left: -100px;
+  background: radial-gradient(circle, #a18aff 0%, rgba(161, 138, 255, 0) 70%);
+  animation: floatOrb1 18s ease-in-out infinite alternate;
+}
+
+.orb-2 {
+  width: 480px;
+  height: 480px;
+  right: -120px;
+  top: 22%;
+  background: radial-gradient(circle, #5eead4 0%, rgba(94, 234, 212, 0) 70%);
+  opacity: 0.24;
+  animation: floatOrb2 22s ease-in-out infinite alternate;
+}
+
+.orb-3 {
+  width: 560px;
+  height: 560px;
+  bottom: -180px;
+  left: 32%;
+  background: radial-gradient(circle, #7c5cff 0%, rgba(124, 92, 255, 0) 70%);
+  opacity: 0.34;
+  animation: floatOrb3 25s ease-in-out infinite alternate;
+}
+
+/* Light Mode Orbs (Warm Sage / Botanical Cream Aesthetic) */
+body.light .orb-1 {
+  background: radial-gradient(circle, #9ab88f 0%, rgba(154, 184, 143, 0) 70%);
+  opacity: 0.45;
+}
+
+body.light .orb-2 {
+  background: radial-gradient(circle, #d9c49e 0%, rgba(217, 196, 158, 0) 70%);
+  opacity: 0.48;
+}
+
+body.light .orb-3 {
+  background: radial-gradient(circle, #71866a 0%, rgba(113, 134, 106, 0) 70%);
+  opacity: 0.28;
+}
+
+/* Subtle Modern Dot Grid */
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+  -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+}
+
+body.light .bg-grid {
+  background-image: radial-gradient(rgba(83, 105, 77, 0.11) 1px, transparent 1px);
+}
+
+@keyframes floatOrb1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(120px, 80px, 0) scale(1.12); }
+  100% { transform: translate3d(40px, 160px, 0) scale(0.95); }
+}
+
+@keyframes floatOrb2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-130px, 90px, 0) scale(1.15); }
+  100% { transform: translate3d(-60px, -90px, 0) scale(0.92); }
+}
+
+@keyframes floatOrb3 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-90px, -110px, 0) scale(1.1); }
+  100% { transform: translate3d(110px, -50px, 0) scale(0.96); }
+}
+
+/* Soft Glassmorphism so the animated background glows through cards */
+body:not(.light) .sidebar {
+  background: rgba(17, 20, 33, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body:not(.light) .stat,
+body:not(.light) .subject-card,
+body:not(.light) .task-item,
+body:not(.light) .auth-card {
+  background: rgba(21, 26, 42, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body:not(.light) .auth-screen {
+  background: rgba(11, 13, 23, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+body.light .sidebar {
+  background: rgba(237, 231, 218, 0.76);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+body.light .stat,
+body.light .subject-card,
+body.light .task-item,
+body.light .auth-card {
+  background: rgba(255, 254, 250, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.light .auth-screen {
+  background: rgba(245, 241, 232, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ==================================
+   AESTHETIC GLOWING MOUSE POINTER
+================================== */
+
+.cursor-glow,
+.cursor-ring,
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.25s ease, width 0.22s ease, height 0.22s ease,
+    border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* Ambient Spotlight Aura following cursor */
+.cursor-glow {
+  width: 340px;
+  height: 340px;
+  margin-left: -170px;
+  margin-top: -170px;
+  border-radius: 50%;
+  z-index: 9997;
+  background: radial-gradient(
+    circle,
+    rgba(161, 138, 255, 0.22) 0%,
+    rgba(94, 234, 212, 0.08) 38%,
+    transparent 70%
+  );
+  filter: blur(12px);
+}
+
+body.light .cursor-glow {
+  background: radial-gradient(
+    circle,
+    rgba(113, 134, 106, 0.22) 0%,
+    rgba(154, 184, 143, 0.09) 40%,
+    transparent 70%
+  );
+}
+
+/* Smooth Trailing Outer Ring */
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 50%;
+  z-index: 9998;
+  border: 1.5px solid rgba(161, 138, 255, 0.65);
+  box-shadow: 0 0 18px rgba(161, 138, 255, 0.45),
+    inset 0 0 10px rgba(161, 138, 255, 0.2);
+}
+
+body.light .cursor-ring {
+  border-color: rgba(83, 105, 77, 0.65);
+  box-shadow: 0 0 16px rgba(113, 134, 106, 0.35),
+    inset 0 0 8px rgba(113, 134, 106, 0.16);
+}
+
+/* Glowing Center Core Dot */
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  z-index: 9999;
+  background: #e5dcff;
+  box-shadow: 0 0 10px #a18aff, 0 0 22px #a18aff, 0 0 36px #5eead4;
+}
+
+body.light .cursor-dot {
+  background: #53694d;
+  box-shadow: 0 0 10px rgba(113, 134, 106, 0.9),
+    0 0 22px rgba(113, 134, 106, 0.55);
+}
+
+/* Active Visible State */
+body.custom-cursor-ready .cursor-glow,
+body.custom-cursor-ready .cursor-ring,
+body.custom-cursor-ready .cursor-dot {
+  opacity: 1;
+}
+
+/* Hovering Buttons / Links / Cards */
+body.cursor-hover .cursor-ring {
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  margin-top: -26px;
+  background: rgba(161, 138, 255, 0.12);
+  border-color: #c8baff;
+  box-shadow: 0 0 26px rgba(161, 138, 255, 0.65);
+}
+
+body.light.cursor-hover .cursor-ring {
+  background: rgba(113, 134, 106, 0.12);
+  border-color: #53694d;
+  box-shadow: 0 0 24px rgba(113, 134, 106, 0.45);
+}
+
+body.cursor-hover .cursor-dot {
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-top: -5px;
+}
+
+/* Click Pulse */
+body.cursor-down .cursor-ring {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+}
+
+/* Hide default arrow on desktop mouse devices (keep text cursor on inputs) */
+@media (hover: hover) and (pointer: fine) {
+  body.custom-cursor-ready,
+  body.custom-cursor-ready a,
+  body.custom-cursor-ready button,
+  body.custom-cursor-ready select {
+    cursor: none !important;
+  }
+
+  body.custom-cursor-ready input[type="text"],
+  body.custom-cursor-ready input[type="email"],
+  body.custom-cursor-ready input[type="password"],
+  body.custom-cursor-ready textarea {
+    cursor: text !important;
+  }
+}
+
+/* Disable custom cursor on touch/mobile devices */
+@media (hover: none), (pointer: coarse) {
+  .cursor-glow,
+  .cursor-ring,
+  .cursor-dot {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-orb {
+    animation: none;
+  }
+}

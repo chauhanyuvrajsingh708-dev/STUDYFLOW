@@ -280,6 +280,18 @@ const filterButtons = document.querySelectorAll(".filter-btn");
 let currentFilter = "all";
 const prioritySelect = document.getElementById("prioritySelect");
 const dueDateInput = document.getElementById("dueDateInput");
+// EDIT TASK MODAL ELEMENTS
+
+const editModal = document.getElementById("editModal");
+const editTaskName = document.getElementById("editTaskName");
+const editSubject = document.getElementById("editSubject");
+const editPriority = document.getElementById("editPriority");
+const editDueDate = document.getElementById("editDueDate");
+
+const saveEditBtn = document.getElementById("saveEditBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+let editingTaskId = null;
 let tasks = loadData("sf_tasks", []);
 
 if (!Array.isArray(tasks)) {

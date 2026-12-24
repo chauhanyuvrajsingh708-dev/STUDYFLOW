@@ -383,11 +383,15 @@ function addTask() {
   }
 
   tasks.push({
-    id: Date.now() + Math.random(),
-    name: name,
-    subject: subjectSelect.value,
-    done: false
-  });
+  id: Date.now() + Math.random(),
+  name: name,
+  subject: subjectSelect.value,
+  done: false,
+  createdAt: Date.now(),
+  completedAt: null,
+  priority: "medium",
+  dueDate: ""
+});
 
   taskInput.value = "";
 

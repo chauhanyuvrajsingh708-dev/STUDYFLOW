@@ -1116,3 +1116,129 @@ body:not(.light) #addTaskBtn {
   background: var(--accent);
   color: #171222;
 }
+
+/* TASK PRIORITY AND DUE DATE */
+
+.task-options {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+
+.task-options select,
+.task-options input {
+  flex: 1;
+  min-width: 130px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.task-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.priority-badge,
+.due-badge {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.priority-high {
+  border: 1px solid #e47777;
+  color: #e47777;
+}
+
+.priority-medium {
+  border: 1px solid #d6a34b;
+  color: #d6a34b;
+}
+
+.priority-low {
+  border: 1px solid #65a987;
+  color: #65a987;
+}
+
+.overdue {
+  color: #e47777;
+  border-color: #e47777;
+}
+
+@media (max-width: 500px) {
+  .task-options {
+    flex-direction: column;
+  }
+}
+
+/* TASK PRIORITY AND DUE DATE */
+
+.task-options {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+
+.task-options select,
+.task-options input {
+  flex: 1;
+  min-width: 130px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.task-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.priority-badge,
+.due-badge {
+  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.priority-high {
+  border: 1px solid #e47777;
+  color: #e47777;
+}
+
+.priority-medium {
+  border: 1px solid #d6a34b;
+  color: #d6a34b;
+}
+
+.priority-low {
+  border: 1px solid #65a987;
+  color: #65a987;
+}
+
+.overdue {
+  color: #e47777;
+  border-color: #e47777;
+}
+
+@media (max-width: 500px) {
+  .task-options {
+    flex-direction: column;
+  }
+}

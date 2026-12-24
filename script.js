@@ -405,7 +405,24 @@ function renderTasks() {
 
     info.append(title, subject, meta);
     left.append(checkbox, info);
+// EDIT BUTTON
 
+const editBtn = document.createElement("button");
+
+editBtn.className = "edit-btn";
+editBtn.textContent = "Edit";
+
+editBtn.addEventListener("click", () => {
+  editingTaskId = task.id;
+
+  editTaskName.value = task.name;
+  editSubject.value = task.subject;
+  editPriority.value = task.priority || "medium";
+  editDueDate.value = task.dueDate || "";
+
+  editModal.hidden = false;
+  editTaskName.focus();
+});
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "delete-btn";
     deleteBtn.textContent = "×";

@@ -707,3 +707,72 @@ if (closeInstallModal && installModal) {
     }
   });
 }
+/* 10. AESTHETIC GLOWING CURSOR ENGINE */
+
+const cursorDot = document.getElementById("cursorDot");
+const cursorRing = document.getElementById("cursorRing");
+const cursorGlow = document.getElementById("cursorGlow");
+
+const supportsFinePointer =
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let ringX = mouseX;
+  let ringY = mouseY;
+  let glowX = mouseX;
+  let glowY = mouseY;
+  let started = false;
+
+  const interactiveSelector =
+    "a, button, select, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item";
+
+  window.addEventListener("mousemove", (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+
+    if (!started) {
+      ringX = mouseX;
+      ringY = mouseY;
+      glowX = mouseX;
+      glowY = mouseY;
+      started = true;
+    }
+
+    document.body.classList.add("custom-cursor-ready");
+    cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+  });
+
+  document.addEventListener("mouseover", (e) => {
+    const isInteractive = Boolean(e.target.closest(interactiveSelector));
+    document.body.classList.toggle("cursor-hover", isInteractive);
+  });
+
+  window.addEventListener("mousedown", () => {
+    document.body.classList.add("cursor-down");
+  });
+
+  window.addEventListener("mouseup", () => {
+    document.body.classList.remove("cursor-down");
+  });
+
+  document.addEventListener("mouseleave", () => {
+    document.body.classList.remove("custom-cursor-ready", "cursor-hover", "cursor-down");
+  });
+
+  function animateCursor() {
+    ringX += (mouseX - ringX) * 0.18;
+    ringY += (mouseY - ringY) * 0.18;
+
+    glowX += (mouseX - glowX) * 0.08;
+    glowY += (mouseY - glowY) * 0.08;
+
+    cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+    cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+
+    requestAnimationFrame(animateCursor);
+  }
+
+  requestAnimationFrame(animateCursor);
+}

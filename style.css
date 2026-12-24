@@ -1073,3 +1073,46 @@ body.light .stat strong {
     overflow-wrap: anywhere;
   }
 }
+
+/* THEME SWITCH FIX */
+
+body {
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+body:not(.light) {
+  --bg: #0b0d17;
+  --panel: #111421;
+  --card: #151a2a;
+  --text: #f4f3ff;
+  --muted: #8d93aa;
+  --accent: #a18aff;
+  --line: #252a3c;
+}
+
+body:not(.light) .hero {
+  background: linear-gradient(115deg, #292044, #4a3970 65%, #765ab4);
+}
+
+body:not(.light) .focus-card {
+  background: linear-gradient(120deg, #18182b, #211b36);
+  border-color: #38304f;
+}
+
+body:not(.light) nav a:hover,
+body:not(.light) nav a.active {
+  background: #28223f;
+  color: #c8baff;
+}
+
+body:not(.light) .mode.active {
+  background: #40325d;
+  color: #e3d8ff;
+  border-color: #7257a4;
+}
+
+body:not(.light) .timer-controls button:first-child,
+body:not(.light) #addTaskBtn {
+  background: var(--accent);
+  color: #171222;
+}

@@ -508,28 +508,28 @@ document.querySelectorAll(".mode").forEach(button => {
 updateTimer();
 
 
-/* 5. DARK AND LIGHT MODE */
-
-const themeBtn = document.getElementById("themeBtn");
-
-let theme = localStorage.getItem("sf_theme") || "dark";
-
-function applyTheme() {
-
-  document.body.classList.toggle("light", theme === "light");
-
-  themeBtn.innerHTML = theme === "light"
-    ? "☾ Switch theme"
-    : "☼ Switch theme";
-
-}
-
-applyTheme();
-
-
-themeBtn.addEventListener("click", () => {
-
-  theme = theme === "dark" ? "light" : "dark";
+  /* 5. DARK AND LIGHT MODE */
+  
+  const themeBtn = document.getElementById("themeBtn");
+  
+  let theme = localStorage.getItem("sf_theme") || "dark";
+  
+  function applyTheme() {
+  
+    document.body.classList.toggle("light", theme === "light");
+  
+    themeBtn.innerHTML = theme === "light"
+      ? "☾ Switch theme"
+      : "☼ Switch theme";
+  
+  }
+  
+  applyTheme();
+  
+  
+  themeBtn.addEventListener("click", () => {
+  
+    theme = theme === "dark" ? "light" : "dark";
 
   localStorage.setItem("sf_theme", theme);
 

@@ -275,6 +275,9 @@ const taskInput = document.getElementById("taskInput");
 const subjectSelect = document.getElementById("subjectSelect");
 const taskList = document.getElementById("taskList");
 const addTaskBtn = document.getElementById("addTaskBtn");
+const filterButtons = document.querySelectorAll(".filter-btn");
+
+let currentFilter = "all";
 const prioritySelect = document.getElementById("prioritySelect");
 const dueDateInput = document.getElementById("dueDateInput");
 let tasks = loadData("sf_tasks", []);
@@ -309,16 +312,34 @@ function updateStats() {
 function renderTasks() {
   taskList.innerHTML = "";
 
-  if (tasks.length === 0) {
-    const empty = document.createElement("p");
+const filteredTasks = tasks.filter(task => {
+  if (currentFilter === "pending") return !task.done;
+  if (currentFilter === "completed") return task.done;
+  return true;
+});
 
-    empty.className = "empty";
+if (filteredTasks.length === 0) {
+  const empty = document.createElement("p");
+  empty.className = "empty";
+
+  if (currentFilter === "pending") {
+    empty.textContent = "No pending tasks!";
+  } else if (currentFilter === "completed") {
+    empty.textContent = "No completed tasks yet!";
+  } else {
     empty.textContent = "No tasks yet. Add your first task!";
-
-    taskList.appendChild(empty);
   }
 
-  tasks.forEach(task => {
+  taskList.appendChild(empty);
+}
+
+const filteredTasks = tasks.filter(task => {
+  if (currentFilter === "pending") return !task.done;
+  if (currentFilter === "completed") return task.done;
+  return true;
+});
+
+filteredTasks.forEach(task => {
     const item = document.createElement("div");
 
     item.className = "task-item" + (task.done ? " done" : "");

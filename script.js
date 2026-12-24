@@ -439,7 +439,51 @@ item.append(left, editBtn, deleteBtn);
 
   updateStats();
 }
+// SAVE EDITED TASK
 
+saveEditBtn.addEventListener("click", () => {
+  const newName = editTaskName.value.trim();
+
+  if (!newName) {
+    alert("Task name cannot be empty!");
+    return;
+  }
+
+  const task = tasks.find(t => t.id === editingTaskId);
+
+  if (!task) {
+    alert("Task not found!");
+    editModal.hidden = true;
+    return;
+  }
+
+  task.name = newName;
+  task.subject = editSubject.value;
+  task.priority = editPriority.value;
+  task.dueDate = editDueDate.value;
+
+  saveTasks();
+  renderTasks();
+
+  editModal.hidden = true;
+  editingTaskId = null;
+});
+
+// CANCEL EDIT
+
+cancelEditBtn.addEventListener("click", () => {
+  editModal.hidden = true;
+  editingTaskId = null;
+});
+
+// CLOSE MODAL ON OUTSIDE CLICK
+
+editModal.addEventListener("click", (event) => {
+  if (event.target === editModal) {
+    editModal.hidden = true;
+    editingTaskId = null;
+  }
+});
 function addTask() {
   const name = taskInput.value.trim();
 

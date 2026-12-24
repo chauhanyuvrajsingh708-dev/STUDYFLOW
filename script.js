@@ -321,7 +321,10 @@ function renderTasks() {
     checkbox.checked = task.done;
 
     checkbox.addEventListener("change", () => {
-      task.done = checkbox.checked;
+     
+task.done = checkbox.checked;
+task.completedAt = task.done ? Date.now() : null;
+
       task.completedAt = task.done ? Date.now() : null;
       saveTasks();
       renderTasks();

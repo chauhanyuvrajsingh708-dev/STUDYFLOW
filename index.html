@@ -168,7 +168,39 @@
 </div>
         <div id="taskList" class="task-list"></div>
       </section>
+<!-- EDIT TASK MODAL -->
+<div id="editModal" class="edit-modal" hidden>
+  <div class="edit-modal-content">
+    <h2>Edit Task</h2>
 
+    <label for="editTaskName">Task Name</label>
+    <input type="text" id="editTaskName">
+
+    <label for="editSubject">Subject</label>
+    <select id="editSubject">
+      <option>Physics</option>
+      <option>Chemistry</option>
+      <option>Mathematics</option>
+      <option>Revision</option>
+      <option>Other</option>
+    </select>
+
+    <label for="editPriority">Priority</label>
+    <select id="editPriority">
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+    </select>
+
+    <label for="editDueDate">Due Date</label>
+    <input type="date" id="editDueDate">
+
+    <div class="edit-modal-actions">
+      <button id="cancelEditBtn" type="button">Cancel</button>
+      <button id="saveEditBtn" type="button">Save Changes</button>
+    </div>
+  </div>
+</div>
       <section class="section" id="subjects">
         <p class="eyebrow">KEEP LEARNING</p>
         <h2>Your Subjects</h2>

@@ -2080,3 +2080,44 @@ body[data-theme="cyberpunk"] .cursor-ripple {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ANALYTICS COSMIC THEME FIX */
+
+#analytics .analytics-card,
+#analytics .analytics-panel {
+  background: rgba(20, 20, 42, 0.88) !important;
+  border: 1px solid rgba(165, 140, 255, 0.25) !important;
+  color: #f1edff !important;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+}
+
+#analytics .analytics-card span,
+#analytics .analytics-card small,
+#analytics .analytics-panel p,
+#analytics .analytics-panel span,
+#analytics .subject-analytics-info {
+  color: #c5bddf !important;
+}
+
+#analytics .analytics-card h2,
+#analytics .analytics-panel h2,
+#analytics #studyStreak {
+  color: #ffffff !important;
+}
+
+#analytics .analytics-card h2 {
+  font-size: 32px;
+}
+
+#analytics .analytics-panel h2 {
+  font-size: 25px;
+}
+
+#analytics .chart-bar-fill,
+#analytics .subject-analytics-fill {
+  background: linear-gradient(180deg, #b69aff, #7955ed) !important;
+}
+
+#analytics .subject-analytics-track {
+  background: rgba(255, 255, 255, 0.12) !important;
+}

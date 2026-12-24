@@ -123,17 +123,38 @@
           </div>
         </div>
 
-        <div class="task-form">
-          <input id="taskInput" type="text" placeholder="What do you want to study today?">
-          <select id="subjectSelect">
-            <option>Physics</option>
-            <option>Chemistry</option>
-            <option>Mathematics</option>
-            <option>Revision</option>
-            <option>Other</option>
-          </select>
-          <button id="addTaskBtn">+ Add task</button>
-        </div>
+       
+<div class="task-form">
+  <input
+    id="taskInput"
+    type="text"
+    placeholder="What do you want to study today?"
+  >
+
+  <select id="subjectSelect">
+    <option>Physics</option>
+    <option>Chemistry</option>
+    <option>Mathematics</option>
+    <option>Revision</option>
+    <option>Other</option>
+  </select>
+
+  <div class="task-options">
+    <select id="prioritySelect">
+      <option value="low">Low Priority</option>
+      <option value="medium" selected>Medium Priority</option>
+      <option value="high">High Priority</option>
+    </select>
+
+    <input
+      type="date"
+      id="dueDateInput"
+      aria-label="Task due date"
+    >
+  </div>
+
+  <button id="addTaskBtn">+ Add task</button>
+</div>
 
         <div id="taskList" class="task-list"></div>
       </section>

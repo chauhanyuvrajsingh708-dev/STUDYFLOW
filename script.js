@@ -776,3 +776,205 @@ if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
 
   requestAnimationFrame(animateCursor);
 }
+/* 10. SUPER ANIMATED PARTICLES + GLOWING CURSOR + CARD SPOTLIGHT */
+
+(() => {
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pointer = { x: null, y: null };
+
+  // A. INTERACTIVE PARTICLE CONSTELLATION CANVAS
+  const canvas = document.getElementById("bgCanvas");
+  if (canvas && !prefersReducedMotion) {
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let particles = [];
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = Math.min(75, Math.max(32, Math.floor((width * height) / 22000)));
+      particles = Array.from({ length: targetCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: (Math.random() - 0.5) * 0.55,
+        r: Math.random() * 2 + 1.1,
+        pulse: Math.random() * Math.PI * 2
+      }));
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, width, height);
+      const isLight = document.body.classList.contains("light");
+      const dotRGB = isLight ? "83, 105, 77" : "180, 160, 255";
+      const lineRGB = isLight ? "113, 134, 106" : "161, 138, 255";
+      const mouseLineRGB = isLight ? "83, 105, 77" : "56, 249, 215";
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.pulse += 0.03;
+
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
+        if (p.y < -10) p.y = height + 10;
+        if (p.y > height + 10) p.y = -10;
+
+        // Gentle mouse attraction / swirl
+        if (pointer.x !== null && pointer.y !== null) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 155) {
+            const alpha = (1 - dist / 155) * (isLight ? 0.32 : 0.42);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.strokeStyle = `rgba(${mouseLineRGB}, ${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Soft magnetic drift
+            if (dist > 35) {
+              p.x += dx * 0.0025;
+              p.y += dy * 0.0025;
+            }
+          }
+        }
+
+        // Connect nearby particles
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (dist < 120) {
+            const alpha = (1 - dist / 120) * (isLight ? 0.16 : 0.2);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(${lineRGB}, ${alpha})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        const glowAlpha = (isLight ? 0.45 : 0.55) + Math.sin(p.pulse) * 0.25;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${dotRGB}, ${glowAlpha})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(drawParticles);
+    }
+
+    requestAnimationFrame(drawParticles);
+  }
+
+  // B. CARD SPOTLIGHT HOVER TRACKING
+  document.querySelectorAll(".stat, .subject-card").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    });
+  });
+
+  // C. GLOWING CURSOR + CLICK SPARKLES
+  const cursorDot = document.getElementById("cursorDot");
+  const cursorRing = document.getElementById("cursorRing");
+  const cursorGlow = document.getElementById("cursorGlow");
+
+  const supportsFinePointer =
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let ringX = mouseX;
+    let ringY = mouseY;
+    let glowX = mouseX;
+    let glowY = mouseY;
+    let started = false;
+
+    const interactiveSelector =
+      "a, button, select, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item";
+
+    window.addEventListener("mousemove", (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      pointer.x = mouseX;
+      pointer.y = mouseY;
+
+      if (!started) {
+        ringX = mouseX;
+        ringY = mouseY;
+        glowX = mouseX;
+        glowY = mouseY;
+        started = true;
+      }
+
+      document.body.classList.add("custom-cursor-ready");
+      cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+    });
+
+    document.addEventListener("mouseover", (e) => {
+      const isInteractive = Boolean(e.target.closest(interactiveSelector));
+      document.body.classList.toggle("cursor-hover", isInteractive);
+    });
+
+    window.addEventListener("mousedown", (e) => {
+      document.body.classList.add("cursor-down");
+      if (prefersReducedMotion) return;
+
+      // Spawn 8 glowing sparks on click
+      for (let i = 0; i < 8; i++) {
+        const spark = document.createElement("span");
+        spark.className = "click-spark";
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 24 + Math.random() * 26;
+        spark.style.left = `${e.clientX}px`;
+        spark.style.top = `${e.clientY}px`;
+        spark.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+        spark.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(spark);
+        setTimeout(() => spark.remove(), 650);
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      document.body.classList.remove("cursor-down");
+    });
+
+    document.addEventListener("mouseleave", () => {
+      pointer.x = null;
+      pointer.y = null;
+      document.body.classList.remove("custom-cursor-ready", "cursor-hover", "cursor-down");
+    });
+
+    function animateCursor() {
+      ringX += (mouseX - ringX) * 0.18;
+      ringY += (mouseY - ringY) * 0.18;
+
+      glowX += (mouseX - glowX) * 0.08;
+      glowY += (mouseY - glowY) * 0.08;
+
+      cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+      cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+
+      requestAnimationFrame(animateCursor);
+    }
+
+    requestAnimationFrame(animateCursor);
+  }
+})();

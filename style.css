@@ -1922,3 +1922,126 @@ body[data-theme="cyberpunk"] .cursor-ripple {
     animation: none !important;
   }
 }
+
+/* ==============================
+   ANALYTICS DASHBOARD
+============================== */
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.analytics-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  padding: 22px;
+  min-width: 0;
+}
+
+.analytics-card span {
+  font-size: 14px;
+  color: var(--text-secondary, #777);
+}
+
+.analytics-card h2 {
+  font-size: 30px;
+  margin: 12px 0 6px;
+}
+
+.analytics-card small {
+  color: var(--text-secondary, #888);
+}
+
+.analytics-panel {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 20px 0;
+}
+
+.analytics-panel h2 {
+  margin-top: 0;
+}
+
+.weekly-chart {
+  display: flex;
+  align-items: end;
+  justify-content: space-around;
+  gap: 14px;
+  min-height: 190px;
+  padding: 20px 5px 5px;
+}
+
+.chart-bar {
+  flex: 1;
+  max-width: 65px;
+  min-width: 0;
+  text-align: center;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  min-height: 5px;
+  border-radius: 8px 8px 0 0;
+  background: var(--primary, #7c5cff);
+  transition: height 0.3s ease;
+}
+
+.chart-bar span {
+  display: block;
+  margin-top: 9px;
+  font-size: 12px;
+}
+
+.subject-analytics-item {
+  margin: 18px 0;
+}
+
+.subject-analytics-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.subject-analytics-track {
+  width: 100%;
+  height: 9px;
+  background: var(--border-color, #e5e7eb);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.subject-analytics-fill {
+  height: 100%;
+  background: var(--primary, #7c5cff);
+  border-radius: 20px;
+}
+
+#studyStreak {
+  font-size: 38px;
+  margin: 15px 0;
+}
+
+/* Mobile responsive */
+@media (max-width: 900px) {
+  .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-panel {
+    padding: 16px;
+  }
+}
+

@@ -1421,3 +1421,89 @@ body:not(.light) .install-icon {
     bottom: 14px;
   }
 }
+/* PROFESSIONAL EDIT TASK MODAL */
+
+.edit-modal[hidden] {
+  display: none;
+}
+
+.edit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.edit-modal-content {
+  width: 100%;
+  max-width: 430px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.edit-modal-content h2 {
+  margin: 0 0 22px;
+  font-size: 24px;
+}
+
+.edit-modal-content label {
+  display: block;
+  margin: 14px 0 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.edit-modal-content input,
+.edit-modal-content select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.edit-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.edit-modal-actions button {
+  padding: 11px 17px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+#saveEditBtn {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+#saveEditBtn:hover,
+.edit-modal-actions button:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 480px) {
+  .edit-modal-content {
+    padding: 20px;
+  }
+}

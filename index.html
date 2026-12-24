@@ -12,29 +12,42 @@
   <div class="auth-card">
     <h1>✦ StudyFlow<span>.</span></h1>
     <p id="authSubtitle">Welcome back! Sign in to continue.</p>
+  
+<form id="authForm">
 
-    <form id="authForm">
-     <input
-  type="text"
-  id="authUsername"
-  placeholder="Choose a username"
-  autocomplete="username"
-  minlength="3"
-  maxlength="20"
-  required
-/>
+  <input
+    type="text"
+    id="authUsername"
+    placeholder="Choose a username"
+    autocomplete="username"
+    minlength="3"
+    maxlength="20"
+    pattern="[A-Za-z0-9_]{3,20}"
+    title="Use 3-20 letters, numbers or underscores"
+    hidden
+  >
 
-      <input
-        id="authPassword"
-        type="password"
-        placeholder="Password (minimum 6 characters)"
-        autocomplete="current-password"
-        minlength="6"
-        required
-      >
+  <input
+    type="email"
+    id="authEmail"
+    placeholder="Enter your email"
+    autocomplete="email"
+    required
+  >
 
-      <button id="authSubmit" type="submit">Sign In</button>
-    </form>
+  <input
+    id="authPassword"
+    type="password"
+    placeholder="Password (minimum 6 characters)"
+    autocomplete="current-password"
+    minlength="6"
+    required
+  >
+
+  <button id="authSubmit" type="submit">Sign In</button>
+
+</form>
+
 
     <p id="authMessage" role="alert"></p>
 

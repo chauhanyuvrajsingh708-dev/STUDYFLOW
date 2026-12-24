@@ -655,58 +655,66 @@ if (closeInstallModal && installModal) {
   });
 }
 
-/* 10. MULTI-THEME CANVAS ENGINE + GLOWING CURSOR */
+/* 10. ULTRA-SMOOTH CANVAS ENGINE + LIQUID AESTHETIC CURSOR */
 
 (() => {
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pointer = { x: null, y: null };
+  const pointer = { x: -9999, y: -9999, active: false };
+  let isTabVisible = !document.hidden;
 
+  document.addEventListener("visibilitychange", () => {
+    isTabVisible = !document.hidden;
+  });
+
+  // A. OPTIMIZED CANVAS ENGINE (DPR = 1 + SQUARED DISTANCE + CLICK SPARKS)
   const canvas = document.getElementById("bgCanvas");
+  const canvasSparks = [];
+
   if (canvas && !prefersReducedMotion) {
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     let width = 0;
     let height = 0;
     let nodes = [];
     let raindrops = [];
     let stars = [];
     let meteors = [];
+    let resizeTimer = null;
 
     function initScene() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // DPR 1 keeps ambient background ultra-smooth on 4K/Retina screens
+      canvas.width = width;
+      canvas.height = height;
 
-      const nodeCount = Math.min(72, Math.max(30, Math.floor((width * height) / 22000)));
+      const nodeCount = Math.min(44, Math.max(22, Math.floor((width * height) / 36000)));
       nodes = Array.from({ length: nodeCount }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.65,
-        vy: (Math.random() - 0.5) * 0.65,
-        r: Math.random() * 2 + 1.1,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: (Math.random() - 0.5) * 0.55,
+        r: Math.random() * 1.8 + 1.1,
         pulse: Math.random() * Math.PI * 2,
-        altColor: Math.random() > 0.5
+        alt: Math.random() > 0.5
       }));
 
-      const rainCount = Math.min(130, Math.max(60, Math.floor(width / 11)));
+      const rainCount = Math.min(85, Math.max(45, Math.floor(width / 17)));
       raindrops = Array.from({ length: rainCount }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        len: 12 + Math.random() * 22,
-        speed: 6 + Math.random() * 7,
-        alpha: 0.14 + Math.random() * 0.32
+        len: 12 + Math.random() * 20,
+        speed: 6.5 + Math.random() * 6,
+        alpha: 0.14 + Math.random() * 0.28
       }));
 
-      const starCount = Math.min(180, Math.max(90, Math.floor((width * height) / 9500)));
+      const starCount = Math.min(115, Math.max(60, Math.floor((width * height) / 14000)));
       stars = Array.from({ length: starCount }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: Math.random() * 1.8 + 0.4,
+        r: Math.random() * 1.6 + 0.45,
         twinkle: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.015 + Math.random() * 0.04,
-        drift: 0.08 + Math.random() * 0.25,
+        twinkleSpeed: 0.02 + Math.random() * 0.035,
+        drift: 0.08 + Math.random() * 0.22,
         tint: Math.random() > 0.7 ? "192, 132, 252" : Math.random() > 0.5 ? "125, 211, 252" : "255, 255, 255"
       }));
 
@@ -714,56 +722,61 @@ if (closeInstallModal && installModal) {
     }
 
     initScene();
-    window.addEventListener("resize", initScene);
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(initScene, 150);
+    });
 
-    function drawConstellation(activeTheme) {
+    const MAX_LINK_SQ = 125 * 125;
+    const MAX_MOUSE_SQ = 155 * 155;
+
+    function drawConstellation(activeTheme, dtScale) {
       const isLight = activeTheme === "light";
       const isCyber = activeTheme === "cyberpunk";
+      const speedMul = (isCyber ? 1.4 : 1) * dtScale;
+
+      ctx.lineWidth = 0.85;
 
       for (let i = 0; i < nodes.length; i++) {
         const p = nodes[i];
-        p.x += p.vx * (isCyber ? 1.55 : 1);
-        p.y += p.vy * (isCyber ? 1.55 : 1);
-        p.pulse += 0.035;
+        p.x += p.vx * speedMul;
+        p.y += p.vy * speedMul;
+        p.pulse += 0.03 * dtScale;
 
         if (p.x < -10) p.x = width + 10;
-        if (p.x > width + 10) p.x = -10;
+        else if (p.x > width + 10) p.x = -10;
         if (p.y < -10) p.y = height + 10;
-        if (p.y > height + 10) p.y = -10;
+        else if (p.y > height + 10) p.y = -10;
 
-        if (pointer.x !== null && pointer.y !== null) {
+        if (pointer.active) {
           const dx = pointer.x - p.x;
           const dy = pointer.y - p.y;
-          const dist = Math.hypot(dx, dy);
+          const distSq = dx * dx + dy * dy;
 
-          if (dist < 160) {
-            const alpha = (1 - dist / 160) * (isLight ? 0.32 : 0.46);
+          if (distSq < MAX_MOUSE_SQ) {
+            const alpha = (1 - Math.sqrt(distSq) / 155) * (isLight ? 0.3 : 0.42);
             const mouseLine = isLight ? "83, 105, 77" : isCyber ? "255, 42, 133" : "56, 249, 215";
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(pointer.x, pointer.y);
             ctx.strokeStyle = `rgba(${mouseLine}, ${alpha})`;
-            ctx.lineWidth = isCyber ? 1.2 : 1;
             ctx.stroke();
-
-            if (dist > 35) {
-              p.x += dx * 0.0025;
-              p.y += dy * 0.0025;
-            }
           }
         }
 
         for (let j = i + 1; j < nodes.length; j++) {
           const p2 = nodes[j];
-          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (dist < 120) {
-            const alpha = (1 - dist / 120) * (isLight ? 0.16 : 0.22);
+          const dx = p.x - p2.x;
+          const dy = p.y - p2.y;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < MAX_LINK_SQ) {
+            const alpha = (1 - Math.sqrt(distSq) / 125) * (isLight ? 0.15 : 0.2);
             const lineRGB = isLight ? "113, 134, 106" : isCyber ? "0, 245, 212" : "161, 138, 255";
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
             ctx.strokeStyle = `rgba(${lineRGB}, ${alpha})`;
-            ctx.lineWidth = 0.85;
             ctx.stroke();
           }
         }
@@ -771,9 +784,9 @@ if (closeInstallModal && installModal) {
         const dotRGB = isLight
           ? "83, 105, 77"
           : isCyber
-            ? (p.altColor ? "0, 245, 212" : "255, 42, 133")
+            ? (p.alt ? "0, 245, 212" : "255, 42, 133")
             : "180, 160, 255";
-        const glowAlpha = (isLight ? 0.45 : 0.6) + Math.sin(p.pulse) * 0.25;
+        const glowAlpha = (isLight ? 0.45 : 0.58) + Math.sin(p.pulse) * 0.22;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${dotRGB}, ${glowAlpha})`;
@@ -781,103 +794,122 @@ if (closeInstallModal && installModal) {
       }
     }
 
-    function drawRain() {
+    function drawRain(dtScale) {
       ctx.lineCap = "round";
-      for (const drop of raindrops) {
-        let wind = -1.6;
-        if (pointer.x !== null) {
-          wind += ((pointer.x / width) - 0.5) * 2.4;
-        }
-        drop.x += wind;
-        drop.y += drop.speed;
+      ctx.lineWidth = 1.2;
+      const wind = pointer.active ? -1.4 + ((pointer.x / width) - 0.5) * 2.2 : -1.4;
 
-        if (drop.y > height + 30) {
-          drop.y = -25;
+      for (const drop of raindrops) {
+        drop.x += wind * dtScale;
+        drop.y += drop.speed * dtScale;
+
+        if (drop.y > height + 25) {
+          drop.y = -20;
           drop.x = Math.random() * width;
         }
         if (drop.x < -20) drop.x = width + 20;
-        if (drop.x > width + 20) drop.x = -20;
+        else if (drop.x > width + 20) drop.x = -20;
 
         ctx.beginPath();
         ctx.moveTo(drop.x, drop.y);
-        ctx.lineTo(drop.x + wind * 2.2, drop.y + drop.len);
+        ctx.lineTo(drop.x + wind * 2, drop.y + drop.len);
         ctx.strokeStyle = `rgba(125, 211, 252, ${drop.alpha})`;
-        ctx.lineWidth = 1.2;
         ctx.stroke();
-      }
-
-      for (let i = 0; i < Math.min(22, nodes.length); i++) {
-        const p = nodes[i];
-        p.y -= 0.25;
-        p.pulse += 0.02;
-        if (p.y < -15) p.y = height + 15;
-        const alpha = 0.14 + Math.sin(p.pulse) * 0.08;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(245, 198, 120, ${alpha})`;
-        ctx.fill();
       }
     }
 
-    function drawGalaxy() {
+    function drawGalaxy(dtScale) {
       for (const s of stars) {
-        s.twinkle += s.twinkleSpeed;
-        s.x -= s.drift;
+        s.twinkle += s.twinkleSpeed * dtScale;
+        s.x -= s.drift * dtScale;
         if (s.x < -5) {
           s.x = width + 5;
           s.y = Math.random() * height;
         }
 
-        const alpha = 0.25 + (Math.sin(s.twinkle) * 0.5 + 0.5) * 0.7;
+        const alpha = 0.25 + (Math.sin(s.twinkle) * 0.5 + 0.5) * 0.68;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${s.tint}, ${alpha})`;
         ctx.fill();
       }
 
-      if (Math.random() < 0.015 && meteors.length < 3) {
+      if (Math.random() < 0.012 && meteors.length < 2) {
         meteors.push({
-          x: Math.random() * width * 0.9 + width * 0.1,
-          y: Math.random() * height * 0.45,
-          vx: -(8 + Math.random() * 6),
-          vy: 4 + Math.random() * 4,
+          x: Math.random() * width * 0.85 + width * 0.15,
+          y: Math.random() * height * 0.4,
+          vx: -(9 + Math.random() * 5),
+          vy: 4.5 + Math.random() * 3.5,
           life: 1
         });
       }
 
       for (let i = meteors.length - 1; i >= 0; i--) {
         const m = meteors[i];
-        const tailX = m.x - m.vx * 6;
-        const tailY = m.y - m.vy * 6;
+        const tailX = m.x - m.vx * 5.5;
+        const tailY = m.y - m.vy * 5.5;
         const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
         grad.addColorStop(0, `rgba(255, 255, 255, ${m.life})`);
-        grad.addColorStop(0.4, `rgba(192, 132, 252, ${m.life * 0.7})`);
+        grad.addColorStop(0.5, `rgba(192, 132, 252, ${m.life * 0.65})`);
         grad.addColorStop(1, "rgba(192, 132, 252, 0)");
 
         ctx.beginPath();
         ctx.moveTo(m.x, m.y);
         ctx.lineTo(tailX, tailY);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        m.x += m.vx;
-        m.y += m.vy;
-        m.life -= 0.025;
+        m.x += m.vx * dtScale;
+        m.y += m.vy * dtScale;
+        m.life -= 0.024 * dtScale;
         if (m.life <= 0) meteors.splice(i, 1);
       }
     }
 
-    function animateCanvas() {
-      ctx.clearRect(0, 0, width, height);
-      const activeTheme = document.body.dataset.theme || "dark";
+    function drawClickSparks(dtScale) {
+      for (let i = canvasSparks.length - 1; i >= 0; i--) {
+        const sp = canvasSparks[i];
+        sp.x += sp.vx * dtScale;
+        sp.y += sp.vy * dtScale;
+        sp.vx *= 0.94;
+        sp.vy *= 0.94;
+        sp.life -= 0.035 * dtScale;
 
-      if (activeTheme === "lofi") {
-        drawRain();
-      } else if (activeTheme === "galaxy") {
-        drawGalaxy();
-      } else {
-        drawConstellation(activeTheme);
+        if (sp.life <= 0) {
+          canvasSparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${sp.rgb}, ${sp.life})`;
+        ctx.fill();
+      }
+    }
+
+    let lastCanvasTime = performance.now();
+
+    function animateCanvas(now) {
+      const dtMs = Math.min(40, now - lastCanvasTime);
+      lastCanvasTime = now;
+
+      if (isTabVisible) {
+        const dtScale = dtMs / 16.67;
+        ctx.clearRect(0, 0, width, height);
+        const activeTheme = document.body.dataset.theme || "dark";
+
+        if (activeTheme === "lofi") {
+          drawRain(dtScale);
+        } else if (activeTheme === "galaxy") {
+          drawGalaxy(dtScale);
+        } else {
+          drawConstellation(activeTheme, dtScale);
+        }
+
+        if (canvasSparks.length > 0) {
+          drawClickSparks(dtScale);
+        }
       }
 
       requestAnimationFrame(animateCanvas);
@@ -886,14 +918,7 @@ if (closeInstallModal && installModal) {
     requestAnimationFrame(animateCanvas);
   }
 
-  document.querySelectorAll(".stat, .subject-card").forEach((card) => {
-    card.addEventListener("mousemove", (e) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    });
-  });
-
+  // B. BUTTERY DELTA-TIME LIQUID CURSOR ENGINE (60Hz / 120Hz READY)
   const cursorDot = document.getElementById("cursorDot");
   const cursorRing = document.getElementById("cursorRing");
   const cursorGlow = document.getElementById("cursorGlow");
@@ -902,77 +927,135 @@ if (closeInstallModal && installModal) {
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   if (supportsFinePointer && cursorDot && cursorRing && cursorGlow) {
-    let mouseX = window.innerWidth / 2;
-    let mouseY = window.innerHeight / 2;
-    let ringX = mouseX;
-    let ringY = mouseY;
-    let glowX = mouseX;
-    let glowY = mouseY;
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let dotX = targetX;
+    let dotY = targetY;
+    let ringX = targetX;
+    let ringY = targetY;
+    let glowX = targetX;
+    let glowY = targetY;
+    let ringScale = 1;
+    let dotScale = 1;
+    let isHover = false;
+    let isDown = false;
     let started = false;
 
     const interactiveSelector =
       "a, button, select, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item";
 
-    window.addEventListener("mousemove", (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      pointer.x = mouseX;
-      pointer.y = mouseY;
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      pointer.x = targetX;
+      pointer.y = targetY;
+      pointer.active = true;
 
       if (!started) {
-        ringX = mouseX;
-        ringY = mouseY;
-        glowX = mouseX;
-        glowY = mouseY;
+        dotX = ringX = glowX = targetX;
+        dotY = ringY = glowY = targetY;
         started = true;
       }
 
       document.body.classList.add("custom-cursor-ready");
-      cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
-    });
+    }, { passive: true });
 
-    document.addEventListener("mouseover", (e) => {
-      const isInteractive = Boolean(e.target.closest(interactiveSelector));
-      document.body.classList.toggle("cursor-hover", isInteractive);
-    });
+    document.addEventListener("pointerover", (e) => {
+      isHover = Boolean(e.target.closest(interactiveSelector));
+      document.body.classList.toggle("cursor-hover", isHover);
+    }, { passive: true });
 
-    window.addEventListener("mousedown", (e) => {
-      document.body.classList.add("cursor-down");
-      if (prefersReducedMotion) return;
+    window.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") return;
+      isDown = true;
 
-      for (let i = 0; i < 8; i++) {
-        const spark = document.createElement("span");
-        spark.className = "click-spark";
-        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
-        const dist = 24 + Math.random() * 26;
-        spark.style.left = `${e.clientX}px`;
-        spark.style.top = `${e.clientY}px`;
-        spark.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
-        spark.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
-        document.body.appendChild(spark);
-        setTimeout(() => spark.remove(), 650);
+      if (!prefersReducedMotion) {
+        // Single GPU ripple ring
+        const ripple = document.createElement("span");
+        ripple.className = "cursor-ripple";
+        ripple.style.left = `${e.clientX}px`;
+        ripple.style.top = `${e.clientY}px`;
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 540);
+
+        // Zero-DOM canvas sparks
+        const t = document.body.dataset.theme || "dark";
+        const rgb = t === "light" ? "113, 134, 106"
+          : t === "cyberpunk" ? "0, 245, 212"
+          : t === "lofi" ? "125, 211, 252"
+          : "180, 160, 255";
+
+        for (let i = 0; i < 10; i++) {
+          const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
+          const speed = 1.8 + Math.random() * 2.8;
+          canvasSparks.push({
+            x: e.clientX,
+            y: e.clientY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 1.8 + Math.random() * 1.6,
+            life: 1,
+            rgb
+          });
+        }
       }
-    });
+    }, { passive: true });
 
-    window.addEventListener("mouseup", () => {
-      document.body.classList.remove("cursor-down");
-    });
+    window.addEventListener("pointerup", () => {
+      isDown = false;
+    }, { passive: true });
 
     document.addEventListener("mouseleave", () => {
-      pointer.x = null;
-      pointer.y = null;
-      document.body.classList.remove("custom-cursor-ready", "cursor-hover", "cursor-down");
+      pointer.active = false;
+      isHover = false;
+      isDown = false;
+      document.body.classList.remove("custom-cursor-ready", "cursor-hover");
     });
 
-    function animateCursor() {
-      ringX += (mouseX - ringX) * 0.18;
-      ringY += (mouseY - ringY) * 0.18;
+    let lastCursorTime = performance.now();
 
-      glowX += (mouseX - glowX) * 0.08;
-      glowY += (mouseY - glowY) * 0.08;
+    function animateCursor(now) {
+      const dt = Math.min(0.05, (now - lastCursorTime) / 1000);
+      lastCursorTime = now;
 
-      cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
-      cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+      if (started && isTabVisible) {
+        // Exponential frame-rate independent smoothing (silky on 60Hz & 120Hz)
+        const dotEase = 1 - Math.exp(-38 * dt);
+        const ringEase = 1 - Math.exp(-15 * dt);
+        const glowEase = 1 - Math.exp(-7 * dt);
+        const scaleEase = 1 - Math.exp(-18 * dt);
+
+        dotX += (targetX - dotX) * dotEase;
+        dotY += (targetY - dotY) * dotEase;
+
+        const prevRingX = ringX;
+        const prevRingY = ringY;
+        ringX += (targetX - ringX) * ringEase;
+        ringY += (targetY - ringY) * ringEase;
+
+        glowX += (targetX - glowX) * glowEase;
+        glowY += (targetY - glowY) * glowEase;
+
+        // Subtle liquid velocity stretch when moving fast
+        const vx = ringX - prevRingX;
+        const vy = ringY - prevRingY;
+        const speed = Math.min(Math.hypot(vx, vy), 28);
+        const stretch = isHover ? 0 : speed * 0.011;
+        const angle = speed > 0.6 ? (Math.atan2(vy, vx) * 180) / Math.PI : 0;
+
+        const targetRingScale = isDown ? 0.72 : isHover ? 1.52 : 1;
+        const targetDotScale = isDown ? 0.8 : isHover ? 1.35 : 1;
+        ringScale += (targetRingScale - ringScale) * scaleEase;
+        dotScale += (targetDotScale - dotScale) * scaleEase;
+
+        const sx = (ringScale * (1 + stretch)).toFixed(3);
+        const sy = (ringScale * (1 - stretch * 0.65)).toFixed(3);
+
+        cursorDot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) scale(${dotScale.toFixed(3)})`;
+        cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) rotate(${angle.toFixed(1)}deg) scale(${sx}, ${sy})`;
+        cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
+      }
 
       requestAnimationFrame(animateCursor);
     }

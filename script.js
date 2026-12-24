@@ -275,7 +275,8 @@ const taskInput = document.getElementById("taskInput");
 const subjectSelect = document.getElementById("subjectSelect");
 const taskList = document.getElementById("taskList");
 const addTaskBtn = document.getElementById("addTaskBtn");
-
+const prioritySelect = document.getElementById("prioritySelect");
+const dueDateInput = document.getElementById("dueDateInput");
 let tasks = loadData("sf_tasks", []);
 
 if (!Array.isArray(tasks)) {
@@ -348,11 +349,44 @@ function renderTasks() {
     title.className = "task-title";
     title.textContent = task.name;
 
-    const subject = document.createElement("small");
+  const subject = document.createElement("small");
+subject.textContent = task.subject;
 
-    subject.textContent = task.subject;
+const meta = document.createElement("div");
+meta.className = "task-meta";
 
-    info.append(title, subject);
+const priority = document.createElement("span");
+
+const priorityValue = ["low", "medium", "high"].includes(task.priority)
+  ? task.priority
+  : "medium";
+
+priority.className = `priority-badge priority-${priorityValue}`;
+priority.textContent =
+  priorityValue.charAt(0).toUpperCase() + priorityValue.slice(1);
+
+meta.appendChild(priority);
+
+if (task.dueDate) {
+  const due = document.createElement("span");
+  due.className = "due-badge";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const deadline = new Date(task.dueDate + "T00:00:00");
+
+  due.textContent = "Due: " + deadline.toLocaleDateString("en-IN");
+
+  if (!task.done && deadline < today) {
+    due.classList.add("overdue");
+    due.textContent += " • Overdue";
+  }
+
+  meta.appendChild(due);
+}
+
+info.append(title, subject, meta);
     left.append(checkbox, info);
 
     const deleteBtn = document.createElement("button");
@@ -384,20 +418,20 @@ function addTask() {
     alert("Please enter a task first!");
     return;
   }
-
-  tasks.push({
+tasks.push({
   id: Date.now() + Math.random(),
   name: name,
   subject: subjectSelect.value,
   done: false,
   createdAt: Date.now(),
   completedAt: null,
-  priority: "medium",
-  dueDate: ""
+  priority: prioritySelect.value,
+  dueDate: dueDateInput.value
 });
 
-  taskInput.value = "";
-
+taskInput.value = "";
+dueDateInput.value = "";
+prioritySelect.value = "medium";
   saveTasks();
   renderTasks();
 }

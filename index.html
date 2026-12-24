@@ -45,6 +45,20 @@
   <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <!-- SUPER ANIMATED MULTI-THEME BACKGROUND -->
+  <div class="animated-bg" aria-hidden="true">
+    <canvas id="bgCanvas"></canvas>
+    <span class="bg-orb orb-1"></span>
+    <span class="bg-orb orb-2"></span>
+    <span class="bg-orb orb-3"></span>
+    <span class="bg-orb orb-4"></span>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- AESTHETIC GLOWING CURSOR -->
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
 <section id="authScreen" class="auth-screen">
   <div class="auth-card">
     <h1>✦ StudyFlow<span>.</span></h1>
@@ -108,7 +122,16 @@
 
       <div class="sidebar-bottom">
         <p>✧ Small steps every day lead to big results.</p>
-        <button id="themeBtn">☼ Switch theme</button>
+        <div class="theme-switcher">
+          <span class="theme-label">ANIMATED THEME</span>
+          <div class="theme-pills" id="themePills">
+            <button type="button" class="theme-pill active" data-theme="dark">✦ Cosmic</button>
+            <button type="button" class="theme-pill" data-theme="light">🌿 Sage</button>
+            <button type="button" class="theme-pill" data-theme="cyberpunk">⚡ Cyber</button>
+            <button type="button" class="theme-pill" data-theme="lofi">🌧 Lo-Fi</button>
+            <button type="button" class="theme-pill" data-theme="galaxy">🌌 Galaxy</button>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -118,6 +141,7 @@
         <p>Your space to focus and grow</p>
        <div class="account-actions">
   <span id="userEmail"></span>
+         <button id="mobileThemeBtn" type="button" title="Switch Theme">✦ Theme</button>
   <button id="logoutBtn" type="button">Logout</button>
 </div>
       </header>
@@ -325,7 +349,33 @@
       </ul>
     </div>
   </div>
+<!-- SMALL CORNER INSTALL WIDGET -->
+  <div id="installCorner" class="install-corner">
+    <button id="installAppBtn" type="button" title="Download StudyFlow App">
+      <span class="install-icon">⬇</span>
+      <span class="install-label">Get App</span>
+    </button>
+    <button id="dismissInstallBtn" type="button" aria-label="Dismiss install button">×</button>
+  </div>
 
+  <!-- PLATFORM DOWNLOAD GUIDE MODAL -->
+  <div id="installModal" class="install-modal" hidden>
+    <div class="install-modal-card">
+      <div class="install-modal-head">
+        <h3>Get StudyFlow<span>.</span></h3>
+        <button id="closeInstallModal" type="button" aria-label="Close">×</button>
+      </div>
+      <p class="install-modal-desc">
+        Install StudyFlow as an app on your device for quick access:
+      </p>
+      <ul class="install-steps">
+        <li><strong>Android (Chrome / Edge):</strong> Tap menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> Tap <em>Share</em> (□↑), then tap <em>Add to Home Screen</em>.</li>
+        <li><strong>MacBook (Safari):</strong> Click <em>File → Add to Dock</em> in the top menu bar.</li>
+        <li><strong>Mac / Windows (Chrome / Edge):</strong> Click the install icon in the right side of the address bar.</li>
+      </ul>
+    </div>
+  </div>
   <script type="module" src="script.js"></script>
   
 </body>

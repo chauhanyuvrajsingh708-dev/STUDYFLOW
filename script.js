@@ -330,13 +330,16 @@ function renderTasks() {
     checkbox.type = "checkbox";
     checkbox.checked = task.done;
 
-    checkbox.addEventListener("change", () => {
-      task.done = checkbox.checked;
+   checkbox.addEventListener("change", () => {
+  task.done = checkbox.checked;
 
-      saveTasks();
-      renderTasks();
-    });
+  task.completedAt = task.done
+    ? Date.now()
+    : null;
 
+  saveTasks();
+  renderTasks();
+});
     const info = document.createElement("div");
     info.className = "task-info";
 

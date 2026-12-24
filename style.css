@@ -1889,3 +1889,503 @@ body.cursor-down .cursor-ring {
     animation: none;
   }
 }
+/* ==================================
+   SUPER ANIMATED THEME + GLASS UI
+================================== */
+
+.app {
+  position: relative;
+  z-index: 1;
+}
+
+.animated-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#bgCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+  mix-blend-mode: screen;
+}
+
+body.light .bg-orb {
+  mix-blend-mode: multiply;
+}
+
+/* Dark Mode Cosmic Aurora Orbs */
+.orb-1 {
+  width: 560px;
+  height: 560px;
+  top: -160px;
+  left: -120px;
+  opacity: 0.45;
+  background: radial-gradient(circle, #a18aff 0%, rgba(161, 138, 255, 0) 70%);
+  animation: orbDrift1 12s ease-in-out infinite alternate;
+}
+
+.orb-2 {
+  width: 500px;
+  height: 500px;
+  right: -130px;
+  top: 18%;
+  opacity: 0.30;
+  background: radial-gradient(circle, #38f9d7 0%, rgba(56, 249, 215, 0) 70%);
+  animation: orbDrift2 15s ease-in-out infinite alternate;
+}
+
+.orb-3 {
+  width: 580px;
+  height: 580px;
+  bottom: -190px;
+  left: 28%;
+  opacity: 0.38;
+  background: radial-gradient(circle, #f472b6 0%, rgba(244, 114, 182, 0) 70%);
+  animation: orbDrift3 17s ease-in-out infinite alternate;
+}
+
+.orb-4 {
+  width: 420px;
+  height: 420px;
+  top: 45%;
+  left: 10%;
+  opacity: 0.25;
+  background: radial-gradient(circle, #60a5fa 0%, rgba(96, 165, 250, 0) 70%);
+  animation: orbDrift4 14s ease-in-out infinite alternate;
+}
+
+/* Light Mode Botanical Sage Aurora Orbs */
+body.light .orb-1 {
+  background: radial-gradient(circle, #8eb382 0%, rgba(142, 179, 130, 0) 70%);
+  opacity: 0.32;
+}
+
+body.light .orb-2 {
+  background: radial-gradient(circle, #d6be92 0%, rgba(214, 190, 146, 0) 70%);
+  opacity: 0.38;
+}
+
+body.light .orb-3 {
+  background: radial-gradient(circle, #6e8d66 0%, rgba(110, 141, 102, 0) 70%);
+  opacity: 0.26;
+}
+
+body.light .orb-4 {
+  background: radial-gradient(circle, #b9cfb0 0%, rgba(185, 207, 176, 0) 70%);
+  opacity: 0.34;
+}
+
+/* Animated Drifting Dot Grid */
+.bg-grid {
+  position: absolute;
+  inset: -40px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black 40%, transparent 92%);
+  -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 92%);
+  animation: gridPan 18s linear infinite;
+}
+
+body.light .bg-grid {
+  background-image: radial-gradient(rgba(83, 105, 77, 0.13) 1px, transparent 1px);
+}
+
+@keyframes gridPan {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(32px, 32px, 0); }
+}
+
+@keyframes orbDrift1 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(150px, 95px, 0) scale(1.18); }
+  100% { transform: translate3d(55px, 190px, 0) scale(0.92); }
+}
+
+@keyframes orbDrift2 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-160px, 110px, 0) scale(1.2); }
+  100% { transform: translate3d(-75px, -110px, 0) scale(0.9); }
+}
+
+@keyframes orbDrift3 {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(-110px, -135px, 0) scale(1.16); }
+  100% { transform: translate3d(140px, -60px, 0) scale(0.95); }
+}
+
+@keyframes orbDrift4 {
+  0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+  50%  { transform: translate3d(130px, -90px, 0) scale(1.15); }
+  100% { transform: translate3d(-60px, 85px, 0) scale(1); }
+}
+
+/* ==================================
+   ANIMATED HERO, CARDS & GLASS EFFECT
+================================== */
+
+body:not(.light) .sidebar {
+  background: rgba(17, 20, 33, 0.66);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+body:not(.light) .stat,
+body:not(.light) .subject-card,
+body:not(.light) .task-item,
+body:not(.light) .auth-card {
+  background: rgba(21, 26, 42, 0.68);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body:not(.light) .auth-screen {
+  background: rgba(11, 13, 23, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+body.light .sidebar {
+  background: rgba(237, 231, 218, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+body.light .stat,
+body.light .subject-card,
+body.light .task-item,
+body.light .auth-card {
+  background: rgba(255, 254, 250, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body.light .auth-screen {
+  background: rgba(245, 241, 232, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Moving Gradient Hero + Glossy Shimmer Sweep */
+body:not(.light) .hero {
+  background: linear-gradient(125deg, #1f1738, #3d2c6b, #6246a8, #273759);
+  background-size: 260% 260%;
+  animation: gradientFlow 10s ease infinite;
+}
+
+body.light .hero {
+  background: linear-gradient(125deg, #dce8d3, #c4d7b8, #e6dec8, #cfe0c3);
+  background-size: 260% 260%;
+  animation: gradientFlow 10s ease infinite;
+}
+
+.hero::after,
+.focus-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  animation: sheenSweep 6.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.focus-card {
+  position: relative;
+  overflow: hidden;
+}
+
+body:not(.light) .focus-card {
+  background: linear-gradient(125deg, #17172b, #281e45, #1b2842);
+  background-size: 220% 220%;
+  animation: gradientFlow 12s ease infinite;
+}
+
+@keyframes gradientFlow {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes sheenSweep {
+  0%, 55% { transform: translateX(-120%); }
+  100%    { transform: translateX(130%); }
+}
+
+/* Floating Hero Emoji & Pulsing Progress Bar */
+.hero-art {
+  animation: floatArt 3.6s ease-in-out infinite;
+}
+
+@keyframes floatArt {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-10px) rotate(4deg); }
+}
+
+#progressBar {
+  position: relative;
+  overflow: hidden;
+}
+
+#progressBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+  animation: progressShimmer 2.2s linear infinite;
+}
+
+@keyframes progressShimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Interactive Spotlight Glow inside Cards */
+.stat,
+.subject-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.stat::before,
+.subject-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(161, 138, 255, 0.22),
+    transparent 65%
+  );
+}
+
+body.light .stat::before,
+body.light .subject-card::before {
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(113, 134, 106, 0.22),
+    transparent 65%
+  );
+}
+
+.stat:hover::before,
+.subject-card:hover::before {
+  opacity: 1;
+}
+
+/* Smooth Entrance Animation */
+.hero,
+.stat,
+.subject-card,
+.focus-card {
+  animation-fill-mode: both;
+}
+
+.stat {
+  animation: cardFadeUp 0.6s ease both;
+}
+
+.stat:nth-child(2) { animation-delay: 0.1s; }
+.stat:nth-child(3) { animation-delay: 0.2s; }
+
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================================
+   AESTHETIC GLOWING CURSOR & SPARKS
+================================== */
+
+.cursor-glow,
+.cursor-ring,
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.25s ease, width 0.22s ease, height 0.22s ease,
+    border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.cursor-glow {
+  width: 360px;
+  height: 360px;
+  margin-left: -180px;
+  margin-top: -180px;
+  border-radius: 50%;
+  z-index: 9997;
+  background: radial-gradient(
+    circle,
+    rgba(161, 138, 255, 0.26) 0%,
+    rgba(56, 249, 215, 0.10) 38%,
+    transparent 70%
+  );
+  filter: blur(14px);
+}
+
+body.light .cursor-glow {
+  background: radial-gradient(
+    circle,
+    rgba(113, 134, 106, 0.24) 0%,
+    rgba(154, 184, 143, 0.10) 40%,
+    transparent 70%
+  );
+}
+
+.cursor-ring {
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  margin-top: -18px;
+  border-radius: 50%;
+  z-index: 9998;
+  border: 1.5px solid rgba(161, 138, 255, 0.75);
+  box-shadow: 0 0 20px rgba(161, 138, 255, 0.55),
+    inset 0 0 12px rgba(56, 249, 215, 0.22);
+}
+
+body.light .cursor-ring {
+  border-color: rgba(83, 105, 77, 0.7);
+  box-shadow: 0 0 16px rgba(113, 134, 106, 0.38),
+    inset 0 0 8px rgba(113, 134, 106, 0.18);
+}
+
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  z-index: 9999;
+  background: #ede6ff;
+  box-shadow: 0 0 10px #a18aff, 0 0 24px #a18aff, 0 0 40px #38f9d7;
+}
+
+body.light .cursor-dot {
+  background: #4d6447;
+  box-shadow: 0 0 10px rgba(113, 134, 106, 0.95),
+    0 0 24px rgba(113, 134, 106, 0.6);
+}
+
+body.custom-cursor-ready .cursor-glow,
+body.custom-cursor-ready .cursor-ring,
+body.custom-cursor-ready .cursor-dot {
+  opacity: 1;
+}
+
+body.cursor-hover .cursor-ring {
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  margin-top: -27px;
+  background: rgba(161, 138, 255, 0.14);
+  border-color: #38f9d7;
+  box-shadow: 0 0 28px rgba(161, 138, 255, 0.75);
+}
+
+body.light.cursor-hover .cursor-ring {
+  background: rgba(113, 134, 106, 0.14);
+  border-color: #53694d;
+  box-shadow: 0 0 24px rgba(113, 134, 106, 0.5);
+}
+
+body.cursor-down .cursor-ring {
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+}
+
+/* Click Sparkle Particles */
+.click-spark {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9996;
+  background: #c8baff;
+  box-shadow: 0 0 12px #a18aff, 0 0 20px #38f9d7;
+  animation: sparkFly 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+body.light .click-spark {
+  background: #71866a;
+  box-shadow: 0 0 10px rgba(113, 134, 106, 0.8);
+}
+
+@keyframes sparkFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.custom-cursor-ready,
+  body.custom-cursor-ready a,
+  body.custom-cursor-ready button,
+  body.custom-cursor-ready select {
+    cursor: none !important;
+  }
+
+  body.custom-cursor-ready input[type="text"],
+  body.custom-cursor-ready input[type="email"],
+  body.custom-cursor-ready input[type="password"],
+  body.custom-cursor-ready textarea {
+    cursor: text !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-glow,
+  .cursor-ring,
+  .cursor-dot {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-orb,
+  .bg-grid,
+  .hero,
+  .focus-card,
+  .hero-art,
+  .hero::after,
+  .focus-card::after {
+    animation: none !important;
+  }
+}

@@ -405,7 +405,55 @@ if (task.dueDate) {
 
 info.append(title, subject, meta);
     left.append(checkbox, info);
+const editBtn = document.createElement("button");
 
+editBtn.className = "edit-btn";
+editBtn.textContent = "Edit";
+
+editBtn.addEventListener("click", () => {
+  const newName = prompt("Edit task name:", task.name);
+
+  if (newName === null) return;
+
+  if (newName.trim() === "") {
+    alert("Task name cannot be empty!");
+    return;
+  }
+
+  const newSubject = prompt(
+    "Enter subject (Physics, Chemistry, Mathematics, Revision, Other):",
+    task.subject
+  );
+
+  if (newSubject === null) return;
+
+  const newPriority = prompt(
+    "Enter priority (low, medium, high):",
+    task.priority || "medium"
+  );
+
+  if (newPriority === null) return;
+
+  if (!["low", "medium", "high"].includes(newPriority.toLowerCase())) {
+    alert("Invalid priority!");
+    return;
+  }
+
+  const newDueDate = prompt(
+    "Enter due date (YYYY-MM-DD), or leave empty:",
+    task.dueDate || ""
+  );
+
+  if (newDueDate === null) return;
+
+  task.name = newName.trim();
+  task.subject = newSubject.trim() || task.subject;
+  task.priority = newPriority.toLowerCase();
+  task.dueDate = newDueDate.trim();
+
+  saveTasks();
+  renderTasks();
+});
     const deleteBtn = document.createElement("button");
 
     deleteBtn.className = "delete-btn";

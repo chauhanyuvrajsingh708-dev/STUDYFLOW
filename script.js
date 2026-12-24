@@ -265,6 +265,13 @@ const prioritySelect = document.getElementById("prioritySelect");
 const dueDateInput = document.getElementById("dueDateInput");
 let tasks = loadData("sf_tasks", []);
 
+/* ANALYTICS ELEMENTS */
+
+const analyticsTotal = document.getElementById("analyticsTotal");
+const analyticsCompleted = document.getElementById("analyticsCompleted");
+const analyticsPending = document.getElementById("analyticsPending");
+const analyticsRate = document.getElementById("analyticsRate");
+
 if (!Array.isArray(tasks)) {
   tasks = [];
 }
@@ -283,6 +290,13 @@ function updateStats() {
   document.getElementById("completedTasks").textContent = completed;
   document.getElementById("progressPercent").textContent = percent + "%";
   document.getElementById("progressBar").style.width = percent + "%";
+  
+  // Update Analytics Dashboard
+  if (analyticsTotal) analyticsTotal.textContent = total;
+  if (analyticsCompleted) analyticsCompleted.textContent = completed;
+  if (analyticsPending) analyticsPending.textContent = total - completed;
+  if (analyticsRate) analyticsRate.textContent = percent + "%";
+
 }
 
 function renderTasks() {

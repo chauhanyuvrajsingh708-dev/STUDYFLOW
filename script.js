@@ -17,6 +17,7 @@ import {
   serverTimestamp,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyCM7aWhhwg8rjynUtsNgR7qyrFzH7jzpMw",
   authDomain: "studyflow-7f652.firebaseapp.com",
@@ -30,6 +31,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+
 // FIRESTORE CLOUD SYNC
 
 let currentUser = null;
@@ -60,7 +62,9 @@ function scheduleCloudSave() {
     }
   }, 700);
 }
+
 console.log("🔥 StudyFlow Firebase Connected!");
+
 // STUDYFLOW AUTHENTICATION
 
 const authScreen = document.getElementById("authScreen");
@@ -81,6 +85,7 @@ const userEmail = document.getElementById("userEmail");
 let isSignup = false;
 authUsername.hidden = true;
 authUsername.required = false;
+
 authToggle.addEventListener("click", () => {
   isSignup = !isSignup;
 
@@ -97,10 +102,11 @@ authToggle.addEventListener("click", () => {
   authPassword.autocomplete = isSignup
     ? "new-password"
     : "current-password";
-authUsername.hidden = !isSignup;
-authUsername.required = isSignup;
+  authUsername.hidden = !isSignup;
+  authUsername.required = isSignup;
   authMessage.textContent = "";
 });
+
 authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -175,9 +181,6 @@ authForm.addEventListener("submit", async (e) => {
   }
 });
 
-
-   
-
 onAuthStateChanged(auth, async (user) => {
   dataLoaded = false;
   clearTimeout(cloudSaveTimer);
@@ -236,12 +239,12 @@ onAuthStateChanged(auth, async (user) => {
 logoutBtn.addEventListener("click", async () => {
   await signOut(auth);
 });
+
 "use strict";
 
 /* =================================
    STUDYFLOW - JAVASCRIPT
 ================================= */
-
 
 /* 1. DATE */
 
@@ -256,7 +259,6 @@ if (dateElement) {
   });
 }
 
-
 /* 2. SAFE LOCAL STORAGE */
 
 function loadData(key, fallback) {
@@ -267,7 +269,6 @@ function loadData(key, fallback) {
     return fallback;
   }
 }
-
 
 /* 3. TASK PLANNER */
 
@@ -280,18 +281,6 @@ const filterButtons = document.querySelectorAll(".filter-btn");
 let currentFilter = "all";
 const prioritySelect = document.getElementById("prioritySelect");
 const dueDateInput = document.getElementById("dueDateInput");
-// EDIT TASK MODAL ELEMENTS
-
-const editModal = document.getElementById("editModal");
-const editTaskName = document.getElementById("editTaskName");
-const editSubject = document.getElementById("editSubject");
-const editPriority = document.getElementById("editPriority");
-const editDueDate = document.getElementById("editDueDate");
-
-const saveEditBtn = document.getElementById("saveEditBtn");
-const cancelEditBtn = document.getElementById("cancelEditBtn");
-
-let editingTaskId = null;
 let tasks = loadData("sf_tasks", []);
 
 if (!Array.isArray(tasks)) {
@@ -312,181 +301,116 @@ function updateStats() {
     : Math.round((completed / total) * 100);
 
   document.getElementById("totalTasks").textContent = total;
-
   document.getElementById("completedTasks").textContent = completed;
-
   document.getElementById("progressPercent").textContent = percent + "%";
-
   document.getElementById("progressBar").style.width = percent + "%";
 }
-
 
 function renderTasks() {
   taskList.innerHTML = "";
 
-const filteredTasks = tasks.filter(task => {
-  if (currentFilter === "pending") return !task.done;
-  if (currentFilter === "completed") return task.done;
-  return true;
-});
+  const filteredTasks = tasks.filter(task => {
+    if (currentFilter === "pending") return !task.done;
+    if (currentFilter === "completed") return task.done;
+    return true;
+  });
 
-if (filteredTasks.length === 0) {
-  const empty = document.createElement("p");
-  empty.className = "empty";
+  if (filteredTasks.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
 
-  if (currentFilter === "pending") {
-    empty.textContent = "No pending tasks!";
-  } else if (currentFilter === "completed") {
-    empty.textContent = "No completed tasks yet!";
-  } else {
-    empty.textContent = "No tasks yet. Add your first task!";
+    if (currentFilter === "pending") {
+      empty.textContent = "No pending tasks!";
+    } else if (currentFilter === "completed") {
+      empty.textContent = "No completed tasks yet!";
+    } else {
+      empty.textContent = "No tasks yet. Add your first task!";
+    }
+
+    taskList.appendChild(empty);
   }
 
-  taskList.appendChild(empty);
-}
-
-
-
-filteredTasks.forEach(task => {
+  filteredTasks.forEach(task => {
     const item = document.createElement("div");
-
     item.className = "task-item" + (task.done ? " done" : "");
 
     const left = document.createElement("div");
     left.className = "task-left";
 
     const checkbox = document.createElement("input");
-
     checkbox.type = "checkbox";
     checkbox.checked = task.done;
 
-   checkbox.addEventListener("change", () => {
-  task.done = checkbox.checked;
+    checkbox.addEventListener("change", () => {
+      task.done = checkbox.checked;
+      task.completedAt = task.done ? Date.now() : null;
+      saveTasks();
+      renderTasks();
+    });
 
-  task.completedAt = task.done
-    ? Date.now()
-    : null;
-
-  saveTasks();
-  renderTasks();
-});
     const info = document.createElement("div");
     info.className = "task-info";
 
     const title = document.createElement("span");
-
     title.className = "task-title";
     title.textContent = task.name;
 
-  const subject = document.createElement("small");
-subject.textContent = task.subject;
+    const subject = document.createElement("small");
+    subject.textContent = task.subject;
 
-const meta = document.createElement("div");
-meta.className = "task-meta";
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
 
-const priority = document.createElement("span");
+    const priority = document.createElement("span");
+    const priorityValue = ["low", "medium", "high"].includes(task.priority)
+      ? task.priority
+      : "medium";
 
-const priorityValue = ["low", "medium", "high"].includes(task.priority)
-  ? task.priority
-  : "medium";
+    priority.className = `priority-badge priority-${priorityValue}`;
+    priority.textContent =
+      priorityValue.charAt(0).toUpperCase() + priorityValue.slice(1);
 
-priority.className = `priority-badge priority-${priorityValue}`;
-priority.textContent =
-  priorityValue.charAt(0).toUpperCase() + priorityValue.slice(1);
+    meta.appendChild(priority);
 
-meta.appendChild(priority);
+    if (task.dueDate) {
+      const due = document.createElement("span");
+      due.className = "due-badge";
 
-if (task.dueDate) {
-  const due = document.createElement("span");
-  due.className = "due-badge";
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+      const deadline = new Date(task.dueDate + "T00:00:00");
 
-  const deadline = new Date(task.dueDate + "T00:00:00");
+      due.textContent = "Due: " + deadline.toLocaleDateString("en-IN");
 
-  due.textContent = "Due: " + deadline.toLocaleDateString("en-IN");
+      if (!task.done && deadline < today) {
+        due.classList.add("overdue");
+        due.textContent += " • Overdue";
+      }
 
-  if (!task.done && deadline < today) {
-    due.classList.add("overdue");
-    due.textContent += " • Overdue";
-  }
+      meta.appendChild(due);
+    }
 
-  meta.appendChild(due);
-}
-
-info.append(title, subject, meta);
+    info.append(title, subject, meta);
     left.append(checkbox, info);
-const editBtn = document.createElement("button");
 
-editBtn.className = "edit-btn";
-editBtn.textContent = "Edit";
-
-editBtn.addEventListener("click", () => {
-  const newName = prompt("Edit task name:", task.name);
-
-  if (newName === null) return;
-
-  if (newName.trim() === "") {
-    alert("Task name cannot be empty!");
-    return;
-  }
-
-  const newSubject = prompt(
-    "Enter subject (Physics, Chemistry, Mathematics, Revision, Other):",
-    task.subject
-  );
-
-  if (newSubject === null) return;
-
-  const newPriority = prompt(
-    "Enter priority (low, medium, high):",
-    task.priority || "medium"
-  );
-
-  if (newPriority === null) return;
-
-  if (!["low", "medium", "high"].includes(newPriority.toLowerCase())) {
-    alert("Invalid priority!");
-    return;
-  }
-
-  const newDueDate = prompt(
-    "Enter due date (YYYY-MM-DD), or leave empty:",
-    task.dueDate || ""
-  );
-
-  if (newDueDate === null) return;
-
-  task.name = newName.trim();
-  task.subject = newSubject.trim() || task.subject;
-  task.priority = newPriority.toLowerCase();
-  task.dueDate = newDueDate.trim();
-
-  saveTasks();
-  renderTasks();
-});
     const deleteBtn = document.createElement("button");
-
     deleteBtn.className = "delete-btn";
     deleteBtn.textContent = "×";
     deleteBtn.setAttribute("aria-label", "Delete task");
 
     deleteBtn.addEventListener("click", () => {
       tasks = tasks.filter(t => t.id !== task.id);
-
       saveTasks();
       renderTasks();
     });
 
-  item.append(left, editBtn, deleteBtn);
-
+    item.append(left, deleteBtn);
     taskList.appendChild(item);
   });
 
   updateStats();
 }
-
 
 function addTask() {
   const name = taskInput.value.trim();
@@ -495,23 +419,25 @@ function addTask() {
     alert("Please enter a task first!");
     return;
   }
-tasks.push({
-  id: Date.now() + Math.random(),
-  name: name,
-  subject: subjectSelect.value,
-  done: false,
-  createdAt: Date.now(),
-  completedAt: null,
-  priority: prioritySelect.value,
-  dueDate: dueDateInput.value
-});
 
-taskInput.value = "";
-dueDateInput.value = "";
-prioritySelect.value = "medium";
+  tasks.push({
+    id: Date.now() + Math.random(),
+    name: name,
+    subject: subjectSelect.value,
+    done: false,
+    createdAt: Date.now(),
+    completedAt: null,
+    priority: prioritySelect.value,
+    dueDate: dueDateInput.value
+  });
+
+  taskInput.value = "";
+  dueDateInput.value = "";
+  prioritySelect.value = "medium";
   saveTasks();
   renderTasks();
 }
+
 filterButtons.forEach(button => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
@@ -521,7 +447,6 @@ filterButtons.forEach(button => {
     });
 
     button.classList.add("active");
-
     renderTasks();
   });
 });
@@ -536,13 +461,11 @@ taskInput.addEventListener("keydown", event => {
 
 renderTasks();
 
-
 /* 4. POMODORO TIMER */
 
 let duration = 25 * 60;
 let timeLeft = duration;
 let timer = null;
-
 let currentLabel = "FOCUS SESSION";
 
 const timerDisplay = document.getElementById("timerDisplay");
@@ -558,61 +481,39 @@ function updateTimer() {
     String(seconds).padStart(2, "0");
 }
 
-
 function stopTimer() {
   clearInterval(timer);
   timer = null;
 }
 
-
 document.getElementById("startTimer").addEventListener("click", () => {
-
   if (timer !== null) return;
 
   timer = setInterval(() => {
-
     if (timeLeft > 0) {
-
       timeLeft--;
       updateTimer();
-
     } else {
-
       stopTimer();
-
       timerLabel.textContent = "SESSION COMPLETE!";
-
       alert("Your session is complete! Great work.");
-
     }
-
   }, 1000);
-
 });
-
 
 document.getElementById("pauseTimer").addEventListener("click", () => {
   stopTimer();
 });
 
-
 document.getElementById("resetTimer").addEventListener("click", () => {
-
   stopTimer();
-
   timeLeft = duration;
-
   timerLabel.textContent = currentLabel;
-
   updateTimer();
-
 });
 
-
 document.querySelectorAll(".mode").forEach(button => {
-
   button.addEventListener("click", () => {
-
     stopTimer();
 
     document.querySelectorAll(".mode").forEach(mode => {
@@ -622,87 +523,140 @@ document.querySelectorAll(".mode").forEach(button => {
     button.classList.add("active");
 
     duration = Number(button.dataset.minutes) * 60;
-
     timeLeft = duration;
-
     currentLabel = button.dataset.label;
-
     timerLabel.textContent = currentLabel;
 
     updateTimer();
-
   });
-
 });
 
 updateTimer();
 
+/* 5. DARK AND LIGHT MODE */
 
-  /* 5. DARK AND LIGHT MODE */
-  
-  const themeBtn = document.getElementById("themeBtn");
-  
-  let theme = localStorage.getItem("sf_theme") || "dark";
-  
-  function applyTheme() {
-  
-    document.body.classList.toggle("light", theme === "light");
-  
-    themeBtn.innerHTML = theme === "light"
-      ? "☾ Switch theme"
-      : "☼ Switch theme";
-  
-  }
-  
-  applyTheme();
-  
-  
-  themeBtn.addEventListener("click", () => {
-  
-    theme = theme === "dark" ? "light" : "dark";
+const themeBtn = document.getElementById("themeBtn");
+let theme = localStorage.getItem("sf_theme") || "dark";
 
+function applyTheme() {
+  document.body.classList.toggle("light", theme === "light");
+  themeBtn.innerHTML = theme === "light"
+    ? "☾ Switch theme"
+    : "☼ Switch theme";
+}
+
+applyTheme();
+
+themeBtn.addEventListener("click", () => {
+  theme = theme === "dark" ? "light" : "dark";
   localStorage.setItem("sf_theme", theme);
-
   applyTheme();
-
 });
-
 
 /* 6. AUTO-SAVING NOTES */
 
 const notesInput = document.getElementById("notesInput");
-
 const savedLabel = document.getElementById("savedLabel");
 
 notesInput.value = localStorage.getItem("sf_notes") || "";
 
 notesInput.addEventListener("input", () => {
   localStorage.setItem("sf_notes", notesInput.value);
-
   savedLabel.textContent = "● Saving...";
-
   scheduleCloudSave();
 });
-
 
 /* 7. NAVIGATION ACTIVE STATE */
 
 document.querySelectorAll("nav a").forEach(link => {
-
   link.addEventListener("click", () => {
-
     document.querySelectorAll("nav a").forEach(item => {
       item.classList.remove("active");
     });
 
     link.classList.add("active");
-
   });
-
 });
-
 
 /* 8. STARTUP MESSAGE */
 
 console.log("StudyFlow loaded successfully!");
 console.log("All main features initialized.");
+
+/* 9. PWA APP INSTALL CORNER */
+
+const installCorner = document.getElementById("installCorner");
+const installAppBtn = document.getElementById("installAppBtn");
+const dismissInstallBtn = document.getElementById("dismissInstallBtn");
+const installModal = document.getElementById("installModal");
+const closeInstallModal = document.getElementById("closeInstallModal");
+
+let deferredInstallPrompt = null;
+
+// Register service worker (works on HTTPS / GitHub Pages / localhost)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+
+// Hide the corner widget if already running as an installed app or dismissed
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if (installCorner && (isStandalone || sessionStorage.getItem("sf_install_dismissed"))) {
+  installCorner.hidden = true;
+}
+
+// Capture native browser install prompt (Chrome / Edge / Android)
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installCorner && !sessionStorage.getItem("sf_install_dismissed")) {
+    installCorner.hidden = false;
+  }
+});
+
+if (installAppBtn) {
+  installAppBtn.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === "accepted" && installCorner) {
+        installCorner.hidden = true;
+      }
+    } else if (installModal) {
+      // Fallback for iOS Safari or browsers without native prompt
+      installModal.hidden = false;
+    }
+  });
+}
+
+if (dismissInstallBtn && installCorner) {
+  dismissInstallBtn.addEventListener("click", () => {
+    installCorner.hidden = true;
+    sessionStorage.setItem("sf_install_dismissed", "1");
+  });
+}
+
+if (closeInstallModal && installModal) {
+  closeInstallModal.addEventListener("click", () => {
+    installModal.hidden = true;
+  });
+
+  installModal.addEventListener("click", (event) => {
+    if (event.target === installModal) {
+      installModal.hidden = true;
+    }
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installCorner) installCorner.hidden = true;
+  if (installModal) installModal.hidden = true;
+});

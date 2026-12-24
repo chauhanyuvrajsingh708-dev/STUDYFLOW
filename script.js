@@ -583,7 +583,7 @@ document.querySelectorAll("nav a").forEach(link => {
 console.log("StudyFlow loaded successfully!");
 console.log("All main features initialized.");
 
-/* 9. PWA APP INSTALL CORNER */
+/* 9. PWA APP INSTALL CORNER (ALWAYS VISIBLE) */
 
 const installCorner = document.getElementById("installCorner");
 const installAppBtn = document.getElementById("installAppBtn");
@@ -593,7 +593,6 @@ const closeInstallModal = document.getElementById("closeInstallModal");
 
 let deferredInstallPrompt = null;
 
-// Register service worker (works on HTTPS / GitHub Pages / localhost)
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
@@ -602,35 +601,18 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-// Hide the corner widget if already running as an installed app or dismissed
-const isStandalone =
-  window.matchMedia("(display-mode: standalone)").matches ||
-  window.navigator.standalone === true;
-
-if (installCorner && (isStandalone || sessionStorage.getItem("sf_install_dismissed"))) {
-  installCorner.hidden = true;
-}
-
-// Capture native browser install prompt (Chrome / Edge / Android)
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   deferredInstallPrompt = event;
-  if (installCorner && !sessionStorage.getItem("sf_install_dismissed")) {
-    installCorner.hidden = false;
-  }
 });
 
 if (installAppBtn) {
   installAppBtn.addEventListener("click", async () => {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
+      await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      if (outcome === "accepted" && installCorner) {
-        installCorner.hidden = true;
-      }
     } else if (installModal) {
-      // Fallback for iOS Safari or browsers without native prompt
       installModal.hidden = false;
     }
   });
@@ -639,7 +621,6 @@ if (installAppBtn) {
 if (dismissInstallBtn && installCorner) {
   dismissInstallBtn.addEventListener("click", () => {
     installCorner.hidden = true;
-    sessionStorage.setItem("sf_install_dismissed", "1");
   });
 }
 
@@ -654,9 +635,3 @@ if (closeInstallModal && installModal) {
     }
   });
 }
-
-window.addEventListener("appinstalled", () => {
-  deferredInstallPrompt = null;
-  if (installCorner) installCorner.hidden = true;
-  if (installModal) installModal.hidden = true;
-});

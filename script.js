@@ -448,7 +448,7 @@ authForm.addEventListener("submit", async (e) => {
       await signInWithEmailAndPassword(auth, loginEmail, password);
       authMessage.textContent = "Login successful!";
     }
-  } catch (error) {
+  }} catch (error) {
     console.error("Authentication error:", error);
 
     if (error.code === "auth/email-already-in-use") {
@@ -457,7 +457,8 @@ authForm.addEventListener("submit", async (e) => {
       authMessage.textContent = "This username is already taken!";
     } else {
       authMessage.textContent = error.message;
-    } finally {
+    }
+  } finally {
     authSubmit.disabled = false;
   }
 });

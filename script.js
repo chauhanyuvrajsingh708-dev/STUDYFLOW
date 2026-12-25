@@ -80,10 +80,10 @@ const SYLLABUS_DB = {
       Physics: ["Motion", "Force and Laws of Motion", "Gravitation", "Work and Energy", "Sound"],
       Chemistry: ["Matter in Our Surroundings", "Is Matter Around Us Pure?", "Atoms and Molecules", "Structure of the Atom"],
       Mathematics: ["Number Systems", "Polynomials", "Coordinate Geometry", "Linear Equations in Two Variables", "Euclid's Geometry", "Lines and Angles", "Triangles", "Quadrilaterals", "Circles", "Heron's Formula", "Surface Areas and Volumes", "Statistics"],
-      English: ["Reading Comprehension", "Beehive Prose (The Fun They Had, Sound of Music, Little Girl, Truly Beautiful Mind)", "Beehive Poems (The Road Not Taken, Wind, Rain on the Roof, Lake Isle of Innisfree)", "Moments Supplementary Reader", "Grammar (Tenses, Modals, Reported Speech)", "Descriptive Paragraph & Story Writing"],
+      English: ["Reading Comprehension", "Beehive Prose", "Beehive Poems", "Moments Supplementary Reader", "Grammar (Tenses, Modals, Reported Speech)", "Descriptive Paragraph & Story Writing"],
       "Social Science": ["The French Revolution", "Socialism in Europe & Russian Revolution", "Nazism and the Rise of Hitler", "India – Size and Location", "Physical Features of India", "Drainage & Climate", "What is Democracy? Why Democracy?", "Constitutional Design & Electoral Politics", "The Story of Village Palampur", "People as Resource & Poverty as a Challenge"],
       "Computer Applications": ["Basics of Information Technology", "Cyber-safety & Digital Footprint", "Word Processing & Spreadsheets", "Presentation Tools", "Scratch / Python Programming Basics"],
-      Hindi: ["Kshitij Gadya Khand (Do Bailon Ki Katha, Lhasa Ki Aur, Premchand Ke Phate Joote)", "Kshitij Kavya Khand (Kabir, Lalladyad, Raskhan, Makhanlal Chaturvedi)", "Kritika Supplementary", "Vyakaran (Upsarg, Pratyay, Samas, Alankar)", "Anuchhed, Patra & Samvad Lekhan"]
+      Hindi: ["Kshitij Gadya Khand", "Kshitij Kavya Khand", "Kritika Supplementary", "Vyakaran (Upsarg, Pratyay, Samas, Alankar)", "Anuchhed, Patra & Samvad Lekhan"]
     },
     ICSE: {
       Physics: ["Measurements and Experimentation", "Motion in One Dimension", "Laws of Motion", "Pressure in Fluids", "Upthrust & Archimedes' Principle", "Heat and Energy", "Reflection of Light", "Propagation of Sound Waves", "Current Electricity", "Magnetism"],
@@ -100,10 +100,10 @@ const SYLLABUS_DB = {
       Physics: ["Light – Reflection and Refraction", "The Human Eye and the Colourful World", "Electricity", "Magnetic Effects of Electric Current"],
       Chemistry: ["Chemical Reactions and Equations", "Acids, Bases and Salts", "Metals and Non-metals", "Carbon and its Compounds"],
       Mathematics: ["Real Numbers", "Polynomials", "Pair of Linear Equations in Two Variables", "Quadratic Equations", "Arithmetic Progressions", "Triangles", "Coordinate Geometry", "Introduction to Trigonometry", "Applications of Trigonometry", "Circles", "Areas Related to Circles", "Surface Areas and Volumes", "Statistics", "Probability"],
-      English: ["Reading Comprehension", "First Flight Prose (A Letter to God, Nelson Mandela, Glimpses of India, Madam Rides the Bus)", "First Flight Poems (Dust of Snow, Fire and Ice, Tiger in the Zoo, Trees)", "Footprints Without Feet", "Grammar (Determiners, Tenses, Modals, Reported Speech)", "Formal Letter & Analytical Paragraph"],
+      English: ["Reading Comprehension", "First Flight Prose", "First Flight Poems", "Footprints Without Feet", "Grammar (Determiners, Tenses, Modals, Reported Speech)", "Formal Letter & Analytical Paragraph"],
       "Social Science": ["The Rise of Nationalism in Europe", "Nationalism in India", "The Making of a Global World & Print Culture", "Resources and Development & Agriculture", "Minerals, Energy & Manufacturing Industries", "Power-sharing, Federalism & Political Parties", "Outcomes of Democracy", "Development, Sectors of Indian Economy & Money and Credit", "Globalisation and the Indian Economy"],
       "Computer Applications": ["Networking & Internet Protocols", "HTML Basics, Tables, Forms & Links", "Cascading Style Sheets (CSS)", "Cyber Ethics & E-Commerce"],
-      Hindi: ["Kshitij Gadya (Netaji Ka Chashma, Balgobin Bhagat, Lakhnavi Andaz)", "Kshitij Kavya (Surdas, Tulsidas, Suryakant Tripathi Nirala)", "Kritika (Mata Ka Aanchal, Sana Sana Hath Jodi)", "Vyakaran (Rachna Ke Aadhar Par Vakya, Vachya, Pad Parichay, Alankar)", "Anuchhed, Patra, Vigyapan & Sandesh Lekhan"]
+      Hindi: ["Kshitij Gadya", "Kshitij Kavya", "Kritika", "Vyakaran (Vakya, Vachya, Pad Parichay, Alankar)", "Anuchhed, Patra, Vigyapan & Sandesh Lekhan"]
     },
     ICSE: {
       Physics: ["Force", "Work, Energy and Power", "Machines", "Refraction of Light at Plane Surfaces", "Refraction through a Lens", "Spectrum", "Sound", "Current Electricity", "Household Circuits", "Electro-magnetism", "Calorimetry", "Radioactivity"],
@@ -120,7 +120,7 @@ const SYLLABUS_DB = {
       Physics: ["Units and Measurements", "Motion in a Straight Line", "Motion in a Plane", "Laws of Motion", "Work, Energy and Power", "System of Particles and Rotational Motion", "Gravitation", "Mechanical Properties of Solids", "Mechanical Properties of Fluids", "Thermal Properties of Matter", "Thermodynamics", "Kinetic Theory", "Oscillations", "Waves"],
       Chemistry: ["Some Basic Concepts of Chemistry", "Structure of Atom", "Classification of Elements and Periodicity", "Chemical Bonding and Molecular Structure", "Chemical Thermodynamics", "Equilibrium", "Redox Reactions", "Organic Chemistry – Basic Principles", "Hydrocarbons"],
       Mathematics: ["Sets", "Relations and Functions", "Trigonometric Functions", "Complex Numbers & Quadratic Equations", "Linear Inequalities", "Permutations and Combinations", "Binomial Theorem", "Sequences and Series", "Straight Lines", "Conic Sections", "Introduction to 3D Geometry", "Limits and Derivatives", "Statistics", "Probability"],
-      English: ["Reading Comprehension & Note Making", "Hornbill Prose (Portrait of a Lady, We're Not Afraid to Die, Discovering Tut, Silk Road)", "Hornbill Poems (A Photograph, Laburnum Top, Voice of the Rain, Childhood)", "Snapshots Supplementary Reader", "Grammar (Gap Filling & Transformation)", "Classified Ads, Poster, Speech & Debate"],
+      English: ["Reading Comprehension & Note Making", "Hornbill Prose", "Hornbill Poems", "Snapshots Supplementary Reader", "Grammar (Gap Filling & Transformation)", "Classified Ads, Poster, Speech & Debate"],
       "Computer Science": ["Computer Systems & Number System", "Boolean Logic & Encoding Schemes", "Problem Solving & Flowcharts", "Getting Started with Python", "Flow of Control (if-else, loops)", "Strings, Lists, Tuples & Dictionaries", "Python Modules & Society, Law and Ethics"],
       "Physical Education": ["Changing Trends & Career in Physical Education", "Olympism Value Education", "Yoga", "Physical Education & Sports for CWSN", "Physical Fitness, Wellness & Lifestyle", "Test, Measurement & Evaluation", "Fundamentals of Anatomy & Physiology", "Kinesiology, Biomechanics & Sports", "Psychology & Sports", "Training and Doping in Sports"],
       Accountancy: ["Introduction to Accounting", "Theory Base of Accounting", "Recording of Business Transactions (Journal & Ledger)", "Cash Book & Subsidiary Books", "Bank Reconciliation Statement", "Trial Balance and Rectification of Errors", "Depreciation, Provisions and Reserves", "Financial Statements of Sole Proprietorship"],
@@ -143,7 +143,7 @@ const SYLLABUS_DB = {
       Economics: ["Understanding Economics", "Indian Economic Development", "Parameters of Development & Sustainable Development", "Statistics: Measures of Central Value & Dispersion", "Correlation & Index Numbers"],
       History: ["Growth of Nationalism", "Emergence of the Colonial Economy", "Social & Religious Movements", "World War I & Peace Settlements", "The Great Depression & Rise of Fascism/Nazism"],
       "Political Science": ["Introduction to Political Science", "Fundamental Concepts (State, Sovereignty, Law, Liberty, Equality)", "Contemporary World: Disintegration of USSR & Unipolar World", "Regional Organisations & South Asia"],
-      Geography: ["Geography as a Discipline", "Principles of Physical Geography (Earth, Interior, Geomorphic Processes)", "Atmosphere & Hydrosphere", "Biosphere & Environmental Management"],
+      Geography: ["Geography as a Discipline", "Principles of Physical Geography", "Atmosphere & Hydrosphere", "Biosphere & Environmental Management"],
       Psychology: ["The Subject Psychology", "Methods of Psychology", "Attention and Perception", "Emotions and Motivation", "Learning, Remembering & Thinking"]
     },
     JEE: {
@@ -157,7 +157,7 @@ const SYLLABUS_DB = {
       Physics: ["Electric Charges and Fields", "Electrostatic Potential and Capacitance", "Current Electricity", "Moving Charges and Magnetism", "Magnetism and Matter", "Electromagnetic Induction", "Alternating Current", "Electromagnetic Waves", "Ray Optics and Optical Instruments", "Wave Optics", "Dual Nature of Radiation and Matter", "Atoms", "Nuclei", "Semiconductor Electronics"],
       Chemistry: ["Solutions", "Electrochemistry", "Chemical Kinetics", "The d- and f-Block Elements", "Coordination Compounds", "Haloalkanes and Haloarenes", "Alcohols, Phenols and Ethers", "Aldehydes, Ketones and Carboxylic Acids", "Amines", "Biomolecules"],
       Mathematics: ["Relations and Functions", "Inverse Trigonometric Functions", "Matrices", "Determinants", "Continuity and Differentiability", "Applications of Derivatives", "Integrals", "Applications of Integrals", "Differential Equations", "Vector Algebra", "Three Dimensional Geometry", "Linear Programming", "Probability"],
-      English: ["Reading Comprehension", "Flamingo Prose (The Last Lesson, Lost Spring, Deep Water, The Rattrap, Indigo)", "Flamingo Poems (My Mother at Sixty-Six, Keeping Quiet, A Thing of Beauty, Aunt Jennifer's Tigers)", "Vistas Supplementary Reader", "Notice, Invitations, Job Application, Article & Report Writing"],
+      English: ["Reading Comprehension", "Flamingo Prose", "Flamingo Poems", "Vistas Supplementary Reader", "Notice, Invitations, Job Application, Article & Report Writing"],
       "Computer Science": ["Python Revision Tour & Functions", "Exception & File Handling (Text, Binary, CSV)", "Data Structures (Stack)", "Computer Networks & Protocols", "Database Concepts & SQL Queries", "Interface Python with MySQL"],
       "Physical Education": ["Management of Sporting Events", "Children & Women in Sports", "Yoga as Preventive Measure for Lifestyle Disease", "PE & Sports for CWSN", "Sports & Nutrition", "Test & Measurement in Sports", "Physiology & Injuries in Sports", "Biomechanics & Sports", "Psychology & Sports", "Training in Sports"],
       Accountancy: ["Accounting for Partnership Firms – Fundamentals", "Goodwill: Nature and Valuation", "Admission, Retirement & Death of a Partner", "Dissolution of a Partnership Firm", "Accounting for Share Capital & Debentures", "Financial Statements of a Company", "Accounting Ratios & Cash Flow Statement"],
@@ -177,9 +177,9 @@ const SYLLABUS_DB = {
       "Physical Education": ["Sociological Aspects of Physical Education", "Training Methods", "Career Aspects & Competitions", "Health Education & Sports Injuries"],
       Accountancy: ["Partnership Accounts (Fundamentals, Admission, Retirement, Dissolution)", "Joint Stock Company Accounts (Shares & Debentures)", "Financial Statement Analysis", "Cash Flow Statement & Ratio Analysis"],
       "Business Studies": ["Human Resource Management", "Business Communication", "Business Correspondence", "Business Regulators and Intermediaries"],
-      Economics: ["Microeconomic Theory (Demand, Elasticity, Supply, Market Forms)", "Theory of Income and Employment", "Money and Banking", "Balance of Payment and Exchange Rate", "Public Finance & National Income"],
+      Economics: ["Microeconomic Theory", "Theory of Income and Employment", "Money and Banking", "Balance of Payment and Exchange Rate", "Public Finance & National Income"],
       History: ["Towards Independence and Partition (1935–1947)", "Establishment of Indian Democracy", "Development of Indian Democracy & Foreign Policy", "World War II & Decolonisation", "Cold War, Protest Movements & Middle East"],
-      "Political Science": ["Forms of Government", "Constitution & Franchise/Representation", "Organs of the Government (Legislature, Executive, Judiciary)", "Indian Democracy: Fundamental Rights, DPSP & Local Self-Government"],
+      "Political Science": ["Forms of Government", "Constitution & Franchise/Representation", "Organs of the Government", "Indian Democracy: Fundamental Rights, DPSP & Local Self-Government"],
       Geography: ["Physical Environment of India", "Population & Human Settlements", "Resources of India & their Utilisation", "Infrastructural Resources & Industries", "Regional Economic Development"],
       Psychology: ["Intelligence and Ability", "Personality", "Lifespan Development", "Stress and Stress Management", "Psychological Disorders & Psychotherapy", "Social Thought and Social Behaviour"]
     },
@@ -252,27 +252,29 @@ function updateGoalBanner() {
 
 function showWelcomeOverlay(startStep = 1) {
   if (!welcomeOverlay) return;
-  welcomeStep1.hidden = startStep !== 1;
-  welcomeStep2.hidden = startStep !== 2;
+  if (welcomeStep1) welcomeStep1.hidden = startStep !== 1;
+  if (welcomeStep2) welcomeStep2.hidden = startStep !== 2;
   goalCards.forEach((c) => c.classList.toggle("active", c.dataset.goal === selectedGoal));
   welcomeOverlay.hidden = false;
 }
 
-if (localStorage.getItem("sf_welcome_seen") === "1") {
-  welcomeOverlay.hidden = true;
-} else {
-  showWelcomeOverlay(1);
+if (welcomeOverlay) {
+  if (localStorage.getItem("sf_welcome_seen") === "1") {
+    welcomeOverlay.hidden = true;
+  } else {
+    showWelcomeOverlay(1);
+  }
 }
 updateGoalBanner();
 
 welcomeNextBtn?.addEventListener("click", () => {
-  welcomeStep1.hidden = true;
-  welcomeStep2.hidden = false;
+  if (welcomeStep1) welcomeStep1.hidden = true;
+  if (welcomeStep2) welcomeStep2.hidden = false;
 });
 
 welcomeBackBtn?.addEventListener("click", () => {
-  welcomeStep2.hidden = true;
-  welcomeStep1.hidden = false;
+  if (welcomeStep2) welcomeStep2.hidden = true;
+  if (welcomeStep1) welcomeStep1.hidden = false;
 });
 
 goalCards.forEach((card) => {
@@ -284,9 +286,7 @@ goalCards.forEach((card) => {
 });
 
 welcomeFinishBtn?.addEventListener("click", () => {
-  if (!selectedGoal) {
-    selectedGoal = "Ace Board Exams (Class 9–12)";
-  }
+  if (!selectedGoal) selectedGoal = "Ace Board Exams (Class 9–12)";
   localStorage.setItem("sf_goal", selectedGoal);
   localStorage.setItem("sf_welcome_seen", "1");
   academicProfile.userGoal = selectedGoal;
@@ -298,7 +298,7 @@ welcomeFinishBtn?.addEventListener("click", () => {
   localStorage.setItem("sf_profile", JSON.stringify(academicProfile));
   updateGoalBanner();
   scheduleCloudSave();
-  welcomeOverlay.hidden = true;
+  if (welcomeOverlay) welcomeOverlay.hidden = true;
 });
 
 openFoundersBtn?.addEventListener("click", () => showWelcomeOverlay(1));
@@ -320,21 +320,21 @@ function scheduleCloudSave() {
       const userRef = doc(db, "users", currentUser.uid);
       await setDoc(userRef, {
         tasks,
-        notes: notesInput.value,
+        notes: notesInput ? notesInput.value : "",
         academicProfile,
         syllabusProgress,
         updatedAt: serverTimestamp()
       }, { merge: true });
-      savedLabel.textContent = "☁ Cloud Saved";
+      if (savedLabel) savedLabel.textContent = "☁ Cloud Saved";
     } catch (error) {
       console.error("Cloud save error:", error);
-      savedLabel.textContent = "Cloud save failed";
+      if (savedLabel) savedLabel.textContent = "Cloud save failed";
     }
   }, 700);
 }
 
 /* =================================
-   AUTH: LOGIN (USERNAME + PASS) | SIGNUP (USERNAME + EMAIL + PASS)
+   AUTH: LOGIN (USERNAME OR EMAIL + PASS) | SIGNUP (USERNAME + EMAIL + PASS)
 ================================= */
 
 const authScreen = document.getElementById("authScreen");
@@ -353,32 +353,37 @@ const userEmail = document.getElementById("userEmail");
 let isSignup = false;
 
 function syncAuthMode() {
+  if (!authSubmit || !authUsername || !authEmail || !authPassword) return;
   authSubmit.textContent = isSignup ? "Create Account" : "Sign In";
-  authSubtitle.textContent = isSignup
-    ? "Create your StudyFlow account."
-    : "Welcome back! Sign in with your username.";
-  authToggle.textContent = isSignup
-    ? "Already have an account? Sign in"
-    : "New here? Create an account";
+  if (authSubtitle) {
+    authSubtitle.textContent = isSignup
+      ? "Create your StudyFlow account."
+      : "Welcome back! Sign in with your username or email.";
+  }
+  if (authToggle) {
+    authToggle.textContent = isSignup
+      ? "Already have an account? Sign in"
+      : "New here? Create an account";
+  }
 
-  authUsername.placeholder = isSignup ? "Choose a username" : "Enter your username";
+  authUsername.placeholder = isSignup ? "Choose a username" : "Enter your username or email";
   authPassword.autocomplete = isSignup ? "new-password" : "current-password";
 
   authEmail.hidden = !isSignup;
   authEmail.required = isSignup;
   authEmail.disabled = !isSignup;
   if (!isSignup) authEmail.value = "";
-  authMessage.textContent = "";
+  if (authMessage) authMessage.textContent = "";
 }
 
 syncAuthMode();
 
-authToggle.addEventListener("click", () => {
+authToggle?.addEventListener("click", () => {
   isSignup = !isSignup;
   syncAuthMode();
 });
 
-authForm.addEventListener("submit", async (e) => {
+authForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const usernameInput = authUsername.value.trim();
@@ -386,7 +391,7 @@ authForm.addEventListener("submit", async (e) => {
   const email = authEmail.value.trim();
   const password = authPassword.value;
 
-  authMessage.textContent = "";
+  if (authMessage) authMessage.textContent = "";
 
   try {
     authSubmit.disabled = true;
@@ -426,7 +431,7 @@ authForm.addEventListener("submit", async (e) => {
           });
         });
 
-        authMessage.textContent = "Account created successfully!";
+        if (authMessage) authMessage.textContent = "Account created successfully!";
       } catch (error) {
         await deleteUser(user).catch(() => {});
         throw error;
@@ -434,29 +439,33 @@ authForm.addEventListener("submit", async (e) => {
     } else {
       let loginEmail = usernameInput;
 
-      // Look up email by username when user signs in with username
       if (!usernameInput.includes("@")) {
         const usernameRef = doc(db, "usernames", usernameKey);
         const usernameSnap = await getDoc(usernameRef);
 
         if (!usernameSnap.exists() || !usernameSnap.data().email) {
-          throw new Error("Username not found. If this is an older account, try signing in with your email once or create a new account.");
+          throw new Error("Username not found. Try signing in with your Email + Password instead!");
         }
         loginEmail = usernameSnap.data().email;
       }
 
       await signInWithEmailAndPassword(auth, loginEmail, password);
-      authMessage.textContent = "Login successful!";
+      if (authMessage) authMessage.textContent = "Login successful!";
+      if (authScreen) authScreen.hidden = true;
+      if (appScreen) appScreen.hidden = false;
     }
-  }} catch (error) {
+  } catch (error) {
     console.error("Authentication error:", error);
-
-    if (error.code === "auth/email-already-in-use") {
-      authMessage.textContent = "This email is already registered! Try signing in instead.";
-    } else if (error.message === "USERNAME_TAKEN") {
-      authMessage.textContent = "This username is already taken!";
-    } else {
-      authMessage.textContent = error.message;
+    if (authMessage) {
+      if (error.code === "auth/email-already-in-use") {
+        authMessage.textContent = "This email is already registered! Switch to Sign In instead.";
+      } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
+        authMessage.textContent = "Incorrect email/username or password.";
+      } else if (error.message === "USERNAME_TAKEN") {
+        authMessage.textContent = "This username is already taken!";
+      } else {
+        authMessage.textContent = error.message;
+      }
     }
   } finally {
     authSubmit.disabled = false;
@@ -469,15 +478,15 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (!user) {
-    authScreen.hidden = false;
-    appScreen.hidden = true;
-    userEmail.textContent = "";
+    if (authScreen) authScreen.hidden = false;
+    if (appScreen) appScreen.hidden = true;
+    if (userEmail) userEmail.textContent = "";
     return;
   }
 
-  authScreen.hidden = true;
-  appScreen.hidden = false;
-  userEmail.textContent = user.email || "Signed in";
+  if (authScreen) authScreen.hidden = true;
+  if (appScreen) appScreen.hidden = false;
+  if (userEmail) userEmail.textContent = user.email || "Signed in";
 
   try {
     const userRef = doc(db, "users", user.uid);
@@ -486,11 +495,13 @@ onAuthStateChanged(auth, async (user) => {
 
     if (snapshot.exists()) {
       const cloudData = snapshot.data();
-      if (cloudData.username) {
+      if (cloudData.username && userEmail) {
         userEmail.textContent = `@${cloudData.username}`;
       }
       tasks = Array.isArray(cloudData.tasks) ? cloudData.tasks : [];
-      notesInput.value = typeof cloudData.notes === "string" ? cloudData.notes : "";
+      if (notesInput) {
+        notesInput.value = typeof cloudData.notes === "string" ? cloudData.notes : "";
+      }
 
       if (cloudData.academicProfile) {
         academicProfile = { ...DEFAULT_PROFILE, ...cloudData.academicProfile };
@@ -504,26 +515,31 @@ onAuthStateChanged(auth, async (user) => {
         syllabusProgress = cloudData.syllabusProgress;
         localStorage.setItem("sf_syllabus_progress", JSON.stringify(syllabusProgress));
       }
+      dataLoaded = true;
     } else {
-      tasks = [];
-      notesInput.value = "";
+      // Auto-restore localStorage backup to Firestore if fields were deleted
+      tasks = loadData("sf_tasks", []);
+      if (notesInput) notesInput.value = localStorage.getItem("sf_notes") || "";
+      dataLoaded = true;
+      scheduleCloudSave();
     }
 
-    dataLoaded = true;
     renderTasks();
     renderSubjectsUI();
-    savedLabel.textContent = "☁ Cloud Synced";
+    if (savedLabel) savedLabel.textContent = "☁ Cloud Synced";
 
-    if (!academicProfile.setupDone && welcomeOverlay.hidden) {
+    if (!academicProfile.setupDone && (!welcomeOverlay || welcomeOverlay.hidden)) {
       openProfileSetupModal();
     }
   } catch (error) {
     console.error("Cloud loading error:", error);
-    alert("Could not load cloud data. Please check your internet connection.");
+    dataLoaded = true;
+    renderTasks();
+    renderSubjectsUI();
   }
 });
 
-logoutBtn.addEventListener("click", async () => {
+logoutBtn?.addEventListener("click", async () => {
   await signOut(auth);
 });
 
@@ -580,10 +596,15 @@ function updateStats() {
   const completed = tasks.filter((task) => task.done).length;
   const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
 
-  document.getElementById("totalTasks").textContent = total;
-  document.getElementById("completedTasks").textContent = completed;
-  document.getElementById("progressPercent").textContent = percent + "%";
-  document.getElementById("progressBar").style.width = percent + "%";
+  const totalEl = document.getElementById("totalTasks");
+  const compEl = document.getElementById("completedTasks");
+  const pctEl = document.getElementById("progressPercent");
+  const barEl = document.getElementById("progressBar");
+
+  if (totalEl) totalEl.textContent = total;
+  if (compEl) compEl.textContent = completed;
+  if (pctEl) pctEl.textContent = percent + "%";
+  if (barEl) barEl.style.width = percent + "%";
 
   if (analyticsTotal) analyticsTotal.textContent = total;
   if (analyticsCompleted) analyticsCompleted.textContent = completed;
@@ -592,12 +613,12 @@ function updateStats() {
 }
 
 function openEditModal(task) {
+  if (!editModal) return;
   editingTaskId = task.id;
   editTaskName.value = task.name;
   editPriority.value = ["low", "medium", "high"].includes(task.priority) ? task.priority : "medium";
   editDueDate.value = task.dueDate || "";
 
-  // Ensure the task's current subject exists in editSubject dropdown
   if (![...editSubject.options].some((o) => o.value === task.subject)) {
     const opt = document.createElement("option");
     opt.value = task.subject;
@@ -611,7 +632,7 @@ function openEditModal(task) {
 
 function closeEditTaskModal() {
   editingTaskId = null;
-  editModal.hidden = true;
+  if (editModal) editModal.hidden = true;
 }
 
 saveEditBtn?.addEventListener("click", () => {
@@ -640,6 +661,7 @@ editModal?.addEventListener("click", (e) => {
 });
 
 function renderTasks() {
+  if (!taskList) return;
   taskList.innerHTML = "";
 
   const filteredTasks = tasks.filter((task) => {
@@ -721,7 +743,6 @@ function renderTasks() {
     editBtn.className = "edit-btn";
     editBtn.textContent = "✎";
     editBtn.title = "Edit task";
-    editBtn.setAttribute("aria-label", "Edit task");
     editBtn.addEventListener("click", () => openEditModal(task));
 
     const deleteBtn = document.createElement("button");
@@ -729,7 +750,6 @@ function renderTasks() {
     deleteBtn.className = "delete-btn";
     deleteBtn.textContent = "×";
     deleteBtn.title = "Delete task";
-    deleteBtn.setAttribute("aria-label", "Delete task");
     deleteBtn.addEventListener("click", () => {
       tasks = tasks.filter((t) => t.id !== task.id);
       saveTasks();
@@ -778,8 +798,8 @@ filterButtons.forEach((button) => {
   });
 });
 
-addTaskBtn.addEventListener("click", addTask);
-taskInput.addEventListener("keydown", (e) => {
+addTaskBtn?.addEventListener("click", addTask);
+taskInput?.addEventListener("keydown", (e) => {
   if (e.key === "Enter") addTask();
 });
 
@@ -886,7 +906,6 @@ function renderSubjectsUI() {
   const isSenior = classLevel === "11" || classLevel === "12";
   const allowedSubjects = getSubjectsForProfile(classLevel, stream);
 
-  // Clean up visibleSubjects if user switched class/stream
   academicProfile.visibleSubjects = academicProfile.visibleSubjects.filter((s) =>
     allowedSubjects.includes(s)
   );
@@ -903,7 +922,6 @@ function renderSubjectsUI() {
   if (badgeBoard) badgeBoard.textContent = getBoardDisplayLabel(classLevel, board);
   if (badgeJee) badgeJee.hidden = !showJee;
 
-  // Render quick subject toggle chips
   if (subjectToggleChipsContainer) {
     subjectToggleChipsContainer.innerHTML = "";
     allowedSubjects.forEach((sub) => {
@@ -968,7 +986,6 @@ function renderSubjectsUI() {
   });
 }
 
-// Profile Setup Modal Logic
 function syncProfileModalUI() {
   const isSenior = draftProfile.classLevel === "11" || draftProfile.classLevel === "12";
   const allowedSubjects = getSubjectsForProfile(draftProfile.classLevel, draftProfile.stream);
@@ -992,7 +1009,6 @@ function syncProfileModalUI() {
   if (!canUseJee) draftProfile.includeJee = false;
   if (jeeToggleInput) jeeToggleInput.checked = Boolean(draftProfile.includeJee);
 
-  // Filter draft visible subjects to match current class/stream
   draftProfile.visibleSubjects = draftProfile.visibleSubjects.filter((s) => allowedSubjects.includes(s));
   if (draftProfile.visibleSubjects.length === 0) {
     draftProfile.visibleSubjects = allowedSubjects.slice(0, 3);
@@ -1021,6 +1037,7 @@ function syncProfileModalUI() {
 }
 
 function openProfileSetupModal() {
+  if (!profileSetupModal) return;
   draftProfile = {
     ...academicProfile,
     visibleSubjects: [...academicProfile.visibleSubjects]
@@ -1030,7 +1047,9 @@ function openProfileSetupModal() {
 }
 
 openProfileSetupBtn?.addEventListener("click", openProfileSetupModal);
-closeProfileModal?.addEventListener("click", () => (profileSetupModal.hidden = true));
+closeProfileModal?.addEventListener("click", () => {
+  if (profileSetupModal) profileSetupModal.hidden = true;
+});
 profileSetupModal?.addEventListener("click", (e) => {
   if (e.target === profileSetupModal) profileSetupModal.hidden = true;
 });
@@ -1065,11 +1084,11 @@ saveProfileSetupBtn?.addEventListener("click", () => {
   academicProfile = { ...draftProfile, setupDone: true };
   saveAcademicState();
   renderSubjectsUI();
-  profileSetupModal.hidden = true;
+  if (profileSetupModal) profileSetupModal.hidden = true;
 });
 
-// Interactive Syllabus Modal Logic
 function openSyllabusModal(subject) {
+  if (!syllabusModal) return;
   activeSyllabusSubject = subject;
   activeSyllabusFilter = "all";
   if (syllabusSearch) syllabusSearch.value = "";
@@ -1079,10 +1098,12 @@ function openSyllabusModal(subject) {
     Boolean(SYLLABUS_DB[classLevel]?.JEE?.[subject]);
   const meta = SUBJECT_META[subject] || { icon: "📘" };
 
-  syllabusModalTitle.textContent = `${meta.icon} ${subject} Syllabus`;
-  syllabusModalMeta.textContent =
-    `CLASS ${classLevel} • ${getBoardDisplayLabel(classLevel, board)}` +
-    (showJee ? " • + JEE MAIN & ADV" : "");
+  if (syllabusModalTitle) syllabusModalTitle.textContent = `${meta.icon} ${subject} Syllabus`;
+  if (syllabusModalMeta) {
+    syllabusModalMeta.textContent =
+      `CLASS ${classLevel} • ${getBoardDisplayLabel(classLevel, board)}` +
+      (showJee ? " • + JEE MAIN & ADV" : "");
+  }
 
   if (sylFilterJee) sylFilterJee.hidden = !showJee;
   syllabusFilterBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.sylFilter === "all"));
@@ -1092,16 +1113,16 @@ function openSyllabusModal(subject) {
 }
 
 function renderSyllabusChapters() {
-  if (!activeSyllabusSubject) return;
+  if (!activeSyllabusSubject || !syllabusChapterList) return;
 
   const allChapters = getChaptersForSubject(activeSyllabusSubject);
   const completedCount = allChapters.filter((ch) => syllabusProgress[ch.key]).length;
   const totalCount = allChapters.length;
   const percent = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
 
-  syllabusProgressText.textContent = `${completedCount} of ${totalCount} chapters completed`;
-  syllabusProgressPercent.textContent = `${percent}%`;
-  syllabusModalBar.style.width = `${percent}%`;
+  if (syllabusProgressText) syllabusProgressText.textContent = `${completedCount} of ${totalCount} chapters completed`;
+  if (syllabusProgressPercent) syllabusProgressPercent.textContent = `${percent}%`;
+  if (syllabusModalBar) syllabusModalBar.style.width = `${percent}%`;
 
   const query = (syllabusSearch?.value || "").trim().toLowerCase();
   const filtered = allChapters.filter((ch) => {
@@ -1190,7 +1211,9 @@ syllabusFilterBtns.forEach((btn) => {
     renderSyllabusChapters();
   });
 });
-closeSyllabusModal?.addEventListener("click", () => (syllabusModal.hidden = true));
+closeSyllabusModal?.addEventListener("click", () => {
+  if (syllabusModal) syllabusModal.hidden = true;
+});
 syllabusModal?.addEventListener("click", (e) => {
   if (e.target === syllabusModal) syllabusModal.hidden = true;
 });
@@ -1198,18 +1221,32 @@ syllabusModal?.addEventListener("click", (e) => {
 renderSubjectsUI();
 
 /* =================================
-   4. POMODORO TIMER
+   4. CUSTOMIZABLE FOCUS ROOM + AMBIENT AUDIO
 ================================= */
 
 let duration = 25 * 60;
 let timeLeft = duration;
 let timer = null;
 let currentLabel = "FOCUS SESSION";
+let sessionsToday = Number(localStorage.getItem("sf_sessions_today") || 0);
 
 const timerDisplay = document.getElementById("timerDisplay");
 const timerLabel = document.getElementById("timerLabel");
+const sessionCountBadge = document.getElementById("sessionCountBadge");
+const focusGoalInput = document.getElementById("focusGoalInput");
+const customMinutesInput = document.getElementById("customMinutesInput");
+const applyCustomTimerBtn = document.getElementById("applyCustomTimerBtn");
+
+if (sessionCountBadge) sessionCountBadge.textContent = `🔥 ${sessionsToday} Sessions Today`;
+if (focusGoalInput) {
+  focusGoalInput.value = localStorage.getItem("sf_focus_goal") || "";
+  focusGoalInput.addEventListener("input", () => {
+    localStorage.setItem("sf_focus_goal", focusGoalInput.value);
+  });
+}
 
 function updateTimer() {
+  if (!timerDisplay) return;
   const m = Math.floor(timeLeft / 60);
   const s = timeLeft % 60;
   timerDisplay.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
@@ -1220,7 +1257,7 @@ function stopTimer() {
   timer = null;
 }
 
-document.getElementById("startTimer").addEventListener("click", () => {
+document.getElementById("startTimer")?.addEventListener("click", () => {
   if (timer !== null) return;
   timer = setInterval(() => {
     if (timeLeft > 0) {
@@ -1228,42 +1265,131 @@ document.getElementById("startTimer").addEventListener("click", () => {
       updateTimer();
     } else {
       stopTimer();
-      timerLabel.textContent = "SESSION COMPLETE!";
-      alert("Your session is complete! Great work.");
+      if (timerLabel) timerLabel.textContent = "SESSION COMPLETE!";
+      if (!currentLabel.includes("BREAK")) {
+        sessionsToday++;
+        localStorage.setItem("sf_sessions_today", String(sessionsToday));
+        if (sessionCountBadge) sessionCountBadge.textContent = `🔥 ${sessionsToday} Sessions Today`;
+      }
+      alert("Your focus session is complete! Great work.");
     }
   }, 1000);
 });
 
-document.getElementById("pauseTimer").addEventListener("click", stopTimer);
-document.getElementById("resetTimer").addEventListener("click", () => {
+document.getElementById("pauseTimer")?.addEventListener("click", stopTimer);
+document.getElementById("resetTimer")?.addEventListener("click", () => {
   stopTimer();
   timeLeft = duration;
-  timerLabel.textContent = currentLabel;
+  if (timerLabel) timerLabel.textContent = currentLabel;
   updateTimer();
 });
 
-document.querySelectorAll(".mode").forEach((button) => {
+document.querySelectorAll(".timer-modes .mode").forEach((button) => {
   button.addEventListener("click", () => {
     stopTimer();
-    document.querySelectorAll(".mode").forEach((m) => m.classList.remove("active"));
+    document.querySelectorAll(".timer-modes .mode").forEach((m) => m.classList.remove("active"));
     button.classList.add("active");
     duration = Number(button.dataset.minutes) * 60;
     timeLeft = duration;
     currentLabel = button.dataset.label;
-    timerLabel.textContent = currentLabel;
+    if (timerLabel) timerLabel.textContent = currentLabel;
     updateTimer();
   });
 });
 
+applyCustomTimerBtn?.addEventListener("click", () => {
+  const mins = Math.min(180, Math.max(1, Number(customMinutesInput?.value) || 25));
+  stopTimer();
+  document.querySelectorAll(".timer-modes .mode").forEach((m) => m.classList.remove("active"));
+  duration = mins * 60;
+  timeLeft = duration;
+  currentLabel = `CUSTOM (${mins} MIN)`;
+  if (timerLabel) timerLabel.textContent = currentLabel;
+  updateTimer();
+});
+
 updateTimer();
 
+// Web Audio API Ambient Sound Engine
+let audioCtx = null;
+let noiseNode = null;
+let gainNode = null;
+const soundPills = document.querySelectorAll(".sound-pill");
+const soundVolume = document.getElementById("soundVolume");
+
+function stopAmbientSound() {
+  if (noiseNode) {
+    try { noiseNode.stop(); } catch {}
+    noiseNode.disconnect();
+    noiseNode = null;
+  }
+}
+
+function playAmbientSound(type) {
+  stopAmbientSound();
+  if (type === "none") return;
+
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const bufferSize = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  let lastOut = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    if (type === "brown") {
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 3.2;
+    } else if (type === "rain") {
+      data[i] = (lastOut + 0.08 * white) / 1.08;
+      lastOut = data[i];
+      data[i] *= 1.8;
+    } else {
+      data[i] = white * 0.45;
+    }
+  }
+
+  noiseNode = audioCtx.createBufferSource();
+  noiseNode.buffer = buffer;
+  noiseNode.loop = true;
+
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = Number(soundVolume?.value || 0.35);
+
+  noiseNode.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  noiseNode.start();
+}
+
+soundPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    soundPills.forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    playAmbientSound(pill.dataset.sound);
+  });
+});
+
+soundVolume?.addEventListener("input", () => {
+  if (gainNode) gainNode.gain.value = Number(soundVolume.value);
+});
+
 /* =================================
-   5. MULTI-THEME SWITCHER
+   5. MULTI-THEME SWITCHER (8 THEMES) + CURSOR SELECTOR
 ================================= */
 
-const THEMES = ["dark", "light", "cyberpunk", "lofi", "galaxy"];
-const THEME_META_COLORS = { dark: "#0b0d17", light: "#71866A", cyberpunk: "#070510", lofi: "#0c141d", galaxy: "#04050d" };
-const THEME_LABELS = { dark: "✦ Cosmic", light: "🌿 Sage", cyberpunk: "⚡ Cyber", lofi: "🌧 Lo-Fi", galaxy: "🌌 Galaxy" };
+const THEMES = ["dark", "light", "cyberpunk", "lofi", "galaxy", "sakura", "forest", "sunset"];
+const THEME_META_COLORS = {
+  dark: "#0b0d17", light: "#71866A", cyberpunk: "#070510", lofi: "#0c141d",
+  galaxy: "#04050d", sakura: "#160c14", forest: "#07120d", sunset: "#160c0a"
+};
+const THEME_LABELS = {
+  dark: "✦ Cosmic", light: "🌿 Sage", cyberpunk: "⚡ Cyber", lofi: "🌧 Lo-Fi",
+  galaxy: "🌌 Galaxy", sakura: "🌸 Sakura", forest: "🌲 Forest", sunset: "🌅 Sunset"
+};
 
 const themePills = document.querySelectorAll(".theme-pill");
 const mobileThemeBtn = document.getElementById("mobileThemeBtn");
@@ -1296,6 +1422,22 @@ mobileThemeBtn?.addEventListener("click", () => {
   applyTheme();
 });
 
+const cursorStyleSelect = document.getElementById("cursorStyleSelect");
+let cursorStyle = localStorage.getItem("sf_cursor") || "liquid";
+
+function applyCursorStyle() {
+  document.body.dataset.cursor = cursorStyle;
+  if (cursorStyleSelect) cursorStyleSelect.value = cursorStyle;
+}
+
+applyCursorStyle();
+
+cursorStyleSelect?.addEventListener("change", () => {
+  cursorStyle = cursorStyleSelect.value;
+  localStorage.setItem("sf_cursor", cursorStyle);
+  applyCursorStyle();
+});
+
 /* =================================
    6. AUTO-SAVING NOTES & NAV
 ================================= */
@@ -1303,12 +1445,14 @@ mobileThemeBtn?.addEventListener("click", () => {
 const notesInput = document.getElementById("notesInput");
 const savedLabel = document.getElementById("savedLabel");
 
-notesInput.value = localStorage.getItem("sf_notes") || "";
-notesInput.addEventListener("input", () => {
-  localStorage.setItem("sf_notes", notesInput.value);
-  savedLabel.textContent = "● Saving...";
-  scheduleCloudSave();
-});
+if (notesInput) {
+  notesInput.value = localStorage.getItem("sf_notes") || "";
+  notesInput.addEventListener("input", () => {
+    localStorage.setItem("sf_notes", notesInput.value);
+    if (savedLabel) savedLabel.textContent = "● Saving...";
+    scheduleCloudSave();
+  });
+}
 
 document.querySelectorAll("nav a").forEach((link) => {
   link.addEventListener("click", () => {
@@ -1363,6 +1507,7 @@ closeInstallModal?.addEventListener("click", () => {
 installModal?.addEventListener("click", (e) => {
   if (e.target === installModal) installModal.hidden = true;
 });
+
 /* =================================
    8. UPGRADED ANIMATED CANVAS (8 THEMES) & SELECTABLE CURSOR ENGINE
 ================================= */
@@ -1389,7 +1534,6 @@ installModal?.addEventListener("click", (e) => {
       canvas.width = width;
       canvas.height = height;
 
-      // Constellation (Cosmic, Sage, Cyber)
       const nodeCount = Math.min(44, Math.max(22, Math.floor((width * height) / 36000)));
       nodes = Array.from({ length: nodeCount }, () => ({
         x: Math.random() * width,
@@ -1401,7 +1545,6 @@ installModal?.addEventListener("click", (e) => {
         alt: Math.random() > 0.5
       }));
 
-      // Rain (Lo-Fi)
       const rainCount = Math.min(85, Math.max(45, Math.floor(width / 17)));
       raindrops = Array.from({ length: rainCount }, () => ({
         x: Math.random() * width,
@@ -1411,7 +1554,6 @@ installModal?.addEventListener("click", (e) => {
         alpha: 0.14 + Math.random() * 0.28
       }));
 
-      // Stars (Galaxy)
       const starCount = Math.min(115, Math.max(60, Math.floor((width * height) / 14000)));
       stars = Array.from({ length: starCount }, () => ({
         x: Math.random() * width,
@@ -1424,7 +1566,6 @@ installModal?.addEventListener("click", (e) => {
       }));
       meteors = [];
 
-      // Sakura Petals
       const petalCount = Math.min(42, Math.max(20, Math.floor(width / 35)));
       petals = Array.from({ length: petalCount }, () => ({
         x: Math.random() * width,
@@ -1438,7 +1579,6 @@ installModal?.addEventListener("click", (e) => {
         alpha: 0.4 + Math.random() * 0.45
       }));
 
-      // Forest Fireflies
       const fireflyCount = Math.min(48, Math.max(24, Math.floor((width * height) / 28000)));
       fireflies = Array.from({ length: fireflyCount }, () => ({
         x: Math.random() * width,
@@ -1451,7 +1591,6 @@ installModal?.addEventListener("click", (e) => {
         lime: Math.random() > 0.5
       }));
 
-      // Sunset Embers
       const emberCount = Math.min(55, Math.max(25, Math.floor(width / 26)));
       embers = Array.from({ length: emberCount }, () => ({
         x: Math.random() * width,
@@ -1590,7 +1729,6 @@ installModal?.addEventListener("click", (e) => {
             ctx.fill();
           }
         } else {
-          // Constellation (Cosmic, Sage, Cyber)
           const isLight = activeTheme === "light";
           const isCyber = activeTheme === "cyberpunk";
           const speedMul = (isCyber ? 1.4 : 1) * dtScale;
@@ -1627,7 +1765,6 @@ installModal?.addEventListener("click", (e) => {
           }
         }
 
-        // Click sparks + Starlight Cursor Trail
         for (let i = canvasSparks.length - 1; i >= 0; i--) {
           const sp = canvasSparks[i];
           sp.x += sp.vx * dtScale;
@@ -1647,7 +1784,6 @@ installModal?.addEventListener("click", (e) => {
     requestAnimationFrame(animateCanvas);
   }
 
-  // SELECTABLE CURSOR ENGINE
   const cursorDot = document.getElementById("cursorDot");
   const cursorRing = document.getElementById("cursorRing");
   const cursorGlow = document.getElementById("cursorGlow");
@@ -1692,7 +1828,6 @@ installModal?.addEventListener("click", (e) => {
 
       document.body.classList.add("custom-cursor-ready");
 
-      // Starlight Trail sparks
       if (mode === "trail" && !prefersReducedMotion && Math.random() < 0.55) {
         canvasSparks.push({
           x: e.clientX,

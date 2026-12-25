@@ -586,6 +586,7 @@ if (dateElement) {
 ================================= */
 
 const taskInput = document.getElementById("taskInput");
+const notesInput = document.getElementById("notesInput");
 const subjectSelect = document.getElementById("subjectSelect");
 const taskList = document.getElementById("taskList");
 const addTaskBtn = document.getElementById("addTaskBtn");
@@ -1629,7 +1630,6 @@ cursorStyleSelect?.addEventListener("change", () => {
    6. AUTO-SAVING NOTES & NAV
 ================================= */
 
-const notesInput = document.getElementById("notesInput");
 const savedLabel = document.getElementById("savedLabel");
 
 if (notesInput) {

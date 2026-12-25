@@ -1,62 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  
-<!-- Google Analytics (GA4) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-L0QYV6251W"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-L0QYV6251W"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-L0QYV6251W');
+  </script>
 
-  gtag('config', 'G-L0QYV6251W');
-</script>
-
-  <meta name="mobile-web-app-capable" content="yes">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="StudyFlow">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#71866A">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="StudyFlow">
-  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-  <!-- SUPER ANIMATED THEME BACKGROUND -->
-  <div class="animated-bg" aria-hidden="true">
-    <canvas id="bgCanvas"></canvas>
-    <span class="bg-orb orb-1"></span>
-    <span class="bg-orb orb-2"></span>
-    <span class="bg-orb orb-3"></span>
-    <span class="bg-orb orb-4"></span>
-    <div class="bg-grid"></div>
-  </div>
-
-  <!-- AESTHETIC GLOWING CURSOR -->
-  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
-  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
-  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
-  <!-- MODERN ANIMATED AURORA BACKGROUND -->
-  <div class="animated-bg" aria-hidden="true">
-    <span class="bg-orb orb-1"></span>
-    <span class="bg-orb orb-2"></span>
-    <span class="bg-orb orb-3"></span>
-    <div class="bg-grid"></div>
-  </div>
-
-  <!-- AESTHETIC GLOWING CURSOR -->
-  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
-  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
-  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
   <!-- SUPER ANIMATED MULTI-THEME BACKGROUND -->
   <div class="animated-bg" aria-hidden="true">
     <canvas id="bgCanvas"></canvas>
@@ -71,69 +37,65 @@
   <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
-<section id="authScreen" class="auth-screen">
-  <div class="auth-card">
-    <h1>✦ StudyFlow<span>.</span></h1>
-    <p id="authSubtitle">Welcome back! Sign in to continue.</p>
-  
-<form id="authForm">
 
-  <input
-    type="text"
-    id="authUsername"
-    placeholder="Choose a username"
-    autocomplete="username"
-    minlength="3"
-    maxlength="20"
-    pattern="[A-Za-z0-9_]{3,20}"
-    title="Use 3-20 letters, numbers or underscores"
-    hidden
-  >
+  <!-- AUTH SCREEN -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h1>✦ StudyFlow<span>.</span></h1>
+      <p id="authSubtitle">Welcome back! Sign in to continue.</p>
 
-  <input
-    type="email"
-    id="authEmail"
-    placeholder="Enter your email"
-    autocomplete="email"
-    required
-  >
+      <form id="authForm">
+        <input
+          type="text"
+          id="authUsername"
+          placeholder="Choose a username"
+          autocomplete="username"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]{3,20}"
+          title="Use 3-20 letters, numbers or underscores"
+          hidden
+        >
+        <input
+          type="email"
+          id="authEmail"
+          placeholder="Enter your email"
+          autocomplete="email"
+          required
+        >
+        <input
+          id="authPassword"
+          type="password"
+          placeholder="Password (minimum 6 characters)"
+          autocomplete="current-password"
+          minlength="6"
+          required
+        >
+        <button id="authSubmit" type="submit">Sign In</button>
+      </form>
 
-  <input
-    id="authPassword"
-    type="password"
-    placeholder="Password (minimum 6 characters)"
-    autocomplete="current-password"
-    minlength="6"
-    required
-  >
+      <p id="authMessage" role="alert"></p>
 
-  <button id="authSubmit" type="submit">Sign In</button>
+      <button id="authToggle" type="button">
+        New here? Create an account
+      </button>
+    </div>
+  </section>
 
-</form>
-
-
-    <p id="authMessage" role="alert"></p>
-
-    <button id="authToggle" type="button">
-      New here? Create an account
-    </button>
-  </div>
-</section>
-  <div class="app">
+  <!-- MAIN APP -->
+  <div class="app" hidden>
     <aside class="sidebar">
       <div class="brand">✦ StudyFlow<span>.</span></div>
       <p class="nav-label">WORKSPACE</p>
 
-   
-<nav>
-  <a class="active" href="#dashboard">⌂ Dashboard</a>
-  <a href="#planner">▦ My Planner</a>
-  <a href="#subjects">▤ Subjects</a>
-  <a href="#focus">◷ Focus Room</a>
-  <a href="#analytics">▥ Analytics</a>
-  <a href="#notes">✎ My Notes</a>
-</nav>
-
+      <nav>
+        <a class="active" href="#dashboard">⌂ Dashboard</a>
+        <a href="#planner">▦ My Planner</a>
+        <a href="#subjects">▤ Subjects & Syllabus</a>
+        <a href="#focus">◷ Focus Room</a>
+        <a href="#analytics">▥ Analytics</a>
+        <a href="#notes">✎ My Notes</a>
+      </nav>
 
       <div class="sidebar-bottom">
         <p>✧ Small steps every day lead to big results.</p>
@@ -154,11 +116,11 @@
       <header class="topbar">
         <div class="mobile-brand">✦ StudyFlow.</div>
         <p>Your space to focus and grow</p>
-       <div class="account-actions">
-  <span id="userEmail"></span>
-         <button id="mobileThemeBtn" type="button" title="Switch Theme">✦ Theme</button>
-  <button id="logoutBtn" type="button">Logout</button>
-</div>
+        <div class="account-actions">
+          <span id="userEmail"></span>
+          <button id="mobileThemeBtn" type="button" title="Switch Theme">✦ Theme</button>
+          <button id="logoutBtn" type="button">Logout</button>
+        </div>
       </header>
 
       <section class="hero">
@@ -191,6 +153,7 @@
         </div>
       </section>
 
+      <!-- PLANNER -->
       <section class="section" id="planner">
         <div class="section-head">
           <div>
@@ -199,104 +162,81 @@
           </div>
         </div>
 
-       
-<div class="task-form">
-  <input
-    id="taskInput"
-    type="text"
-    placeholder="What do you want to study today?"
-  >
+        <div class="task-form">
+          <input
+            id="taskInput"
+            type="text"
+            placeholder="What do you want to study today?"
+          >
 
-  <select id="subjectSelect">
-    <option>Physics</option>
-    <option>Chemistry</option>
-    <option>Mathematics</option>
-    <option>Revision</option>
-    <option>Other</option>
-  </select>
+          <select id="subjectSelect">
+            <option>Physics</option>
+            <option>Chemistry</option>
+            <option>Mathematics</option>
+            <option>Revision</option>
+            <option>Other</option>
+          </select>
 
-  <div class="task-options">
-    <select id="prioritySelect">
-      <option value="low">Low Priority</option>
-      <option value="medium" selected>Medium Priority</option>
-      <option value="high">High Priority</option>
-    </select>
+          <div class="task-options">
+            <select id="prioritySelect">
+              <option value="low">Low Priority</option>
+              <option value="medium" selected>Medium Priority</option>
+              <option value="high">High Priority</option>
+            </select>
 
-    <input
-      type="date"
-      id="dueDateInput"
-      aria-label="Task due date"
-    >
-  </div>
+            <input
+              type="date"
+              id="dueDateInput"
+              aria-label="Task due date"
+            >
+          </div>
 
-  <button id="addTaskBtn">+ Add task</button>
-</div>
-<div class="task-filters">
-  <button class="filter-btn active" data-filter="all">All</button>
-  <button class="filter-btn" data-filter="pending">Pending</button>
-  <button class="filter-btn" data-filter="completed">Completed</button>
-</div>
+          <button id="addTaskBtn">+ Add task</button>
+        </div>
+
+        <div class="task-filters">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="completed">Completed</button>
+        </div>
+
         <div id="taskList" class="task-list"></div>
-        <!-- EDIT TASK MODAL -->
-<div id="editModal" class="edit-modal" hidden>
-  <div class="edit-modal-content">
-    <h2>Edit Task</h2>
-
-    <label for="editTaskName">Task Name</label>
-    <input type="text" id="editTaskName">
-
-    <label for="editSubject">Subject</label>
-    <select id="editSubject">
-      <option>Physics</option>
-      <option>Chemistry</option>
-      <option>Mathematics</option>
-      <option>Revision</option>
-      <option>Other</option>
-    </select>
-
-    <label for="editPriority">Priority</label>
-    <select id="editPriority">
-      <option value="low">Low</option>
-      <option value="medium">Medium</option>
-      <option value="high">High</option>
-    </select>
-
-    <label for="editDueDate">Due Date</label>
-    <input type="date" id="editDueDate">
-
-    <div class="edit-modal-actions">
-      <button id="cancelEditBtn" type="button">Cancel</button>
-      <button id="saveEditBtn" type="button">Save Changes</button>
-    </div>
-  </div>
-</div>
       </section>
 
+      <!-- SUBJECTS & FULL SYLLABUS -->
       <section class="section" id="subjects">
-        <p class="eyebrow">KEEP LEARNING</p>
-        <h2>Your Subjects</h2>
-
-        <div class="subject-grid">
-          <div class="subject-card physics">
-            <div class="subject-icon">⚡</div>
-            <h3>Physics</h3>
-            <p>Concepts & numericals</p>
+        <div class="subjects-header-row">
+          <div>
+            <p class="eyebrow">KEEP LEARNING</p>
+            <h2>Your Subjects & Syllabus</h2>
           </div>
 
-          <div class="subject-card chemistry">
-            <div class="subject-icon">⚗️</div>
-            <h3>Chemistry</h3>
-            <p>Reactions & concepts</p>
+          <button id="openProfileSetupBtn" class="setup-trigger-btn" type="button">
+            ⚙ Change Class / Board
+          </button>
+        </div>
+
+        <!-- ACADEMIC SUMMARY & QUICK SUBJECT TOGGLES -->
+        <div class="syllabus-control-bar">
+          <div class="profile-badges" id="profileBadges">
+            <span class="profile-pill" id="badgeClass">Class 11</span>
+            <span class="profile-pill" id="badgeBoard">CBSE</span>
+            <span class="profile-pill jee-pill" id="badgeJee" hidden>🚀 JEE Main & Adv</span>
           </div>
 
-          <div class="subject-card maths">
-            <div class="subject-icon">∑</div>
-            <h3>Mathematics</h3>
-            <p>Practice & problem solving</p>
+          <div class="subject-toggle-group">
+            <span class="toggle-group-label">Show on homepage:</span>
+            <button type="button" class="subject-toggle-chip active" data-subject="Physics">⚡ Physics</button>
+            <button type="button" class="subject-toggle-chip active" data-subject="Chemistry">⚗️ Chemistry</button>
+            <button type="button" class="subject-toggle-chip active" data-subject="Mathematics">∑ Maths</button>
           </div>
         </div>
+
+        <!-- DYNAMIC SUBJECT CARDS -->
+        <div class="subject-grid" id="subjectGrid"></div>
       </section>
 
+      <!-- FOCUS ROOM -->
       <section class="section" id="focus">
         <p class="eyebrow">DEEP WORK SESSION</p>
         <h2>Focus Room</h2>
@@ -322,11 +262,10 @@
             </div>
           </div>
         </div>
-           </section>
+      </section>
 
       <!-- ANALYTICS SECTION -->
       <section id="analytics" class="section">
-
         <div class="section-header">
           <div>
             <h1>Analytics Dashboard</h1>
@@ -335,7 +274,6 @@
         </div>
 
         <div class="analytics-grid">
-
           <div class="analytics-card">
             <span>Total Tasks</span>
             <h2 id="analyticsTotal">0</h2>
@@ -359,7 +297,6 @@
             <h2 id="analyticsRate">0%</h2>
             <small>Overall progress</small>
           </div>
-
         </div>
 
         <div class="analytics-panel">
@@ -379,9 +316,9 @@
           <h1 id="studyStreak">0 Days</h1>
           <p>Keep completing tasks to build your streak!</p>
         </div>
-
       </section>
 
+      <!-- NOTES -->
       <section class="section" id="notes">
         <p class="eyebrow">SAVE YOUR THOUGHTS</p>
         <h2>Quick Notes</h2>
@@ -396,33 +333,101 @@
     </main>
   </div>
 
-    <!-- SMALL CORNER INSTALL WIDGET -->
-  <div id="installCorner" class="install-corner">
-    <button id="installAppBtn" type="button" title="Download StudyFlow App">
-      <span class="install-icon">⬇</span>
-      <span class="install-label">Get App</span>
-    </button>
-    <button id="dismissInstallBtn" type="button" aria-label="Dismiss install button">×</button>
-  </div>
-
-  <!-- PLATFORM DOWNLOAD GUIDE MODAL (iOS / Manual fallback) -->
-  <div id="installModal" class="install-modal" hidden>
-    <div class="install-modal-card">
-      <div class="install-modal-head">
-        <h3>Get StudyFlow<span>.</span></h3>
-        <button id="closeInstallModal" type="button" aria-label="Close">×</button>
+  <!-- ACADEMIC PROFILE SETUP MODAL -->
+  <div id="profileSetupModal" class="sf-modal" hidden>
+    <div class="sf-modal-card setup-modal-card">
+      <div class="sf-modal-head">
+        <div>
+          <p class="eyebrow">PERSONALIZE STUDYFLOW</p>
+          <h3>Set Up Your Syllabus<span>.</span></h3>
+        </div>
+        <button id="closeProfileModal" class="modal-close-btn" type="button" aria-label="Close">×</button>
       </div>
-      <p class="install-modal-desc">
-        Install StudyFlow as an app on your device for quick access:
-      </p>
-      <ul class="install-steps">
-        <li><strong>Android (Chrome / Edge):</strong> Tap the browser menu (⋮) and choose <em>Install app</em> or <em>Add to Home screen</em>.</li>
-        <li><strong>iPhone / iPad (Safari):</strong> Tap the <em>Share</em> icon (□↑) at the bottom, then tap <em>Add to Home Screen</em>.</li>
-        <li><strong>Windows / macOS (Chrome / Edge):</strong> Click the install icon on the right side of the address bar.</li>
-      </ul>
+
+      <div class="setup-step">
+        <label class="setup-label">1. Select Your Class</label>
+        <div class="choice-grid four-col" id="classChoices">
+          <button type="button" class="choice-pill" data-class="9">Class 9</button>
+          <button type="button" class="choice-pill" data-class="10">Class 10</button>
+          <button type="button" class="choice-pill" data-class="11">Class 11</button>
+          <button type="button" class="choice-pill" data-class="12">Class 12</button>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <label class="setup-label">2. Select Your Board</label>
+        <div class="choice-grid two-col" id="boardChoices">
+          <button type="button" class="choice-pill" data-board="CBSE">CBSE</button>
+          <button type="button" class="choice-pill" data-board="ICSE" id="icseBoardBtn">ICSE</button>
+        </div>
+      </div>
+
+      <div class="setup-step jee-toggle-box" id="jeeOptionBox" hidden>
+        <div class="jee-toggle-text">
+          <strong>🚀 Include JEE (Main & Advanced) Syllabus</strong>
+          <small>Adds dedicated JEE high-weightage topics for Class 11 & 12.</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="jeeToggleInput">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setup-step">
+        <label class="setup-label">3. Choose Subjects Visible on Homepage</label>
+        <div class="choice-grid three-col" id="modalSubjectChoices">
+          <button type="button" class="choice-pill active" data-modal-subject="Physics">⚡ Physics</button>
+          <button type="button" class="choice-pill active" data-modal-subject="Chemistry">⚗️ Chemistry</button>
+          <button type="button" class="choice-pill active" data-modal-subject="Mathematics">∑ Maths</button>
+        </div>
+      </div>
+
+      <button id="saveProfileSetupBtn" class="primary-save-btn" type="button">
+        Save & Load Syllabus
+      </button>
     </div>
   </div>
-<!-- SMALL CORNER INSTALL WIDGET -->
+
+  <!-- INTERACTIVE FULL SYLLABUS MODAL -->
+  <div id="syllabusModal" class="sf-modal" hidden>
+    <div class="sf-modal-card syllabus-modal-card">
+      <div class="sf-modal-head">
+        <div>
+          <p class="eyebrow" id="syllabusModalMeta">CLASS 11 • CBSE</p>
+          <h3 id="syllabusModalTitle">⚡ Physics Syllabus</h3>
+        </div>
+        <button id="closeSyllabusModal" class="modal-close-btn" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="syllabus-progress-box">
+        <div class="syllabus-progress-top">
+          <span id="syllabusProgressText">0 of 0 chapters completed</span>
+          <strong id="syllabusProgressPercent">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="syllabusModalBar" class="syllabus-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="syllabus-toolbar">
+        <input
+          type="text"
+          id="syllabusSearch"
+          placeholder="Search chapters..."
+        >
+        <div class="syllabus-filter-pills" id="syllabusFilterPills">
+          <button type="button" class="syl-filter active" data-syl-filter="all">All</button>
+          <button type="button" class="syl-filter" data-syl-filter="pending">Pending</button>
+          <button type="button" class="syl-filter" data-syl-filter="completed">Completed</button>
+          <button type="button" class="syl-filter" data-syl-filter="jee" id="sylFilterJee" hidden>🚀 JEE Extra</button>
+        </div>
+      </div>
+
+      <div id="syllabusChapterList" class="syllabus-chapter-list"></div>
+    </div>
+  </div>
+
+  <!-- SMALL CORNER INSTALL WIDGET (SINGLE INSTANCE — FIXED) -->
   <div id="installCorner" class="install-corner">
     <button id="installAppBtn" type="button" title="Download StudyFlow App">
       <span class="install-icon">⬇</span>
@@ -449,7 +454,7 @@
       </ul>
     </div>
   </div>
+
   <script type="module" src="script.js"></script>
-  
 </body>
 </html>

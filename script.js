@@ -676,7 +676,6 @@ function renderSubjectAnalytics() {
     `;
   }).join("");
 }
-{
   const chart = document.getElementById("weeklyChart");
   if (!chart) return;
 

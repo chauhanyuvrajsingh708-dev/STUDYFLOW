@@ -3319,3 +3319,6 @@ body.light .add-to-planner-btn.added { color: #ffffff; }
   .choice-grid.three-col { grid-template-columns: 1fr; }
   .welcome-card { padding: 24px 20px; }
 }
+.welcome-step[hidden] {
+  display: none !important;
+}

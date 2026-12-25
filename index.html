@@ -13,7 +13,7 @@
   window.addEventListener("unhandledrejection", (e) => alert("Promise Error: " + e.reason));
 </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
  <link rel="stylesheet" href="style.css?v=3">
@@ -118,10 +118,8 @@
       <p id="authSubtitle">Welcome back! Sign in with your username or email.</p>
 
       <form id="authForm">
-         <label for="authUsername">Username or Email</label>
         <input
           type="text"
-        
           id="authUsername"
           placeholder="Enter your username or email"
           autocomplete="username"
@@ -138,7 +136,7 @@
           hidden
           disabled
         >
-<label for="authPassword">Password</label>
+
         <input
           id="authPassword"
           type="password"
@@ -171,7 +169,6 @@
         <a href="#subjects">▤ Subjects & Syllabus</a>
         <a href="#focus">◷ Focus Room</a>
         <a href="#analytics">▥ Analytics</a>
-        <a href="#calendar">▦ Calendar</a>
         <a href="#notes">✎ My Notes</a>
       </nav>
 
@@ -259,7 +256,6 @@
         </div>
 
         <div class="task-form">
-          <label for="taskInput">Task Name</label>
           <input id="taskInput" type="text" placeholder="What do you want to study today?">
           <select id="subjectSelect">
             <option>Physics</option>
@@ -424,52 +420,11 @@
           <p>Keep completing tasks to build your streak!</p>
         </div>
       </section>
-<!-- CALENDAR SECTION -->
 
-<section id="calendar" class="section">
-
-  <div class="section-header">
-    <div>
-      <h1>Study Calendar</h1>
-      <p>Plan and track your daily study tasks.</p>
-    </div>
-  </div>
-
-  <div class="calendar-panel">
-
-    <div class="calendar-header">
-      <button id="prevMonth">❮</button>
-      <h2 id="calendarMonth">December 2026</h2>
-      <button id="nextMonth">❯</button>
-    </div>
-
-    <div class="calendar-weekdays">
-      <div>Sun</div>
-      <div>Mon</div>
-      <div>Tue</div>
-      <div>Wed</div>
-      <div>Thu</div>
-      <div>Fri</div>
-      <div>Sat</div>
-    </div>
-
-    <div id="calendarDays" class="calendar-days"></div>
-
-  </div>
-
-  <div class="calendar-panel">
-    <h2 id="selectedDateTitle">Select a date</h2>
-    <div id="calendarTasks">
-      <p>Select a date to view your tasks.</p>
-    </div>
-  </div>
-
-</section>
       <!-- NOTES -->
       <section class="section" id="notes">
         <p class="eyebrow">SAVE YOUR THOUGHTS</p>
         <h2>Quick Notes</h2>
-        <label for="notesInput">Your Notes</label>
         <textarea id="notesInput" placeholder="Write your important notes here..."></textarea>
         <p id="savedLabel">● Auto-save on</p>
       </section>
@@ -534,7 +489,7 @@
       </div>
 
       <div class="setup-step">
-        <p class="setup-label">1. Select Your Class</p>
+        <label class="setup-label">1. Select Your Class</label>
         <div class="choice-grid four-col" id="classChoices">
           <button type="button" class="choice-pill" data-class="9">Class 9</button>
           <button type="button" class="choice-pill" data-class="10">Class 10</button>
@@ -544,7 +499,7 @@
       </div>
 
       <div class="setup-step" id="streamOptionBox" hidden>
-        <p class="setup-label">2. Select Your Stream (Class 11 & 12)</p>
+        <label class="setup-label">2. Select Your Stream (Class 11 & 12)</label>
         <div class="choice-grid three-col" id="streamChoices">
           <button type="button" class="choice-pill" data-stream="PCM">⚡ Science (PCM)</button>
           <button type="button" class="choice-pill" data-stream="Commerce">📊 Commerce</button>
@@ -553,7 +508,7 @@
       </div>
 
       <div class="setup-step">
-        <p class="setup-label">3. Select Your Board</p>
+        <label class="setup-label">3. Select Your Board</label>
         <div class="choice-grid two-col" id="boardChoices">
           <button type="button" class="choice-pill" data-board="CBSE">CBSE</button>
           <button type="button" class="choice-pill" data-board="ICSE" id="icseBoardBtn">ICSE</button>
@@ -572,7 +527,7 @@
       </div>
 
       <div class="setup-step">
-        <p class="setup-label">4. Choose Subjects Visible on Homepage</p>
+        <label class="setup-label">4. Choose Subjects Visible on Homepage</label>
         <div class="choice-grid modal-subjects-grid" id="modalSubjectChoices"></div>
       </div>
 
@@ -645,6 +600,15 @@
     </div>
   </div>
 
+  <script>
+    // Keep browser installation prompts on the website, but hide them in native shells.
+    window.isStudyFlowNativeApp = Boolean(
+      window.Capacitor?.isNativePlatform?.() || window.__TAURI_INTERNALS__
+    );
+    if (window.isStudyFlowNativeApp) {
+      document.documentElement.classList.add("studyflow-native");
+    }
+  </script>
   <script type="module" src="script.js?v=3"></script>
 </body>
 </html>

@@ -244,8 +244,6 @@ const DEFAULT_PROFILE = {
 let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
 let syllabusProgress = loadData("sf_syllabus_progress", {});
 let tasks = loadData("sf_tasks", []);
-let calendarDate = new Date();
-let selectedCalendarDate = new Date();
 if (!Array.isArray(tasks)) tasks = [];
 
 function getSubjectsForProfile(classLevel, stream) {
@@ -586,7 +584,6 @@ if (dateElement) {
 ================================= */
 
 const taskInput = document.getElementById("taskInput");
-const notesInput = document.getElementById("notesInput");
 const subjectSelect = document.getElementById("subjectSelect");
 const taskList = document.getElementById("taskList");
 const addTaskBtn = document.getElementById("addTaskBtn");
@@ -637,7 +634,6 @@ function updateStats() {
   if (analyticsRate) analyticsRate.textContent = percent + "%";
 }
 
-
 /* WEEKLY PRODUCTIVITY CHART */
 
 function renderWeeklyChart() {
@@ -663,17 +659,12 @@ function renderWeeklyChart() {
     }).length;
 
     weekData.push({
-      day: date.toLocaleDateString("en-US", {
-        weekday: "short"
-      }),
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
       count
     });
   }
 
-  const maxCount = Math.max(
-    ...weekData.map(item => item.count),
-    1
-  );
+  const maxCount = Math.max(...weekData.map(item => item.count), 1);
 
   chart.innerHTML = weekData.map(item => `
     <div class="chart-bar">
@@ -686,117 +677,6 @@ function renderWeeklyChart() {
   `).join("");
 }
 
-
-/* SUBJECT PRODUCTIVITY ANALYTICS */
-
-function renderSubjectAnalytics() {
-  const container = document.getElementById("subjectAnalytics");
-  if (!container) return;
-
-  const subjects = [
-    ...new Set(tasks.map(task => task.subject).filter(Boolean))
-  ];
-
-  if (subjects.length === 0) {
-    container.innerHTML = "<p>No subject data yet. Add some tasks!</p>";
-    return;
-  }
-
-  container.innerHTML = subjects.map(subject => {
-    const subjectTasks = tasks.filter(
-      task => task.subject === subject
-    );
-
-    const total = subjectTasks.length;
-    const completed = subjectTasks.filter(
-      task => task.done
-    ).length;
-
-    const pending = total - completed;
-
-    const percent = total === 0
-      ? 0
-      : Math.round((completed / total) * 100);
-
-    return `
-      <div class="subject-analytics-item">
-        <div class="subject-analytics-info">
-          <strong>${subject}</strong>
-          <span>${completed}/${total} completed · ${pending} pending</span>
-        </div>
-
-        <div class="subject-analytics-track">
-          <div class="subject-analytics-fill"
-               style="width: ${percent}%">
-          </div>
-        </div>
-
-        <small>${percent}%</small>
-      </div>
-    `;
-  }).join("");
-}
-/* STUDY STREAK */
-
-function renderStudyStreak() {
-  const streakElement = document.getElementById("studyStreak");
-  if (!streakElement) return;
-
-  const completedDates = [
-    ...new Set(
-      tasks
-        .filter(task => task.done && task.completedAt)
-        .map(task => {
-          const date = new Date(task.completedAt);
-          return date.getFullYear() + "-" +
-            date.getMonth() + "-" +
-            date.getDate();
-        })
-    )
-  ];
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  let streak = 0;
-  const checkDate = new Date(today);
-
-  const todayKey = checkDate.getFullYear() + "-" +
-    checkDate.getMonth() + "-" +
-    checkDate.getDate();
-
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const yesterdayKey = yesterday.getFullYear() + "-" +
-    yesterday.getMonth() + "-" +
-    yesterday.getDate();
-
-  if (
-    !completedDates.includes(todayKey) &&
-    !completedDates.includes(yesterdayKey)
-  ) {
-    streakElement.textContent = "0 Days";
-    return;
-  }
-
-  if (!completedDates.includes(todayKey)) {
-    checkDate.setDate(checkDate.getDate() - 1);
-  }
-
-  while (true) {
-    const key = checkDate.getFullYear() + "-" +
-      checkDate.getMonth() + "-" +
-      checkDate.getDate();
-
-    if (!completedDates.includes(key)) break;
-
-    streak++;
-    checkDate.setDate(checkDate.getDate() - 1);
-  }
-
-  streakElement.textContent = streak + (streak === 1 ? " Day" : " Days");
-}
 function openEditModal(task) {
   if (!editModal) return;
   editingTaskId = task.id;
@@ -947,10 +827,6 @@ function renderTasks() {
   });
 
   updateStats();
-  renderWeeklyChart();
-  renderSubjectAnalytics();
-  renderStudyStreak();
-  renderCalendar();
 }
 
 function addTask() {
@@ -1630,6 +1506,7 @@ cursorStyleSelect?.addEventListener("change", () => {
    6. AUTO-SAVING NOTES & NAV
 ================================= */
 
+const notesInput = document.getElementById("notesInput");
 const savedLabel = document.getElementById("savedLabel");
 
 if (notesInput) {
@@ -2099,114 +1976,3 @@ installModal?.addEventListener("click", (e) => {
     requestAnimationFrame(animateCursor);
   }
 })();
-/* STUDY CALENDAR FUNCTIONALITY */
-
-function getCalendarDateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function renderCalendar() {
-  const monthElement = document.getElementById("calendarMonth");
-  const daysElement = document.getElementById("calendarDays");
-
-  if (!monthElement || !daysElement) return;
-
-  const year = calendarDate.getFullYear();
-  const month = calendarDate.getMonth();
-
-  monthElement.textContent = calendarDate.toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric"
-  });
-
-  const firstDay = new Date(year, month, 1).getDay();
-  const totalDays = new Date(year, month + 1, 0).getDate();
-
-  const todayKey = getCalendarDateKey(new Date());
-  const selectedKey = getCalendarDateKey(selectedCalendarDate);
-
-  let html = "";
-
-  for (let i = 0; i < firstDay; i++) {
-    html += `<div class="calendar-day empty"></div>`;
-  }
-
-  for (let day = 1; day <= totalDays; day++) {
-    const date = new Date(year, month, day);
-    const dateKey = getCalendarDateKey(date);
-
-    const dayTasks = tasks.filter(task => task.dueDate === dateKey);
-    const completed = dayTasks.filter(task => task.done).length;
-
-    const classes = [
-      "calendar-day",
-      dateKey === todayKey ? "today" : "",
-      dateKey === selectedKey ? "selected" : ""
-    ].filter(Boolean).join(" ");
-
-    html += `
-      <div class="${classes}" data-date="${dateKey}">
-        ${day}
-        ${dayTasks.length > 0
-          ? `<small>${completed}/${dayTasks.length} tasks</small>`
-          : ""}
-      </div>
-    `;
-  }
-
-  daysElement.innerHTML = html;
-
-  daysElement.querySelectorAll("[data-date]").forEach(dayElement => {
-    dayElement.addEventListener("click", () => {
-      selectedCalendarDate = new Date(dayElement.dataset.date + "T00:00:00");
-      renderCalendar();
-      renderCalendarTasks();
-    });
-  });
-
-  renderCalendarTasks();
-}
-
-function renderCalendarTasks() {
-  const title = document.getElementById("selectedDateTitle");
-  const container = document.getElementById("calendarTasks");
-
-  if (!title || !container) return;
-
-  const selectedKey = getCalendarDateKey(selectedCalendarDate);
-
-  title.textContent = selectedCalendarDate.toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-
-  const dayTasks = tasks.filter(task => task.dueDate === selectedKey);
-
-  if (dayTasks.length === 0) {
-    container.innerHTML = "<p>No tasks scheduled for this date.</p>";
-    return;
-  }
-
-  container.innerHTML = dayTasks.map(task => `
-    <div class="calendar-task ${task.done ? "completed" : "pending"}">
-      <strong>${task.name}</strong>
-      <p>${task.subject || "General"}</p>
-      <small>${task.done ? "✓ Completed" : "○ Pending"}</small>
-    </div>
-  `).join("");
-}
-
-document.getElementById("prevMonth")?.addEventListener("click", () => {
-  calendarDate.setMonth(calendarDate.getMonth() - 1);
-  renderCalendar();
-});
-
-document.getElementById("nextMonth")?.addEventListener("click", () => {
-  calendarDate.setMonth(calendarDate.getMonth() + 1);
-  renderCalendar();
-});

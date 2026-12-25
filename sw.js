@@ -1,4 +1,5 @@
-const CACHE_NAME = "studyflow-v2";
+const CACHE_NAME = "studyflow-v3";
+
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -13,7 +14,6 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS))
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -33,16 +33,68 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
-  // Let Firebase and external CDN requests pass straight through
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) =>
+            cache.put(event.request, clone)
+          );
+        }
         return response;
       })
       .catch(() => caches.match(event.request))
   );
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {
+      title: "StudyFlow",
+      body: event.data?.text() || "You have a new notification."
+    };
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || "StudyFlow", {
+      body: data.body || "You have a new update.",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: { url: data.url || "./" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  event.waitUntil((async () => {
+    const target = new URL(
+      event.notification.data?.url || "./",
+      self.location.origin
+    );
+
+    if (target.origin !== self.location.origin) return;
+
+    const windows = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    });
+
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.navigate(target.href);
+        return client.focus();
+      }
+    }
+
+    return self.clients.openWindow(target.href);
+  })());
 });

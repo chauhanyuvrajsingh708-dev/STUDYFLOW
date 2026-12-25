@@ -1362,9 +1362,8 @@ closeInstallModal?.addEventListener("click", () => {
 installModal?.addEventListener("click", (e) => {
   if (e.target === installModal) installModal.hidden = true;
 });
-
 /* =================================
-   8. ANIMATED CANVAS & LIQUID CURSOR
+   8. UPGRADED ANIMATED CANVAS (8 THEMES) & SELECTABLE CURSOR ENGINE
 ================================= */
 
 (() => {
@@ -1378,7 +1377,10 @@ installModal?.addEventListener("click", (e) => {
 
   if (canvas && !prefersReducedMotion) {
     const ctx = canvas.getContext("2d", { alpha: true });
-    let width = 0, height = 0, nodes = [], raindrops = [], stars = [], meteors = [], resizeTimer = null;
+    let width = 0, height = 0;
+    let nodes = [], raindrops = [], stars = [], meteors = [];
+    let petals = [], fireflies = [], embers = [];
+    let resizeTimer = null;
 
     function initScene() {
       width = window.innerWidth;
@@ -1386,27 +1388,79 @@ installModal?.addEventListener("click", (e) => {
       canvas.width = width;
       canvas.height = height;
 
+      // Constellation (Cosmic, Sage, Cyber)
       const nodeCount = Math.min(44, Math.max(22, Math.floor((width * height) / 36000)));
       nodes = Array.from({ length: nodeCount }, () => ({
-        x: Math.random() * width, y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.55, vy: (Math.random() - 0.5) * 0.55,
-        r: Math.random() * 1.8 + 1.1, pulse: Math.random() * Math.PI * 2, alt: Math.random() > 0.5
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: (Math.random() - 0.5) * 0.55,
+        r: Math.random() * 1.8 + 1.1,
+        pulse: Math.random() * Math.PI * 2,
+        alt: Math.random() > 0.5
       }));
 
+      // Rain (Lo-Fi)
       const rainCount = Math.min(85, Math.max(45, Math.floor(width / 17)));
       raindrops = Array.from({ length: rainCount }, () => ({
-        x: Math.random() * width, y: Math.random() * height,
-        len: 12 + Math.random() * 20, speed: 6.5 + Math.random() * 6, alpha: 0.14 + Math.random() * 0.28
+        x: Math.random() * width,
+        y: Math.random() * height,
+        len: 12 + Math.random() * 20,
+        speed: 6.5 + Math.random() * 6,
+        alpha: 0.14 + Math.random() * 0.28
       }));
 
+      // Stars (Galaxy)
       const starCount = Math.min(115, Math.max(60, Math.floor((width * height) / 14000)));
       stars = Array.from({ length: starCount }, () => ({
-        x: Math.random() * width, y: Math.random() * height,
-        r: Math.random() * 1.6 + 0.45, twinkle: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.02 + Math.random() * 0.035, drift: 0.08 + Math.random() * 0.22,
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.6 + 0.45,
+        twinkle: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.02 + Math.random() * 0.035,
+        drift: 0.08 + Math.random() * 0.22,
         tint: Math.random() > 0.7 ? "192, 132, 252" : Math.random() > 0.5 ? "125, 211, 252" : "255, 255, 255"
       }));
       meteors = [];
+
+      // Sakura Petals
+      const petalCount = Math.min(42, Math.max(20, Math.floor(width / 35)));
+      petals = Array.from({ length: petalCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: 4 + Math.random() * 5,
+        vy: 0.7 + Math.random() * 1.1,
+        vx: -0.5 - Math.random() * 0.8,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.04,
+        sway: Math.random() * Math.PI * 2,
+        alpha: 0.4 + Math.random() * 0.45
+      }));
+
+      // Forest Fireflies
+      const fireflyCount = Math.min(48, Math.max(24, Math.floor((width * height) / 28000)));
+      fireflies = Array.from({ length: fireflyCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: 1.5 + Math.random() * 2.2,
+        pulse: Math.random() * Math.PI * 2,
+        pulseSpeed: 0.025 + Math.random() * 0.03,
+        lime: Math.random() > 0.5
+      }));
+
+      // Sunset Embers
+      const emberCount = Math.min(55, Math.max(25, Math.floor(width / 26)));
+      embers = Array.from({ length: emberCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 1.2 + Math.random() * 2.3,
+        vy: -(0.6 + Math.random() * 1.3),
+        sway: Math.random() * Math.PI * 2,
+        alpha: 0.35 + Math.random() * 0.55,
+        gold: Math.random() > 0.45
+      }));
     }
 
     initScene();
@@ -1456,7 +1510,13 @@ installModal?.addEventListener("click", (e) => {
             ctx.fill();
           }
           if (Math.random() < 0.012 && meteors.length < 2) {
-            meteors.push({ x: Math.random() * width * 0.85 + width * 0.15, y: Math.random() * height * 0.4, vx: -(9 + Math.random() * 5), vy: 4.5 + Math.random() * 3.5, life: 1 });
+            meteors.push({
+              x: Math.random() * width * 0.85 + width * 0.15,
+              y: Math.random() * height * 0.4,
+              vx: -(9 + Math.random() * 5),
+              vy: 4.5 + Math.random() * 3.5,
+              life: 1
+            });
           }
           for (let i = meteors.length - 1; i >= 0; i--) {
             const m = meteors[i];
@@ -1475,7 +1535,61 @@ installModal?.addEventListener("click", (e) => {
             m.life -= 0.024 * dtScale;
             if (m.life <= 0) meteors.splice(i, 1);
           }
+        } else if (activeTheme === "sakura") {
+          for (const p of petals) {
+            p.sway += 0.03 * dtScale;
+            p.angle += p.spin * dtScale;
+            p.x += (p.vx + Math.sin(p.sway) * 0.5) * dtScale;
+            p.y += p.vy * dtScale;
+
+            if (p.y > height + 15) { p.y = -15; p.x = Math.random() * width; }
+            if (p.x < -15) p.x = width + 15;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 165, 200, ${p.alpha})`;
+            ctx.fill();
+            ctx.restore();
+          }
+        } else if (activeTheme === "forest") {
+          for (const f of fireflies) {
+            f.pulse += f.pulseSpeed * dtScale;
+            f.x += f.vx * dtScale;
+            f.y += f.vy * dtScale;
+
+            if (f.x < -10) f.x = width + 10; else if (f.x > width + 10) f.x = -10;
+            if (f.y < -10) f.y = height + 10; else if (f.y > height + 10) f.y = -10;
+
+            const glow = 0.2 + (Math.sin(f.pulse) * 0.5 + 0.5) * 0.75;
+            const rgb = f.lime ? "163, 230, 53" : "52, 211, 153";
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r * 2.8, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb}, ${glow * 0.18})`;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb}, ${glow})`;
+            ctx.fill();
+          }
+        } else if (activeTheme === "sunset") {
+          for (const e of embers) {
+            e.sway += 0.035 * dtScale;
+            e.x += Math.sin(e.sway) * 0.55 * dtScale;
+            e.y += e.vy * dtScale;
+
+            if (e.y < -15) { e.y = height + 15; e.x = Math.random() * width; }
+            const rgb = e.gold ? "250, 204, 21" : "251, 146, 60";
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb}, ${e.alpha})`;
+            ctx.fill();
+          }
         } else {
+          // Constellation (Cosmic, Sage, Cyber)
           const isLight = activeTheme === "light";
           const isCyber = activeTheme === "cyberpunk";
           const speedMul = (isCyber ? 1.4 : 1) * dtScale;
@@ -1512,13 +1626,19 @@ installModal?.addEventListener("click", (e) => {
           }
         }
 
+        // Click sparks + Starlight Cursor Trail
         for (let i = canvasSparks.length - 1; i >= 0; i--) {
           const sp = canvasSparks[i];
-          sp.x += sp.vx * dtScale; sp.y += sp.vy * dtScale;
-          sp.vx *= 0.94; sp.vy *= 0.94; sp.life -= 0.035 * dtScale;
+          sp.x += sp.vx * dtScale;
+          sp.y += sp.vy * dtScale;
+          sp.vx *= 0.94;
+          sp.vy *= 0.94;
+          sp.life -= 0.035 * dtScale;
           if (sp.life <= 0) { canvasSparks.splice(i, 1); continue; }
-          ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${sp.rgb}, ${sp.life})`; ctx.fill();
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${sp.rgb}, ${sp.life})`;
+          ctx.fill();
         }
       }
       requestAnimationFrame(animateCanvas);
@@ -1526,6 +1646,7 @@ installModal?.addEventListener("click", (e) => {
     requestAnimationFrame(animateCanvas);
   }
 
+  // SELECTABLE CURSOR ENGINE
   const cursorDot = document.getElementById("cursorDot");
   const cursorRing = document.getElementById("cursorRing");
   const cursorGlow = document.getElementById("cursorGlow");
@@ -1533,17 +1654,55 @@ installModal?.addEventListener("click", (e) => {
   if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && cursorDot && cursorRing && cursorGlow) {
     let targetX = window.innerWidth / 2, targetY = window.innerHeight / 2;
     let dotX = targetX, dotY = targetY, ringX = targetX, ringY = targetY, glowX = targetX, glowY = targetY;
-    let ringScale = 1, dotScale = 1, isHover = false, isDown = false, started = false;
+    let ringScale = 1, dotScale = 1, crosshairAngle = 0;
+    let isHover = false, isDown = false, started = false;
 
-    const interactiveSelector = "a, button, select, label, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item, .chapter-row, .goal-card";
+    const interactiveSelector =
+      "a, button, select, label, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item, .chapter-row, .goal-card";
+
+    function getThemeSparkRGB() {
+      const t = document.body.dataset.theme || "dark";
+      if (t === "light") return "113, 134, 106";
+      if (t === "cyberpunk") return "0, 245, 212";
+      if (t === "lofi") return "125, 211, 252";
+      if (t === "sakura") return "255, 133, 179";
+      if (t === "forest") return "52, 211, 153";
+      if (t === "sunset") return "251, 146, 60";
+      return "180, 160, 255";
+    }
 
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
       targetX = pointer.x = e.clientX;
       targetY = pointer.y = e.clientY;
       pointer.active = true;
-      if (!started) { dotX = ringX = glowX = targetX; dotY = ringY = glowY = targetY; started = true; }
+
+      if (!started) {
+        dotX = ringX = glowX = targetX;
+        dotY = ringY = glowY = targetY;
+        started = true;
+      }
+
+      const mode = document.body.dataset.cursor || "liquid";
+      if (mode === "default") {
+        document.body.classList.remove("custom-cursor-ready");
+        return;
+      }
+
       document.body.classList.add("custom-cursor-ready");
+
+      // Starlight Trail sparks
+      if (mode === "trail" && !prefersReducedMotion && Math.random() < 0.55) {
+        canvasSparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          r: 2 + Math.random() * 1.6,
+          life: 0.9,
+          rgb: getThemeSparkRGB()
+        });
+      }
     }, { passive: true });
 
     document.addEventListener("pointerover", (e) => {
@@ -1554,13 +1713,24 @@ installModal?.addEventListener("click", (e) => {
     window.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "mouse") return;
       isDown = true;
-      if (!prefersReducedMotion) {
-        const ripple = document.createElement("span");
-        ripple.className = "cursor-ripple";
-        ripple.style.left = `${e.clientX}px`;
-        ripple.style.top = `${e.clientY}px`;
-        document.body.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 540);
+      if (document.body.dataset.cursor === "default" || prefersReducedMotion) return;
+
+      const ripple = document.createElement("span");
+      ripple.className = "cursor-ripple";
+      ripple.style.left = `${e.clientX}px`;
+      ripple.style.top = `${e.clientY}px`;
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 540);
+
+      const rgb = getThemeSparkRGB();
+      for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.3;
+        const speed = 1.6 + Math.random() * 2.4;
+        canvasSparks.push({
+          x: e.clientX, y: e.clientY,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          r: 1.8 + Math.random() * 1.4, life: 1, rgb
+        });
       }
     }, { passive: true });
 
@@ -1574,9 +1744,11 @@ installModal?.addEventListener("click", (e) => {
     function animateCursor(now) {
       const dt = Math.min(0.05, (now - lastCursorTime) / 1000);
       lastCursorTime = now;
-      if (started && isTabVisible) {
+
+      const mode = document.body.dataset.cursor || "liquid";
+      if (started && isTabVisible && mode !== "default") {
         const dotEase = 1 - Math.exp(-38 * dt);
-        const ringEase = 1 - Math.exp(-15 * dt);
+        const ringEase = 1 - Math.exp(-(mode === "crosshair" ? 26 : 15) * dt);
         const glowEase = 1 - Math.exp(-7 * dt);
         const scaleEase = 1 - Math.exp(-18 * dt);
 
@@ -1590,8 +1762,14 @@ installModal?.addEventListener("click", (e) => {
         ringScale += ((isDown ? 0.72 : isHover ? 1.52 : 1) - ringScale) * scaleEase;
         dotScale += ((isDown ? 0.8 : isHover ? 1.35 : 1) - dotScale) * scaleEase;
 
+        if (mode === "crosshair") {
+          crosshairAngle = (crosshairAngle + (isHover ? 110 : 35) * dt) % 360;
+          cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) rotate(${crosshairAngle.toFixed(1)}deg) scale(${ringScale.toFixed(3)})`;
+        } else {
+          cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) scale(${ringScale.toFixed(3)})`;
+        }
+
         cursorDot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) scale(${dotScale.toFixed(3)})`;
-        cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) scale(${ringScale.toFixed(3)})`;
         cursorGlow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0)`;
       }
       requestAnimationFrame(animateCursor);

@@ -8,7 +8,10 @@
     gtag('js', new Date());
     gtag('config', 'G-L0QYV6251W');
   </script>
-
+  <script>
+  window.addEventListener("error", (e) => alert("Error: " + e.message));
+  window.addEventListener("unhandledrejection", (e) => alert("Promise Error: " + e.reason));
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="mobile-web-app-capable" content="yes">

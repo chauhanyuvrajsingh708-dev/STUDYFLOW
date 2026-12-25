@@ -76,8 +76,7 @@
           </button>
         </div>
       </div>
-
-      <!-- STEP 2: WHAT ARE YOU HERE FOR? -->
+<!-- STEP 2: WHAT ARE YOU HERE FOR? -->
       <div id="welcomeStep2" class="welcome-step" hidden>
         <p class="eyebrow">PERSONALIZE YOUR JOURNEY</p>
         <h2 class="welcome-title">What are you here for<span>?</span></h2>
@@ -86,25 +85,25 @@
         </p>
 
         <div class="goal-grid" id="goalChoices">
-          <button type="button" class="goal-card" data-goal="Crack JEE & Competitive Exams">
+          <button type="button" class="goal-card" data-goal="Crack JEE & Competitive Exams" onclick="selectStudyGoal(this)">
             <span class="goal-icon">🚀</span>
             <strong>Crack JEE & Competitive Exams</strong>
             <small>High-weightage JEE syllabus, focus timer & daily targets</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)">
+          <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)" onclick="selectStudyGoal(this)">
             <span class="goal-icon">📚</span>
             <strong>Ace Board Exams (Class 9–12)</strong>
             <small>Complete CBSE & ICSE/ISC chapter-by-chapter syllabus</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Daily Planning & Deep Focus">
+          <button type="button" class="goal-card" data-goal="Daily Planning & Deep Focus" onclick="selectStudyGoal(this)">
             <span class="goal-icon">⏱️</span>
             <strong>Daily Planning & Deep Focus</strong>
             <small>Organize study tasks, priorities & Pomodoro sessions</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Track Syllabus & Quick Notes">
+          <button type="button" class="goal-card" data-goal="Track Syllabus & Quick Notes" onclick="selectStudyGoal(this)">
             <span class="goal-icon">📝</span>
             <strong>Track Syllabus & Quick Notes</strong>
             <small>Check off chapters and keep cloud-synced notes</small>
@@ -112,15 +111,25 @@
         </div>
 
         <div class="welcome-actions split">
-          <button id="welcomeBackBtn" class="secondary-btn" type="button">← Back</button>
-          <button id="welcomeFinishBtn" class="primary-save-btn" type="button">
+          <button
+            id="welcomeBackBtn"
+            class="secondary-btn"
+            type="button"
+            onclick="document.getElementById('welcomeStep2').hidden=true; document.getElementById('welcomeStep1').hidden=false;"
+          >
+            ← Back
+          </button>
+          <button
+            id="welcomeFinishBtn"
+            class="primary-save-btn"
+            type="button"
+            onclick="finishWelcomeOverlay()"
+          >
             Enter StudyFlow →
           </button>
         </div>
       </div>
-    </div>
-  </section>
-
+      
   <!-- AUTH SCREEN (LOGIN: USERNAME + PASS | SIGNUP: USERNAME + EMAIL + PASS) -->
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
@@ -585,5 +594,21 @@
   </div>
 
   <script type="module" src="script.js"></script>
+      <script>
+    function selectStudyGoal(btn) {
+      document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      localStorage.setItem('sf_goal', btn.dataset.goal);
+    }
+
+    function finishWelcomeOverlay() {
+      const goal = localStorage.getItem('sf_goal') || 'Ace Board Exams (Class 9–12)';
+      localStorage.setItem('sf_goal', goal);
+      localStorage.setItem('sf_welcome_seen', '1');
+      const banner = document.getElementById('userGoalBanner');
+      if (banner) banner.textContent = 'Goal: ' + goal;
+      document.getElementById('welcomeOverlay').hidden = true;
+    }
+  </script>
 </body>
 </html>

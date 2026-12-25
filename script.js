@@ -636,7 +636,47 @@ function updateStats() {
 
 /* WEEKLY PRODUCTIVITY CHART */
 
-function renderWeeklyChart() {
+function renderWeeklyChart() 
+
+/* SUBJECT PRODUCTIVITY ANALYTICS */
+
+function renderSubjectAnalytics() {
+  const container = document.getElementById("subjectAnalytics");
+  if (!container) return;
+
+  const subjects = ["Physics", "Chemistry", "Maths", "English"];
+
+  container.innerHTML = subjects.map(subject => {
+    const subjectTasks = tasks.filter(
+      task => task.subject === subject
+    );
+
+    const total = subjectTasks.length;
+    const completed = subjectTasks.filter(task => task.done).length;
+    const pending = total - completed;
+    const percent = total === 0
+      ? 0
+      : Math.round((completed / total) * 100);
+
+    return `
+      <div class="subject-analytics-item">
+        <div class="subject-analytics-info">
+          <strong>${subject}</strong>
+          <span>${completed}/${total} completed · ${pending} pending</span>
+        </div>
+
+        <div class="subject-analytics-track">
+          <div class="subject-analytics-fill"
+               style="width: ${percent}%">
+          </div>
+        </div>
+
+        <small>${percent}%</small>
+      </div>
+    `;
+  }).join("");
+}
+{
   const chart = document.getElementById("weeklyChart");
   if (!chart) return;
 

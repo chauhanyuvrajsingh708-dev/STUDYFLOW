@@ -244,6 +244,9 @@ const DEFAULT_PROFILE = {
 let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
 let syllabusProgress = loadData("sf_syllabus_progress", {});
 let tasks = loadData("sf_tasks", []);
+let calendarDate = new Date();
+let selectedCalendarDate = new Date();
+
 if (!Array.isArray(tasks)) tasks = [];
 
 function getSubjectsForProfile(classLevel, stream) {
@@ -1976,3 +1979,116 @@ installModal?.addEventListener("click", (e) => {
     requestAnimationFrame(animateCursor);
   }
 })();
+
+
+/* STUDY CALENDAR FUNCTIONALITY */
+
+function getCalendarDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function renderCalendar() {
+  const monthElement = document.getElementById("calendarMonth");
+  const daysElement = document.getElementById("calendarDays");
+
+  if (!monthElement || !daysElement) return;
+
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+
+  monthElement.textContent = calendarDate.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric"
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+
+  const todayKey = getCalendarDateKey(new Date());
+  const selectedKey = getCalendarDateKey(selectedCalendarDate);
+
+  let html = "";
+
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div class="calendar-day empty"></div>`;
+  }
+
+  for (let day = 1; day <= totalDays; day++) {
+    const date = new Date(year, month, day);
+    const dateKey = getCalendarDateKey(date);
+
+    const dayTasks = tasks.filter(task => task.dueDate === dateKey);
+    const completed = dayTasks.filter(task => task.done).length;
+
+    const classes = [
+      "calendar-day",
+      dateKey === todayKey ? "today" : "",
+      dateKey === selectedKey ? "selected" : ""
+    ].filter(Boolean).join(" ");
+
+    html += `
+      <div class="${classes}" data-date="${dateKey}">
+        ${day}
+        ${dayTasks.length > 0
+          ? `<small>${completed}/${dayTasks.length} tasks</small>`
+          : ""}
+      </div>
+    `;
+  }
+
+  daysElement.innerHTML = html;
+
+  daysElement.querySelectorAll("[data-date]").forEach(dayElement => {
+    dayElement.addEventListener("click", () => {
+      selectedCalendarDate = new Date(dayElement.dataset.date + "T00:00:00");
+      renderCalendar();
+      renderCalendarTasks();
+    });
+  });
+
+  renderCalendarTasks();
+}
+
+function renderCalendarTasks() {
+  const title = document.getElementById("selectedDateTitle");
+  const container = document.getElementById("calendarTasks");
+
+  if (!title || !container) return;
+
+  const selectedKey = getCalendarDateKey(selectedCalendarDate);
+
+  title.textContent = selectedCalendarDate.toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  const dayTasks = tasks.filter(task => task.dueDate === selectedKey);
+
+  if (dayTasks.length === 0) {
+    container.innerHTML = "<p>No tasks scheduled for this date.</p>";
+    return;
+  }
+
+  container.innerHTML = dayTasks.map(task => `
+    <div class="calendar-task ${task.done ? "completed" : "pending"}">
+      <strong>${task.name}</strong>
+      <p>${task.subject || "General"}</p>
+      <small>${task.done ? "✓ Completed" : "○ Pending"}</small>
+    </div>
+  `).join("");
+}
+
+document.getElementById("prevMonth")?.addEventListener("click", () => {
+  calendarDate.setMonth(calendarDate.getMonth() - 1);
+  renderCalendar();
+});
+
+document.getElementById("nextMonth")?.addEventListener("click", () => {
+  calendarDate.setMonth(calendarDate.getMonth() + 1);
+  renderCalendar();
+});

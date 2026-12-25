@@ -634,6 +634,49 @@ function updateStats() {
   if (analyticsRate) analyticsRate.textContent = percent + "%";
 }
 
+/* WEEKLY PRODUCTIVITY CHART */
+
+function renderWeeklyChart() {
+  const chart = document.getElementById("weeklyChart");
+  if (!chart) return;
+
+  const today = new Date();
+  const weekData = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(today);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(today.getDate() - i);
+
+    const nextDate = new Date(date);
+    nextDate.setDate(date.getDate() + 1);
+
+    const count = tasks.filter((task) => {
+      if (!task.done || !task.completedAt) return false;
+
+      const completedDate = new Date(task.completedAt);
+      return completedDate >= date && completedDate < nextDate;
+    }).length;
+
+    weekData.push({
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      count
+    });
+  }
+
+  const maxCount = Math.max(...weekData.map(item => item.count), 1);
+
+  chart.innerHTML = weekData.map(item => `
+    <div class="chart-bar">
+      <div class="chart-bar-fill"
+           style="height: ${(item.count / maxCount) * 100}%">
+      </div>
+      <span>${item.day}</span>
+      <small>${item.count}</small>
+    </div>
+  `).join("");
+}
+
 function openEditModal(task) {
   if (!editModal) return;
   editingTaskId = task.id;

@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google Analytics (GA4) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-L0QYV6251W"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -15,12 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="StudyFlow">
-  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
   <!-- ANIMATED MULTI-THEME BACKGROUND -->
@@ -41,7 +35,6 @@
   <!-- WELCOME & FOUNDERS INTRO OVERLAY -->
   <section id="welcomeOverlay" class="welcome-overlay">
     <div class="welcome-card">
-      <!-- STEP 1: MEET THE FOUNDERS -->
       <div id="welcomeStep1" class="welcome-step">
         <p class="eyebrow">BUILT BY STUDENTS, FOR STUDENTS</p>
         <h1 class="welcome-title">Welcome to ✦ StudyFlow<span>.</span></h1>
@@ -66,17 +59,12 @@
         </div>
 
         <div class="welcome-actions">
-          <button
-            id="welcomeNextBtn"
-            class="primary-save-btn"
-            type="button"
-            onclick="document.getElementById('welcomeStep1').hidden=true; document.getElementById('welcomeStep2').hidden=false;"
-          >
+          <button id="welcomeNextBtn" class="primary-save-btn" type="button">
             Continue →
           </button>
         </div>
       </div>
-<!-- STEP 2: WHAT ARE YOU HERE FOR? -->
+
       <div id="welcomeStep2" class="welcome-step" hidden>
         <p class="eyebrow">PERSONALIZE YOUR JOURNEY</p>
         <h2 class="welcome-title">What are you here for<span>?</span></h2>
@@ -85,25 +73,25 @@
         </p>
 
         <div class="goal-grid" id="goalChoices">
-          <button type="button" class="goal-card" data-goal="Crack JEE & Competitive Exams" onclick="selectStudyGoal(this)">
+          <button type="button" class="goal-card" data-goal="Crack JEE & Competitive Exams">
             <span class="goal-icon">🚀</span>
             <strong>Crack JEE & Competitive Exams</strong>
             <small>High-weightage JEE syllabus, focus timer & daily targets</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)" onclick="selectStudyGoal(this)">
+          <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)">
             <span class="goal-icon">📚</span>
             <strong>Ace Board Exams (Class 9–12)</strong>
             <small>Complete CBSE & ICSE/ISC chapter-by-chapter syllabus</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Daily Planning & Deep Focus" onclick="selectStudyGoal(this)">
+          <button type="button" class="goal-card" data-goal="Daily Planning & Deep Focus">
             <span class="goal-icon">⏱️</span>
             <strong>Daily Planning & Deep Focus</strong>
             <small>Organize study tasks, priorities & Pomodoro sessions</small>
           </button>
 
-          <button type="button" class="goal-card" data-goal="Track Syllabus & Quick Notes" onclick="selectStudyGoal(this)">
+          <button type="button" class="goal-card" data-goal="Track Syllabus & Quick Notes">
             <span class="goal-icon">📝</span>
             <strong>Track Syllabus & Quick Notes</strong>
             <small>Check off chapters and keep cloud-synced notes</small>
@@ -111,39 +99,29 @@
         </div>
 
         <div class="welcome-actions split">
-          <button
-            id="welcomeBackBtn"
-            class="secondary-btn"
-            type="button"
-            onclick="document.getElementById('welcomeStep2').hidden=true; document.getElementById('welcomeStep1').hidden=false;"
-          >
-            ← Back
-          </button>
-          <button
-            id="welcomeFinishBtn"
-            class="primary-save-btn"
-            type="button"
-            onclick="finishWelcomeOverlay()"
-          >
+          <button id="welcomeBackBtn" class="secondary-btn" type="button">← Back</button>
+          <button id="welcomeFinishBtn" class="primary-save-btn" type="button">
             Enter StudyFlow →
           </button>
         </div>
       </div>
-      
-  <!-- AUTH SCREEN (LOGIN: USERNAME + PASS | SIGNUP: USERNAME + EMAIL + PASS) -->
-  <section id="authScreen" class="auth-screen">
+    </div>
+  </section>
+
+  <!-- AUTH SCREEN -->
+  <section id="authScreen" class="auth-screen" hidden>
     <div class="auth-card">
       <h1>✦ StudyFlow<span>.</span></h1>
-      <p id="authSubtitle">Welcome back! Sign in with your username.</p>
+      <p id="authSubtitle">Welcome back! Sign in with your username or email.</p>
 
       <form id="authForm">
         <input
           type="text"
           id="authUsername"
-          placeholder="Enter your username"
+          placeholder="Enter your username or email"
           autocomplete="username"
           minlength="3"
-          maxlength="40"
+          maxlength="50"
           required
         >
 
@@ -196,6 +174,7 @@
         <button type="button" id="openFoundersBtn" class="founders-sidebar-btn">
           ✦ Meet the Founders
         </button>
+
         <div class="theme-switcher">
           <span class="theme-label">ANIMATED THEME</span>
           <div class="theme-pills" id="themePills">
@@ -204,7 +183,21 @@
             <button type="button" class="theme-pill" data-theme="cyberpunk">⚡ Cyber</button>
             <button type="button" class="theme-pill" data-theme="lofi">🌧 Lo-Fi</button>
             <button type="button" class="theme-pill" data-theme="galaxy">🌌 Galaxy</button>
+            <button type="button" class="theme-pill" data-theme="sakura">🌸 Sakura</button>
+            <button type="button" class="theme-pill" data-theme="forest">🌲 Forest</button>
+            <button type="button" class="theme-pill" data-theme="sunset">🌅 Sunset</button>
           </div>
+        </div>
+
+        <div class="cursor-switcher">
+          <span class="theme-label">CURSOR ENGINE</span>
+          <select id="cursorStyleSelect" class="cursor-select" aria-label="Select cursor style">
+            <option value="liquid">✦ Liquid Glow</option>
+            <option value="crosshair">⌖ Neon Crosshair</option>
+            <option value="trail">✨ Starlight Trail</option>
+            <option value="minimal">● Minimal Dot</option>
+            <option value="default">↖ System Default</option>
+          </select>
         </div>
       </div>
     </aside>
@@ -260,12 +253,7 @@
         </div>
 
         <div class="task-form">
-          <input
-            id="taskInput"
-            type="text"
-            placeholder="What do you want to study today?"
-          >
-
+          <input id="taskInput" type="text" placeholder="What do you want to study today?">
           <select id="subjectSelect">
             <option>Physics</option>
             <option>Chemistry</option>
@@ -273,21 +261,14 @@
             <option>Revision</option>
             <option>Other</option>
           </select>
-
           <div class="task-options">
             <select id="prioritySelect">
               <option value="low">Low Priority</option>
               <option value="medium" selected>Medium Priority</option>
               <option value="high">High Priority</option>
             </select>
-
-            <input
-              type="date"
-              id="dueDateInput"
-              aria-label="Task due date"
-            >
+            <input type="date" id="dueDateInput" aria-label="Task due date">
           </div>
-
           <button id="addTaskBtn">+ Add task</button>
         </div>
 
@@ -307,13 +288,11 @@
             <p class="eyebrow">KEEP LEARNING</p>
             <h2>Your Subjects & Syllabus</h2>
           </div>
-
           <button id="openProfileSetupBtn" class="setup-trigger-btn" type="button">
             ⚙ Change Class / Stream / Board
           </button>
         </div>
 
-        <!-- ACADEMIC SUMMARY & DYNAMIC SUBJECT TOGGLES -->
         <div class="syllabus-control-bar">
           <div class="profile-badges" id="profileBadges">
             <span class="profile-pill" id="badgeClass">Class 11</span>
@@ -328,23 +307,51 @@
           </div>
         </div>
 
-        <!-- DYNAMIC SUBJECT CARDS -->
         <div class="subject-grid" id="subjectGrid"></div>
       </section>
 
-      <!-- FOCUS ROOM -->
+      <!-- CUSTOMIZABLE FOCUS ROOM -->
       <section class="section" id="focus">
-        <p class="eyebrow">DEEP WORK SESSION</p>
-        <h2>Focus Room</h2>
-
-        <div class="focus-card">
+        <div class="subjects-header-row">
           <div>
+            <p class="eyebrow">DEEP WORK SESSION</p>
+            <h2>Focus Room</h2>
+          </div>
+          <span class="profile-pill" id="sessionCountBadge">🔥 0 Sessions Today</span>
+        </div>
+
+        <div class="focus-card custom-focus-card">
+          <div class="focus-left-col">
             <h3>Focus on what matters.</h3>
-            <p>Take a deep breath and begin.</p>
+            <input
+              type="text"
+              id="focusGoalInput"
+              class="focus-goal-input"
+              placeholder="What is your goal for this session? (e.g. Solve 20 Physics PYQs)"
+            >
+
             <div class="timer-modes">
               <button class="mode active" data-minutes="25" data-label="FOCUS SESSION">Focus 25</button>
+              <button class="mode" data-minutes="50" data-label="DEEP FOCUS">Deep 50</button>
               <button class="mode" data-minutes="5" data-label="SHORT BREAK">Break 5</button>
               <button class="mode" data-minutes="15" data-label="LONG BREAK">Break 15</button>
+            </div>
+
+            <div class="custom-timer-row">
+              <label for="customMinutesInput">Custom (min):</label>
+              <input type="number" id="customMinutesInput" min="1" max="180" value="30">
+              <button type="button" id="applyCustomTimerBtn" class="mode">Set Timer</button>
+            </div>
+
+            <div class="ambient-sound-box">
+              <span class="theme-label">AMBIENT FOCUS SOUND</span>
+              <div class="sound-pills" id="soundPills">
+                <button type="button" class="sound-pill active" data-sound="none">🔇 Off</button>
+                <button type="button" class="sound-pill" data-sound="rain">🌧 Rain</button>
+                <button type="button" class="sound-pill" data-sound="brown">🌊 Deep Focus</button>
+                <button type="button" class="sound-pill" data-sound="white">🌬 White Noise</button>
+              </div>
+              <input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.35" aria-label="Ambient sound volume">
             </div>
           </div>
 
@@ -442,12 +449,10 @@
           <label for="editTaskName">Task Name</label>
           <input type="text" id="editTaskName" placeholder="Task title">
         </div>
-
         <div class="edit-field">
           <label for="editSubject">Subject</label>
           <select id="editSubject"></select>
         </div>
-
         <div class="edit-field">
           <label for="editPriority">Priority</label>
           <select id="editPriority">
@@ -456,7 +461,6 @@
             <option value="high">High Priority</option>
           </select>
         </div>
-
         <div class="edit-field">
           <label for="editDueDate">Due Date</label>
           <input type="date" id="editDueDate">
@@ -565,7 +569,7 @@
     </div>
   </div>
 
-  <!-- SMALL CORNER INSTALL WIDGET (SINGLE INSTANCE — FIXED) -->
+  <!-- SMALL CORNER INSTALL WIDGET -->
   <div id="installCorner" class="install-corner">
     <button id="installAppBtn" type="button" title="Download StudyFlow App">
       <span class="install-icon">⬇</span>
@@ -594,21 +598,5 @@
   </div>
 
   <script type="module" src="script.js"></script>
-      <script>
-    function selectStudyGoal(btn) {
-      document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      localStorage.setItem('sf_goal', btn.dataset.goal);
-    }
-
-    function finishWelcomeOverlay() {
-      const goal = localStorage.getItem('sf_goal') || 'Ace Board Exams (Class 9–12)';
-      localStorage.setItem('sf_goal', goal);
-      localStorage.setItem('sf_welcome_seen', '1');
-      const banner = document.getElementById('userGoalBanner');
-      if (banner) banner.textContent = 'Goal: ' + goal;
-      document.getElementById('welcomeOverlay').hidden = true;
-    }
-  </script>
 </body>
 </html>

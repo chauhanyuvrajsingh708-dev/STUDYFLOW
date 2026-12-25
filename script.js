@@ -31,6 +31,33 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 /* =================================
+   SCREEN CONTROLLER (NO BLANK SCREEN / NO CLASH)
+================================= */
+
+function showOnlyScreen(name) {
+  const w = document.getElementById("welcomeOverlay");
+  const a = document.getElementById("authScreen");
+  const appEl = document.querySelector(".app");
+
+  [w, a, appEl].forEach((el) => {
+    if (!el) return;
+    el.hidden = true;
+    el.style.display = "none";
+  });
+
+  if (name === "welcome" && w) {
+    w.hidden = false;
+    w.style.display = "flex";
+  } else if (name === "auth" && a) {
+    a.hidden = false;
+    a.style.display = "flex";
+  } else if (name === "app" && appEl) {
+    appEl.hidden = false;
+    appEl.style.display = "";
+  }
+}
+
+/* =================================
    SUBJECTS, STREAMS & SYLLABUS DATABASE (NO PCB/BIOLOGY)
 ================================= */
 
@@ -225,11 +252,11 @@ function getSubjectsForProfile(classLevel, stream) {
   }
   return AVAILABLE_SUBJECTS[classLevel] || AVAILABLE_SUBJECTS["9"];
 }
+
 /* =================================
-   WELCOME & FOUNDERS INTRO FLOW (FIXED)
+   WELCOME & FOUNDERS INTRO FLOW
 ================================= */
 
-const welcomeOverlay = document.getElementById("welcomeOverlay");
 const welcomeStep1 = document.getElementById("welcomeStep1");
 const welcomeStep2 = document.getElementById("welcomeStep2");
 const welcomeNextBtn = document.getElementById("welcomeNextBtn");
@@ -250,17 +277,12 @@ function updateGoalBanner() {
 }
 
 function showWelcomeOverlay(startStep = 1) {
-  if (!welcomeOverlay) return;
   if (welcomeStep1) welcomeStep1.hidden = startStep !== 1;
   if (welcomeStep2) welcomeStep2.hidden = startStep !== 2;
   goalCards.forEach((c) => c.classList.toggle("active", c.dataset.goal === selectedGoal));
-  welcomeOverlay.hidden = false;
+  showOnlyScreen("welcome");
 }
 
-// Hamesha start mein Founders screen dikhao (jab tak user logged in na ho)
-if (welcomeOverlay) {
-  showWelcomeOverlay(1);
-}
 updateGoalBanner();
 
 welcomeNextBtn?.addEventListener("click", () => {
@@ -284,6 +306,7 @@ goalCards.forEach((card) => {
 welcomeFinishBtn?.addEventListener("click", () => {
   if (!selectedGoal) selectedGoal = "Ace Board Exams (Class 9–12)";
   localStorage.setItem("sf_goal", selectedGoal);
+  localStorage.setItem("sf_welcome_seen", "1");
   academicProfile.userGoal = selectedGoal;
 
   if (selectedGoal.includes("JEE") && (academicProfile.classLevel === "11" || academicProfile.classLevel === "12")) {
@@ -294,23 +317,15 @@ welcomeFinishBtn?.addEventListener("click", () => {
   updateGoalBanner();
   scheduleCloudSave();
 
-  const wOverlay = document.getElementById("welcomeOverlay");
-  const aScreen = document.getElementById("authScreen");
-  const mApp = document.querySelector(".app");
-
-  if (wOverlay) {
-    wOverlay.hidden = true;
-    wOverlay.style.display = "none";
-  }
-
   if (currentUser) {
-    if (aScreen) { aScreen.hidden = true; aScreen.style.display = "none"; }
-    if (mApp) { mApp.hidden = false; mApp.style.display = "flex"; }
+    showOnlyScreen("app");
   } else {
-    if (aScreen) { aScreen.hidden = false; aScreen.style.display = "flex"; }
-    if (mApp) { mApp.hidden = true; mApp.style.display = "none"; }
+    showOnlyScreen("auth");
   }
 });
+
+openFoundersBtn?.addEventListener("click", () => showWelcomeOverlay(1));
+
 /* =================================
    FIRESTORE CLOUD SYNC
 ================================= */
@@ -345,8 +360,6 @@ function scheduleCloudSave() {
    AUTH: LOGIN (USERNAME OR EMAIL + PASS) | SIGNUP (USERNAME + EMAIL + PASS)
 ================================= */
 
-const authScreen = document.getElementById("authScreen");
-const appScreen = document.querySelector(".app");
 const authForm = document.getElementById("authForm");
 const authUsername = document.getElementById("authUsername");
 const authEmail = document.getElementById("authEmail");
@@ -440,6 +453,7 @@ authForm?.addEventListener("submit", async (e) => {
         });
 
         if (authMessage) authMessage.textContent = "Account created successfully!";
+        showOnlyScreen("app");
       } catch (error) {
         await deleteUser(user).catch(() => {});
         throw error;
@@ -459,8 +473,7 @@ authForm?.addEventListener("submit", async (e) => {
 
       await signInWithEmailAndPassword(auth, loginEmail, password);
       if (authMessage) authMessage.textContent = "Login successful!";
-      if (authScreen) authScreen.hidden = true;
-      if (appScreen) appScreen.hidden = false;
+      showOnlyScreen("app");
     }
   } catch (error) {
     console.error("Authentication error:", error);
@@ -486,17 +499,16 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (!user) {
-    if (authScreen) authScreen.hidden = false;
-    if (welcomeOverlay) welcomeOverlay.hidden = true;
-    if (authScreen) authScreen.hidden = true;
-    if (appScreen) appScreen.hidden = false;
-    if (appScreen) appScreen.hidden = true;
+    if (localStorage.getItem("sf_welcome_seen") === "1") {
+      showOnlyScreen("auth");
+    } else {
+      showWelcomeOverlay(1);
+    }
     if (userEmail) userEmail.textContent = "";
     return;
   }
 
-  if (authScreen) authScreen.hidden = true;
-  if (appScreen) appScreen.hidden = false;
+  showOnlyScreen("app");
   if (userEmail) userEmail.textContent = user.email || "Signed in";
 
   try {
@@ -528,7 +540,6 @@ onAuthStateChanged(auth, async (user) => {
       }
       dataLoaded = true;
     } else {
-      // Auto-restore localStorage backup to Firestore if fields were deleted
       tasks = loadData("sf_tasks", []);
       if (notesInput) notesInput.value = localStorage.getItem("sf_notes") || "";
       dataLoaded = true;
@@ -539,7 +550,7 @@ onAuthStateChanged(auth, async (user) => {
     renderSubjectsUI();
     if (savedLabel) savedLabel.textContent = "☁ Cloud Synced";
 
-    if (!academicProfile.setupDone && (!welcomeOverlay || welcomeOverlay.hidden)) {
+    if (!academicProfile.setupDone) {
       openProfileSetupModal();
     }
   } catch (error) {
@@ -1321,7 +1332,6 @@ applyCustomTimerBtn?.addEventListener("click", () => {
 
 updateTimer();
 
-// Web Audio API Ambient Sound Engine
 let audioCtx = null;
 let noiseNode = null;
 let gainNode = null;
@@ -1473,7 +1483,7 @@ document.querySelectorAll("nav a").forEach((link) => {
 });
 
 /* =================================
-   7. PWA APP INSTALL CORNER (FIXED)
+   7. CLEAR OLD SERVICE WORKER CACHE + APP INSTALL
 ================================= */
 
 const installCorner = document.getElementById("installCorner");
@@ -1484,11 +1494,13 @@ const closeInstallModal = document.getElementById("closeInstallModal");
 
 let deferredInstallPrompt = null;
 
+// Unregister old service workers so tablets/phones never get stuck on stale cache
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then((regs) => {
     regs.forEach((reg) => reg.unregister());
-  });
+  }).catch(() => {});
 }
+
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   deferredInstallPrompt = event;

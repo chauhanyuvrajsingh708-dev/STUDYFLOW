@@ -733,7 +733,67 @@ function renderSubjectAnalytics() {
     `;
   }).join("");
 }
+/* STUDY STREAK */
 
+function renderStudyStreak() {
+  const streakElement = document.getElementById("studyStreak");
+  if (!streakElement) return;
+
+  const completedDates = [
+    ...new Set(
+      tasks
+        .filter(task => task.done && task.completedAt)
+        .map(task => {
+          const date = new Date(task.completedAt);
+          return date.getFullYear() + "-" +
+            date.getMonth() + "-" +
+            date.getDate();
+        })
+    )
+  ];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let streak = 0;
+  const checkDate = new Date(today);
+
+  const todayKey = checkDate.getFullYear() + "-" +
+    checkDate.getMonth() + "-" +
+    checkDate.getDate();
+
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const yesterdayKey = yesterday.getFullYear() + "-" +
+    yesterday.getMonth() + "-" +
+    yesterday.getDate();
+
+  if (
+    !completedDates.includes(todayKey) &&
+    !completedDates.includes(yesterdayKey)
+  ) {
+    streakElement.textContent = "0 Days";
+    return;
+  }
+
+  if (!completedDates.includes(todayKey)) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  while (true) {
+    const key = checkDate.getFullYear() + "-" +
+      checkDate.getMonth() + "-" +
+      checkDate.getDate();
+
+    if (!completedDates.includes(key)) break;
+
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  streakElement.textContent = streak + (streak === 1 ? " Day" : " Days");
+}
 function openEditModal(task) {
   if (!editModal) return;
   editingTaskId = task.id;

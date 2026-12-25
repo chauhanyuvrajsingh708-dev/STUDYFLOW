@@ -225,9 +225,8 @@ function getSubjectsForProfile(classLevel, stream) {
   }
   return AVAILABLE_SUBJECTS[classLevel] || AVAILABLE_SUBJECTS["9"];
 }
-
 /* =================================
-   WELCOME & FOUNDERS INTRO FLOW
+   WELCOME & FOUNDERS INTRO FLOW (FIXED)
 ================================= */
 
 const welcomeOverlay = document.getElementById("welcomeOverlay");
@@ -258,12 +257,9 @@ function showWelcomeOverlay(startStep = 1) {
   welcomeOverlay.hidden = false;
 }
 
+// Hamesha start mein Founders screen dikhao (jab tak user logged in na ho)
 if (welcomeOverlay) {
-  if (localStorage.getItem("sf_welcome_seen") === "1") {
-    welcomeOverlay.hidden = true;
-  } else {
-    showWelcomeOverlay(1);
-  }
+  showWelcomeOverlay(1);
 }
 updateGoalBanner();
 
@@ -288,7 +284,6 @@ goalCards.forEach((card) => {
 welcomeFinishBtn?.addEventListener("click", () => {
   if (!selectedGoal) selectedGoal = "Ace Board Exams (Class 9–12)";
   localStorage.setItem("sf_goal", selectedGoal);
-  localStorage.setItem("sf_welcome_seen", "1");
   academicProfile.userGoal = selectedGoal;
 
   if (selectedGoal.includes("JEE") && (academicProfile.classLevel === "11" || academicProfile.classLevel === "12")) {
@@ -298,7 +293,17 @@ welcomeFinishBtn?.addEventListener("click", () => {
   localStorage.setItem("sf_profile", JSON.stringify(academicProfile));
   updateGoalBanner();
   scheduleCloudSave();
+
+  // Welcome band karo -> ab agar logged in hai toh Dashboard dikhega, warna Login!
   if (welcomeOverlay) welcomeOverlay.hidden = true;
+
+  if (currentUser) {
+    if (authScreen) authScreen.hidden = true;
+    if (appScreen) appScreen.hidden = false;
+  } else {
+    if (authScreen) authScreen.hidden = false;
+    if (appScreen) appScreen.hidden = true;
+  }
 });
 
 openFoundersBtn?.addEventListener("click", () => showWelcomeOverlay(1));
@@ -479,6 +484,9 @@ onAuthStateChanged(auth, async (user) => {
 
   if (!user) {
     if (authScreen) authScreen.hidden = false;
+    if (welcomeOverlay) welcomeOverlay.hidden = true;
+    if (authScreen) authScreen.hidden = true;
+    if (appScreen) appScreen.hidden = false;
     if (appScreen) appScreen.hidden = true;
     if (userEmail) userEmail.textContent = "";
     return;

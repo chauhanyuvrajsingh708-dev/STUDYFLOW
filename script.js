@@ -827,6 +827,7 @@ function renderTasks() {
   });
 
   updateStats();
+  renderWeeklyChart();
 }
 
 function addTask() {

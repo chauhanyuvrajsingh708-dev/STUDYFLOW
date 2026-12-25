@@ -3561,3 +3561,121 @@ body.light .timer-controls button:first-child {
 .cursor-glow {
   transition: opacity 0.25s ease, border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
 }
+/* STUDY CALENDAR */
+
+.calendar-panel {
+  background: rgba(20, 20, 42, 0.88);
+  border: 1px solid rgba(165, 140, 255, 0.25);
+  border-radius: 18px;
+  padding: 22px;
+  margin-top: 22px;
+  color: #f1edff;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.calendar-header h2 {
+  color: #fff;
+  font-size: 22px;
+}
+
+.calendar-header button {
+  background: #7955ed;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calendar-weekdays div {
+  text-align: center;
+  color: #c5bddf;
+  padding: 10px 0;
+  font-weight: 600;
+}
+
+.calendar-day {
+  min-height: 75px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.06);
+  color: white;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.calendar-day:hover {
+  border-color: #a58cff;
+  background: rgba(121,85,237,0.2);
+}
+
+.calendar-day.today {
+  border: 1px solid #a58cff;
+}
+
+.calendar-day.selected {
+  background: rgba(121,85,237,0.35);
+  border: 1px solid #a58cff;
+}
+
+.calendar-day.empty {
+  background: transparent;
+  cursor: default;
+}
+
+.calendar-day small {
+  display: block;
+  margin-top: 8px;
+  color: #c5bddf;
+  font-size: 10px;
+}
+
+.calendar-task {
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.07);
+  color: #f1edff;
+}
+
+.calendar-task.completed {
+  border-left: 3px solid #52d69b;
+}
+
+.calendar-task.pending {
+  border-left: 3px solid #a58cff;
+}
+
+@media (max-width: 600px) {
+  .calendar-panel {
+    padding: 12px;
+  }
+
+  .calendar-weekdays,
+  .calendar-days {
+    gap: 4px;
+  }
+
+  .calendar-day {
+    min-height: 55px;
+    padding: 5px;
+    font-size: 12px;
+  }
+
+  .calendar-day small {
+    font-size: 9px;
+  }
+}

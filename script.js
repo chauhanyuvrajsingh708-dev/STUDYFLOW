@@ -32,7 +32,443 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-// FIRESTORE CLOUD SYNC
+/* =================================
+   FULL SYLLABUS DATABASE (CLASS 9–12, CBSE & ICSE/ISC + JEE)
+================================= */
+
+const SUBJECT_META = {
+  Physics: { icon: "⚡", subtitle: "Concepts, derivations & numericals", cssClass: "physics" },
+  Chemistry: { icon: "⚗️", subtitle: "Reactions, equations & concepts", cssClass: "chemistry" },
+  Mathematics: { icon: "∑", subtitle: "Practice, theorems & problem solving", cssClass: "maths" }
+};
+
+const SYLLABUS_DB = {
+  "9": {
+    CBSE: {
+      Physics: [
+        "Motion",
+        "Force and Laws of Motion",
+        "Gravitation",
+        "Work and Energy",
+        "Sound"
+      ],
+      Chemistry: [
+        "Matter in Our Surroundings",
+        "Is Matter Around Us Pure?",
+        "Atoms and Molecules",
+        "Structure of the Atom"
+      ],
+      Mathematics: [
+        "Number Systems",
+        "Polynomials",
+        "Coordinate Geometry",
+        "Linear Equations in Two Variables",
+        "Introduction to Euclid's Geometry",
+        "Lines and Angles",
+        "Triangles",
+        "Quadrilaterals",
+        "Circles",
+        "Heron's Formula",
+        "Surface Areas and Volumes",
+        "Statistics"
+      ]
+    },
+    ICSE: {
+      Physics: [
+        "Measurements and Experimentation",
+        "Motion in One Dimension",
+        "Laws of Motion",
+        "Pressure in Fluids and Atmospheric Pressure",
+        "Upthrust in Fluids, Archimedes' Principle & Floatation",
+        "Heat and Energy",
+        "Reflection of Light",
+        "Propagation of Sound Waves",
+        "Current Electricity",
+        "Magnetism"
+      ],
+      Chemistry: [
+        "The Language of Chemistry",
+        "Chemical Changes and Reactions",
+        "Water",
+        "Atomic Structure and Chemical Bonding",
+        "The Periodic Table",
+        "Study of the First Element – Hydrogen",
+        "Study of Gas Laws",
+        "Atmospheric Pollution"
+      ],
+      Mathematics: [
+        "Rational and Irrational Numbers",
+        "Compound Interest",
+        "Expansions",
+        "Factorisation",
+        "Simultaneous Linear Equations",
+        "Indices (Exponents)",
+        "Logarithms",
+        "Triangles",
+        "Mid-point Theorem",
+        "Pythagoras Theorem",
+        "Rectilinear Figures",
+        "Circle",
+        "Statistics",
+        "Mensuration",
+        "Trigonometry",
+        "Coordinate Geometry"
+      ]
+    }
+  },
+  "10": {
+    CBSE: {
+      Physics: [
+        "Light – Reflection and Refraction",
+        "The Human Eye and the Colourful World",
+        "Electricity",
+        "Magnetic Effects of Electric Current"
+      ],
+      Chemistry: [
+        "Chemical Reactions and Equations",
+        "Acids, Bases and Salts",
+        "Metals and Non-metals",
+        "Carbon and its Compounds"
+      ],
+      Mathematics: [
+        "Real Numbers",
+        "Polynomials",
+        "Pair of Linear Equations in Two Variables",
+        "Quadratic Equations",
+        "Arithmetic Progressions",
+        "Triangles",
+        "Coordinate Geometry",
+        "Introduction to Trigonometry",
+        "Some Applications of Trigonometry",
+        "Circles",
+        "Areas Related to Circles",
+        "Surface Areas and Volumes",
+        "Statistics",
+        "Probability"
+      ]
+    },
+    ICSE: {
+      Physics: [
+        "Force",
+        "Work, Energy and Power",
+        "Machines",
+        "Refraction of Light at Plane Surfaces",
+        "Refraction through a Lens",
+        "Spectrum",
+        "Sound",
+        "Current Electricity",
+        "Household Circuits",
+        "Electro-magnetism",
+        "Calorimetry",
+        "Radioactivity"
+      ],
+      Chemistry: [
+        "Periodic Table, Periodic Properties & Variations",
+        "Chemical Bonding",
+        "Acids, Bases and Salts",
+        "Analytical Chemistry",
+        "Mole Concept and Stoichiometry",
+        "Electrolysis",
+        "Metallurgy",
+        "Study of Compounds: Hydrogen Chloride",
+        "Study of Compounds: Ammonia",
+        "Study of Compounds: Nitric Acid",
+        "Study of Compounds: Sulphuric Acid",
+        "Organic Chemistry"
+      ],
+      Mathematics: [
+        "Goods and Services Tax (GST)",
+        "Banking",
+        "Shares and Dividends",
+        "Linear Inequations",
+        "Quadratic Equations",
+        "Ratio and Proportion",
+        "Remainder and Factor Theorems",
+        "Matrices",
+        "Arithmetic & Geometric Progression",
+        "Reflection",
+        "Section and Mid-point Formula",
+        "Equation of a Line",
+        "Similarity",
+        "Loci",
+        "Circles",
+        "Tangents and Intersecting Chords",
+        "Constructions",
+        "Mensuration (Cylinder, Cone & Sphere)",
+        "Trigonometrical Identities",
+        "Heights and Distances",
+        "Graphical Representation",
+        "Measures of Central Tendency",
+        "Probability"
+      ]
+    }
+  },
+  "11": {
+    CBSE: {
+      Physics: [
+        "Units and Measurements",
+        "Motion in a Straight Line",
+        "Motion in a Plane",
+        "Laws of Motion",
+        "Work, Energy and Power",
+        "System of Particles and Rotational Motion",
+        "Gravitation",
+        "Mechanical Properties of Solids",
+        "Mechanical Properties of Fluids",
+        "Thermal Properties of Matter",
+        "Thermodynamics",
+        "Kinetic Theory",
+        "Oscillations",
+        "Waves"
+      ],
+      Chemistry: [
+        "Some Basic Concepts of Chemistry",
+        "Structure of Atom",
+        "Classification of Elements and Periodicity",
+        "Chemical Bonding and Molecular Structure",
+        "Chemical Thermodynamics",
+        "Equilibrium",
+        "Redox Reactions",
+        "Organic Chemistry – Basic Principles & Techniques",
+        "Hydrocarbons"
+      ],
+      Mathematics: [
+        "Sets",
+        "Relations and Functions",
+        "Trigonometric Functions",
+        "Complex Numbers and Quadratic Equations",
+        "Linear Inequalities",
+        "Permutations and Combinations",
+        "Binomial Theorem",
+        "Sequences and Series",
+        "Straight Lines",
+        "Conic Sections",
+        "Introduction to Three Dimensional Geometry",
+        "Limits and Derivatives",
+        "Statistics",
+        "Probability"
+      ]
+    },
+    ICSE: {
+      Physics: [
+        "Physical World and Measurement",
+        "Kinematics",
+        "Laws of Motion",
+        "Work, Energy and Power",
+        "Motion of System of Particles and Rigid Body",
+        "Gravitation",
+        "Properties of Bulk Matter",
+        "Heat and Thermodynamics",
+        "Behaviour of Perfect Gases & Kinetic Theory",
+        "Oscillations and Waves"
+      ],
+      Chemistry: [
+        "Some Basic Concepts of Chemistry",
+        "Structure of Atom",
+        "Classification of Elements & Periodicity",
+        "Chemical Bonding and Molecular Structure",
+        "Chemical Thermodynamics",
+        "Equilibrium",
+        "Redox Reactions",
+        "Organic Chemistry – Basic Principles & Techniques",
+        "Hydrocarbons"
+      ],
+      Mathematics: [
+        "Sets",
+        "Relations and Functions",
+        "Trigonometry",
+        "Complex Numbers",
+        "Quadratic Equations",
+        "Linear Inequalities",
+        "Permutations and Combinations",
+        "Binomial Theorem",
+        "Sequence and Series",
+        "Straight Lines",
+        "Circles",
+        "Conic Sections",
+        "Introduction to 3D Geometry",
+        "Limits and Derivatives",
+        "Statistics",
+        "Probability"
+      ]
+    },
+    JEE: {
+      Physics: [
+        "Errors, Vernier Callipers & Experimental Physics",
+        "Relative Motion & River-Boat / Rain-Man Problems",
+        "Circular Motion Dynamics",
+        "Center of Mass, Impulse & Collisions",
+        "Moment of Inertia & Rolling Motion (Advanced)",
+        "Fluid Dynamics, Bernoulli & Viscosity",
+        "Calorimetry & Heat Transfer (Conduction & Radiation)",
+        "Doppler Effect, Beats & Standing Waves"
+      ],
+      Chemistry: [
+        "Stoichiometry & Equivalent Concept (Advanced)",
+        "Gaseous State (Real Gases & Van der Waals)",
+        "Ionic Equilibrium (Buffers, Hydrolysis & Solubility)",
+        "General Organic Chemistry (Isomerism & Resonance)",
+        "Reaction Mechanisms & Aromaticity",
+        "s-Block & p-Block (Group 13–14) Essentials"
+      ],
+      Mathematics: [
+        "Quadratic Equations (Location of Roots)",
+        "Sequences & Series (AGP & Telescoping Sums)",
+        "Trigonometric Equations & Properties of Triangles",
+        "Pair of Straight Lines",
+        "Circles (Radical Axis & Family of Circles)",
+        "Parabola, Ellipse & Hyperbola (Tangents & Normals)",
+        "Complex Numbers (Geometry & Rotation Theorem)"
+      ]
+    }
+  },
+  "12": {
+    CBSE: {
+      Physics: [
+        "Electric Charges and Fields",
+        "Electrostatic Potential and Capacitance",
+        "Current Electricity",
+        "Moving Charges and Magnetism",
+        "Magnetism and Matter",
+        "Electromagnetic Induction",
+        "Alternating Current",
+        "Electromagnetic Waves",
+        "Ray Optics and Optical Instruments",
+        "Wave Optics",
+        "Dual Nature of Radiation and Matter",
+        "Atoms",
+        "Nuclei",
+        "Semiconductor Electronics"
+      ],
+      Chemistry: [
+        "Solutions",
+        "Electrochemistry",
+        "Chemical Kinetics",
+        "The d- and f-Block Elements",
+        "Coordination Compounds",
+        "Haloalkanes and Haloarenes",
+        "Alcohols, Phenols and Ethers",
+        "Aldehydes, Ketones and Carboxylic Acids",
+        "Amines",
+        "Biomolecules"
+      ],
+      Mathematics: [
+        "Relations and Functions",
+        "Inverse Trigonometric Functions",
+        "Matrices",
+        "Determinants",
+        "Continuity and Differentiability",
+        "Applications of Derivatives",
+        "Integrals",
+        "Applications of the Integrals",
+        "Differential Equations",
+        "Vector Algebra",
+        "Three Dimensional Geometry",
+        "Linear Programming",
+        "Probability"
+      ]
+    },
+    ICSE: {
+      Physics: [
+        "Electrostatics",
+        "Current Electricity",
+        "Magnetic Effects of Current and Magnetism",
+        "Electromagnetic Induction and Alternating Currents",
+        "Electromagnetic Waves",
+        "Optics (Ray & Wave Optics)",
+        "Dual Nature of Radiation and Matter",
+        "Atoms and Nuclei",
+        "Electronic Devices"
+      ],
+      Chemistry: [
+        "Solutions",
+        "Electrochemistry",
+        "Chemical Kinetics",
+        "d- and f-Block Elements",
+        "Coordination Compounds",
+        "Haloalkanes and Haloarenes",
+        "Alcohols, Phenols and Ethers",
+        "Aldehydes, Ketones and Carboxylic Acids",
+        "Organic Compounds Containing Nitrogen",
+        "Biomolecules"
+      ],
+      Mathematics: [
+        "Relations and Functions",
+        "Inverse Trigonometric Functions",
+        "Matrices",
+        "Determinants",
+        "Continuity and Differentiability",
+        "Applications of Derivatives",
+        "Integrals",
+        "Applications of Integrals",
+        "Differential Equations",
+        "Vectors",
+        "Three Dimensional Geometry",
+        "Linear Programming",
+        "Probability"
+      ]
+    },
+    JEE: {
+      Physics: [
+        "Gauss's Law & Dielectrics in Capacitors (Advanced)",
+        "RC & LR Transient Circuits",
+        "Biot-Savart & Ampere's Law Applications",
+        "Motional EMF, Self/Mutual Inductance & Eddy Currents",
+        "YDSE Variations & Thin Film Interference",
+        "Photoelectric Effect, X-Rays & Nuclear Reactions",
+        "Logic Gates & Semiconductor Diode Circuits"
+      ],
+      Chemistry: [
+        "Solid State & Surface Chemistry (JEE Advanced)",
+        "Chemical Kinetics (Radioactivity & Parallel Reactions)",
+        "Coordination Chemistry (Isomerism & CFT)",
+        "Named Organic Reactions (Aldol, Cannizzaro, Grignard)",
+        "Qualitative Inorganic Salt Analysis",
+        "Polymers & Practical Organic Chemistry"
+      ],
+      Mathematics: [
+        "Functional Equations & Inverse Functions",
+        "Definite Integration (Leibniz & King's Rule)",
+        "Area Under Curves & Orthogonal Trajectories",
+        "3D Geometry (Skew Lines & Planes)",
+        "Vector Triple Products",
+        "Probability (Bayes' Theorem & Distributions)"
+      ]
+    }
+  }
+};
+
+/* =================================
+   SAFE LOCAL STORAGE
+================================= */
+
+function loadData(key, fallback) {
+  try {
+    const data = localStorage.getItem(key);
+    return data === null ? fallback : JSON.parse(data);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+/* =================================
+   STATE: PROFILE & SYLLABUS PROGRESS
+================================= */
+
+const DEFAULT_PROFILE = {
+  classLevel: "11",
+  board: "CBSE",
+  includeJee: false,
+  visibleSubjects: ["Physics", "Chemistry", "Mathematics"],
+  setupDone: false
+};
+
+let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
+let syllabusProgress = loadData("sf_syllabus_progress", {});
+
+/* =================================
+   FIRESTORE CLOUD SYNC
+================================= */
 
 let currentUser = null;
 let dataLoaded = false;
@@ -50,11 +486,12 @@ function scheduleCloudSave() {
       await setDoc(userRef, {
         tasks: tasks,
         notes: notesInput.value,
+        academicProfile: academicProfile,
+        syllabusProgress: syllabusProgress,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
       savedLabel.textContent = "☁ Cloud Saved";
-      console.log("StudyFlow cloud sync successful!");
     } catch (error) {
       console.error("Cloud save error:", error);
       savedLabel.textContent = "Cloud save failed";
@@ -62,13 +499,12 @@ function scheduleCloudSave() {
   }, 700);
 }
 
-console.log("🔥 StudyFlow Firebase Connected!");
-
-// STUDYFLOW AUTHENTICATION
+/* =================================
+   STUDYFLOW AUTHENTICATION
+================================= */
 
 const authScreen = document.getElementById("authScreen");
 const appScreen = document.querySelector(".app");
-
 const authForm = document.getElementById("authForm");
 const authEmail = document.getElementById("authEmail");
 const authPassword = document.getElementById("authPassword");
@@ -77,7 +513,6 @@ const authSubmit = document.getElementById("authSubmit");
 const authToggle = document.getElementById("authToggle");
 const authSubtitle = document.getElementById("authSubtitle");
 const authMessage = document.getElementById("authMessage");
-
 const logoutBtn = document.getElementById("logoutBtn");
 const userEmail = document.getElementById("userEmail");
 
@@ -90,18 +525,13 @@ authToggle.addEventListener("click", () => {
   isSignup = !isSignup;
 
   authSubmit.textContent = isSignup ? "Create Account" : "Sign In";
-
   authSubtitle.textContent = isSignup
     ? "Create your StudyFlow account."
     : "Welcome back! Sign in to continue.";
-
   authToggle.textContent = isSignup
     ? "Already have an account? Sign in"
     : "New here? Create an account";
-
-  authPassword.autocomplete = isSignup
-    ? "new-password"
-    : "current-password";
+  authPassword.autocomplete = isSignup ? "new-password" : "current-password";
 
   authUsername.hidden = !isSignup;
   authUsername.required = isSignup;
@@ -135,7 +565,6 @@ authForm.addEventListener("submit", async (e) => {
         await runTransaction(db, async (transaction) => {
           const usernameRef = doc(db, "usernames", usernameKey);
           const userRef = doc(db, "users", user.uid);
-
           const usernameSnapshot = await transaction.get(usernameRef);
 
           if (usernameSnapshot.exists()) {
@@ -152,6 +581,8 @@ authForm.addEventListener("submit", async (e) => {
             email: email,
             tasks: [],
             notes: "",
+            academicProfile: DEFAULT_PROFILE,
+            syllabusProgress: {},
             createdAt: serverTimestamp()
           });
         });
@@ -167,7 +598,6 @@ authForm.addEventListener("submit", async (e) => {
     }
   } catch (error) {
     console.error("Authentication error:", error);
-
     authMessage.textContent =
       error.message === "USERNAME_TAKEN"
         ? "This username is already taken!"
@@ -180,7 +610,6 @@ authForm.addEventListener("submit", async (e) => {
 onAuthStateChanged(auth, async (user) => {
   dataLoaded = false;
   clearTimeout(cloudSaveTimer);
-
   currentUser = user;
 
   if (!user) {
@@ -202,9 +631,17 @@ onAuthStateChanged(auth, async (user) => {
 
     if (snapshot.exists()) {
       const cloudData = snapshot.data();
-
       tasks = Array.isArray(cloudData.tasks) ? cloudData.tasks : [];
       notesInput.value = typeof cloudData.notes === "string" ? cloudData.notes : "";
+
+      if (cloudData.academicProfile) {
+        academicProfile = { ...DEFAULT_PROFILE, ...cloudData.academicProfile };
+        localStorage.setItem("sf_profile", JSON.stringify(academicProfile));
+      }
+      if (cloudData.syllabusProgress && typeof cloudData.syllabusProgress === "object") {
+        syllabusProgress = cloudData.syllabusProgress;
+        localStorage.setItem("sf_syllabus_progress", JSON.stringify(syllabusProgress));
+      }
     } else {
       tasks = [];
       notesInput.value = "";
@@ -212,8 +649,13 @@ onAuthStateChanged(auth, async (user) => {
 
     dataLoaded = true;
     renderTasks();
+    renderSubjectsUI();
     savedLabel.textContent = "☁ Cloud Synced";
-    console.log("StudyFlow data loaded from Firebase!");
+
+    // Prompt new users to pick their Class, Board, JEE & Subjects
+    if (!academicProfile.setupDone) {
+      openProfileSetupModal();
+    }
   } catch (error) {
     console.error("Cloud loading error:", error);
     alert("Could not load cloud data. Please check your internet connection.");
@@ -225,13 +667,10 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 /* =================================
-   STUDYFLOW - JAVASCRIPT
+   1. DATE
 ================================= */
 
-/* 1. DATE */
-
 const dateElement = document.getElementById("todayDate");
-
 if (dateElement) {
   dateElement.textContent = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
@@ -241,40 +680,26 @@ if (dateElement) {
   });
 }
 
-/* 2. SAFE LOCAL STORAGE */
-
-function loadData(key, fallback) {
-  try {
-    const data = localStorage.getItem(key);
-    return data === null ? fallback : JSON.parse(data);
-  } catch (error) {
-    return fallback;
-  }
-}
-
-/* 3. TASK PLANNER */
+/* =================================
+   2. TASK PLANNER
+================================= */
 
 const taskInput = document.getElementById("taskInput");
 const subjectSelect = document.getElementById("subjectSelect");
 const taskList = document.getElementById("taskList");
 const addTaskBtn = document.getElementById("addTaskBtn");
 const filterButtons = document.querySelectorAll(".filter-btn");
-
-let currentFilter = "all";
 const prioritySelect = document.getElementById("prioritySelect");
 const dueDateInput = document.getElementById("dueDateInput");
-let tasks = loadData("sf_tasks", []);
-
-/* ANALYTICS ELEMENTS */
 
 const analyticsTotal = document.getElementById("analyticsTotal");
 const analyticsCompleted = document.getElementById("analyticsCompleted");
 const analyticsPending = document.getElementById("analyticsPending");
 const analyticsRate = document.getElementById("analyticsRate");
 
-if (!Array.isArray(tasks)) {
-  tasks = [];
-}
+let currentFilter = "all";
+let tasks = loadData("sf_tasks", []);
+if (!Array.isArray(tasks)) tasks = [];
 
 function saveTasks() {
   localStorage.setItem("sf_tasks", JSON.stringify(tasks));
@@ -290,13 +715,11 @@ function updateStats() {
   document.getElementById("completedTasks").textContent = completed;
   document.getElementById("progressPercent").textContent = percent + "%";
   document.getElementById("progressBar").style.width = percent + "%";
-  
-  // Update Analytics Dashboard
+
   if (analyticsTotal) analyticsTotal.textContent = total;
   if (analyticsCompleted) analyticsCompleted.textContent = completed;
   if (analyticsPending) analyticsPending.textContent = total - completed;
   if (analyticsRate) analyticsRate.textContent = percent + "%";
-
 }
 
 function renderTasks() {
@@ -311,15 +734,12 @@ function renderTasks() {
   if (filteredTasks.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty";
-
-    if (currentFilter === "pending") {
-      empty.textContent = "No pending tasks!";
-    } else if (currentFilter === "completed") {
-      empty.textContent = "No completed tasks yet!";
-    } else {
-      empty.textContent = "No tasks yet. Add your first task!";
-    }
-
+    empty.textContent =
+      currentFilter === "pending"
+        ? "No pending tasks!"
+        : currentFilter === "completed"
+          ? "No completed tasks yet!"
+          : "No tasks yet. Add your first task!";
     taskList.appendChild(empty);
   }
 
@@ -335,10 +755,7 @@ function renderTasks() {
     checkbox.checked = task.done;
 
     checkbox.addEventListener("change", () => {
-     
-task.done = checkbox.checked;
-task.completedAt = task.done ? Date.now() : null;
-
+      task.done = checkbox.checked;
       task.completedAt = task.done ? Date.now() : null;
       saveTasks();
       renderTasks();
@@ -361,20 +778,15 @@ task.completedAt = task.done ? Date.now() : null;
     const priorityValue = ["low", "medium", "high"].includes(task.priority)
       ? task.priority
       : "medium";
-
     priority.className = `priority-badge priority-${priorityValue}`;
-    priority.textContent =
-      priorityValue.charAt(0).toUpperCase() + priorityValue.slice(1);
-
+    priority.textContent = priorityValue.charAt(0).toUpperCase() + priorityValue.slice(1);
     meta.appendChild(priority);
 
     if (task.dueDate) {
       const due = document.createElement("span");
       due.className = "due-badge";
-
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-
       const deadline = new Date(task.dueDate + "T00:00:00");
       due.textContent = "Due: " + deadline.toLocaleDateString("en-IN");
 
@@ -382,7 +794,6 @@ task.completedAt = task.done ? Date.now() : null;
         due.classList.add("overdue");
         due.textContent += " • Overdue";
       }
-
       meta.appendChild(due);
     }
 
@@ -409,7 +820,6 @@ task.completedAt = task.done ? Date.now() : null;
 
 function addTask() {
   const name = taskInput.value.trim();
-
   if (name === "") {
     alert("Please enter a task first!");
     return;
@@ -436,27 +846,428 @@ function addTask() {
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
-
-    filterButtons.forEach((btn) => {
-      btn.classList.remove("active");
-    });
-
+    filterButtons.forEach((btn) => btn.classList.remove("active"));
     button.classList.add("active");
     renderTasks();
   });
 });
 
 addTaskBtn.addEventListener("click", addTask);
-
 taskInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    addTask();
-  }
+  if (event.key === "Enter") addTask();
 });
 
 renderTasks();
 
-/* 4. POMODORO TIMER */
+/* =================================
+   3. INTERACTIVE PROFILE, SUBJECTS & FULL SYLLABUS
+================================= */
+
+const subjectGrid = document.getElementById("subjectGrid");
+const badgeClass = document.getElementById("badgeClass");
+const badgeBoard = document.getElementById("badgeBoard");
+const badgeJee = document.getElementById("badgeJee");
+const subjectToggleChips = document.querySelectorAll(".subject-toggle-chip");
+
+// Profile Setup Modal elements
+const profileSetupModal = document.getElementById("profileSetupModal");
+const openProfileSetupBtn = document.getElementById("openProfileSetupBtn");
+const closeProfileModal = document.getElementById("closeProfileModal");
+const classChoiceBtns = document.querySelectorAll("[data-class]");
+const boardChoiceBtns = document.querySelectorAll("[data-board]");
+const icseBoardBtn = document.getElementById("icseBoardBtn");
+const jeeOptionBox = document.getElementById("jeeOptionBox");
+const jeeToggleInput = document.getElementById("jeeToggleInput");
+const modalSubjectBtns = document.querySelectorAll("[data-modal-subject]");
+const saveProfileSetupBtn = document.getElementById("saveProfileSetupBtn");
+
+// Syllabus Modal elements
+const syllabusModal = document.getElementById("syllabusModal");
+const closeSyllabusModal = document.getElementById("closeSyllabusModal");
+const syllabusModalMeta = document.getElementById("syllabusModalMeta");
+const syllabusModalTitle = document.getElementById("syllabusModalTitle");
+const syllabusProgressText = document.getElementById("syllabusProgressText");
+const syllabusProgressPercent = document.getElementById("syllabusProgressPercent");
+const syllabusModalBar = document.getElementById("syllabusModalBar");
+const syllabusSearch = document.getElementById("syllabusSearch");
+const syllabusFilterBtns = document.querySelectorAll(".syl-filter");
+const sylFilterJee = document.getElementById("sylFilterJee");
+const syllabusChapterList = document.getElementById("syllabusChapterList");
+
+let draftProfile = { ...academicProfile };
+let activeSyllabusSubject = null;
+let activeSyllabusFilter = "all";
+
+function saveAcademicState() {
+  localStorage.setItem("sf_profile", JSON.stringify(academicProfile));
+  localStorage.setItem("sf_syllabus_progress", JSON.stringify(syllabusProgress));
+  scheduleCloudSave();
+}
+
+function getBoardDisplayLabel(classLevel, board) {
+  if (board === "ICSE" && (classLevel === "11" || classLevel === "12")) {
+    return "ICSE / ISC";
+  }
+  return board;
+}
+
+function getChaptersForSubject(subject) {
+  const { classLevel, board, includeJee } = academicProfile;
+  const classData = SYLLABUS_DB[classLevel] || SYLLABUS_DB["11"];
+  const boardChapters = (classData[board] && classData[board][subject]) || [];
+
+  const chapters = boardChapters.map((title, index) => ({
+    key: `${classLevel}_${board}_${subject}_B_${index}`,
+    title,
+    isJee: false
+  }));
+
+  if ((classLevel === "11" || classLevel === "12") && includeJee && classData.JEE?.[subject]) {
+    classData.JEE[subject].forEach((title, index) => {
+      chapters.push({
+        key: `${classLevel}_JEE_${subject}_J_${index}`,
+        title,
+        isJee: true
+      });
+    });
+  }
+
+  return chapters;
+}
+
+function syncPlannerSubjectDropdown() {
+  if (!subjectSelect) return;
+  const currentVal = subjectSelect.value;
+  subjectSelect.innerHTML = "";
+
+  const subjectsToShow = academicProfile.visibleSubjects.length > 0
+    ? academicProfile.visibleSubjects
+    : ["Physics", "Chemistry", "Mathematics"];
+
+  [...subjectsToShow, "Revision", "Other"].forEach((sub) => {
+    const opt = document.createElement("option");
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectSelect.appendChild(opt);
+  });
+
+  if ([...subjectSelect.options].some((o) => o.value === currentVal)) {
+    subjectSelect.value = currentVal;
+  }
+}
+
+function renderSubjectsUI() {
+  const { classLevel, board, includeJee, visibleSubjects } = academicProfile;
+  const showJee = (classLevel === "11" || classLevel === "12") && includeJee;
+
+  if (badgeClass) badgeClass.textContent = `Class ${classLevel}`;
+  if (badgeBoard) badgeBoard.textContent = getBoardDisplayLabel(classLevel, board);
+  if (badgeJee) badgeJee.hidden = !showJee;
+
+  subjectToggleChips.forEach((chip) => {
+    const isVisible = visibleSubjects.includes(chip.dataset.subject);
+    chip.classList.toggle("active", isVisible);
+  });
+
+  syncPlannerSubjectDropdown();
+
+  if (!subjectGrid) return;
+  subjectGrid.innerHTML = "";
+
+  visibleSubjects.forEach((subject) => {
+    const meta = SUBJECT_META[subject];
+    if (!meta) return;
+
+    const chapters = getChaptersForSubject(subject);
+    const total = chapters.length;
+    const completed = chapters.filter((ch) => syllabusProgress[ch.key]).length;
+    const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+    const card = document.createElement("div");
+    card.className = `subject-card ${meta.cssClass}`;
+    card.innerHTML = `
+      <div>
+        <div class="subject-card-top">
+          <div class="subject-icon">${meta.icon}</div>
+          <span class="subject-percent-badge">${percent}%</span>
+        </div>
+        <h3>${subject}</h3>
+        <p>${meta.subtitle}</p>
+      </div>
+      <div class="subject-card-progress">
+        <div class="subject-card-meta">
+          <span>${completed} / ${total} chapters</span>
+          <span>Class ${classLevel} ${getBoardDisplayLabel(classLevel, board)}</span>
+        </div>
+        <div class="progress-track">
+          <div class="syllabus-bar-fill" style="width: ${percent}%"></div>
+        </div>
+        <div class="open-syllabus-hint">Open Full Syllabus →</div>
+      </div>
+    `;
+
+    card.addEventListener("click", () => openSyllabusModal(subject));
+    subjectGrid.appendChild(card);
+  });
+}
+
+// Quick toggle chips right on homepage
+subjectToggleChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const sub = chip.dataset.subject;
+    const exists = academicProfile.visibleSubjects.includes(sub);
+
+    if (exists) {
+      if (academicProfile.visibleSubjects.length === 1) {
+        alert("Keep at least one subject visible on your homepage.");
+        return;
+      }
+      academicProfile.visibleSubjects = academicProfile.visibleSubjects.filter((s) => s !== sub);
+    } else {
+      academicProfile.visibleSubjects.push(sub);
+    }
+
+    saveAcademicState();
+    renderSubjectsUI();
+  });
+});
+
+// Profile Setup Modal Logic
+function syncProfileModalUI() {
+  classChoiceBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.class === draftProfile.classLevel);
+  });
+
+  const isSenior = draftProfile.classLevel === "11" || draftProfile.classLevel === "12";
+  if (icseBoardBtn) icseBoardBtn.textContent = isSenior ? "ICSE / ISC" : "ICSE";
+
+  boardChoiceBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.board === draftProfile.board);
+  });
+
+  if (jeeOptionBox) {
+    jeeOptionBox.hidden = !isSenior;
+    if (!isSenior) draftProfile.includeJee = false;
+  }
+  if (jeeToggleInput) {
+    jeeToggleInput.checked = Boolean(draftProfile.includeJee);
+  }
+
+  modalSubjectBtns.forEach((btn) => {
+    btn.classList.toggle("active", draftProfile.visibleSubjects.includes(btn.dataset.modalSubject));
+  });
+}
+
+function openProfileSetupModal() {
+  draftProfile = {
+    ...academicProfile,
+    visibleSubjects: [...academicProfile.visibleSubjects]
+  };
+  syncProfileModalUI();
+  profileSetupModal.hidden = false;
+}
+
+if (openProfileSetupBtn) {
+  openProfileSetupBtn.addEventListener("click", openProfileSetupModal);
+}
+
+if (closeProfileModal) {
+  closeProfileModal.addEventListener("click", () => {
+    profileSetupModal.hidden = true;
+  });
+}
+
+profileSetupModal?.addEventListener("click", (e) => {
+  if (e.target === profileSetupModal) profileSetupModal.hidden = true;
+});
+
+classChoiceBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    draftProfile.classLevel = btn.dataset.class;
+    syncProfileModalUI();
+  });
+});
+
+boardChoiceBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    draftProfile.board = btn.dataset.board;
+    syncProfileModalUI();
+  });
+});
+
+jeeToggleInput?.addEventListener("change", () => {
+  draftProfile.includeJee = jeeToggleInput.checked;
+});
+
+modalSubjectBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const sub = btn.dataset.modalSubject;
+    if (draftProfile.visibleSubjects.includes(sub)) {
+      if (draftProfile.visibleSubjects.length === 1) return;
+      draftProfile.visibleSubjects = draftProfile.visibleSubjects.filter((s) => s !== sub);
+    } else {
+      draftProfile.visibleSubjects.push(sub);
+    }
+    syncProfileModalUI();
+  });
+});
+
+saveProfileSetupBtn?.addEventListener("click", () => {
+  academicProfile = {
+    ...draftProfile,
+    setupDone: true
+  };
+  saveAcademicState();
+  renderSubjectsUI();
+  profileSetupModal.hidden = true;
+});
+
+// Interactive Syllabus Modal Logic
+function openSyllabusModal(subject) {
+  activeSyllabusSubject = subject;
+  activeSyllabusFilter = "all";
+  if (syllabusSearch) syllabusSearch.value = "";
+
+  const { classLevel, board, includeJee } = academicProfile;
+  const showJee = (classLevel === "11" || classLevel === "12") && includeJee;
+  const meta = SUBJECT_META[subject];
+
+  syllabusModalTitle.textContent = `${meta.icon} ${subject} Syllabus`;
+  syllabusModalMeta.textContent =
+    `CLASS ${classLevel} • ${getBoardDisplayLabel(classLevel, board)}` +
+    (showJee ? " • + JEE MAIN & ADV" : "");
+
+  if (sylFilterJee) sylFilterJee.hidden = !showJee;
+
+  syllabusFilterBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.sylFilter === "all");
+  });
+
+  renderSyllabusChapters();
+  syllabusModal.hidden = false;
+}
+
+function renderSyllabusChapters() {
+  if (!activeSyllabusSubject) return;
+
+  const allChapters = getChaptersForSubject(activeSyllabusSubject);
+  const completedCount = allChapters.filter((ch) => syllabusProgress[ch.key]).length;
+  const totalCount = allChapters.length;
+  const percent = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+
+  syllabusProgressText.textContent = `${completedCount} of ${totalCount} chapters completed`;
+  syllabusProgressPercent.textContent = `${percent}%`;
+  syllabusModalBar.style.width = `${percent}%`;
+
+  const query = (syllabusSearch?.value || "").trim().toLowerCase();
+
+  const filtered = allChapters.filter((ch) => {
+    const isDone = Boolean(syllabusProgress[ch.key]);
+    if (activeSyllabusFilter === "pending" && isDone) return false;
+    if (activeSyllabusFilter === "completed" && !isDone) return false;
+    if (activeSyllabusFilter === "jee" && !ch.isJee) return false;
+    if (query && !ch.title.toLowerCase().includes(query)) return false;
+    return true;
+  });
+
+  syllabusChapterList.innerHTML = "";
+
+  if (filtered.length === 0) {
+    syllabusChapterList.innerHTML = `<p class="empty">No matching chapters found.</p>`;
+    return;
+  }
+
+  filtered.forEach((ch) => {
+    const isDone = Boolean(syllabusProgress[ch.key]);
+    const row = document.createElement("div");
+    row.className = "chapter-row" + (isDone ? " done" : "");
+
+    const label = document.createElement("label");
+    label.className = "chapter-left";
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = isDone;
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        syllabusProgress[ch.key] = true;
+      } else {
+        delete syllabusProgress[ch.key];
+      }
+      saveAcademicState();
+      renderSyllabusChapters();
+      renderSubjectsUI();
+    });
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "chapter-name";
+    nameSpan.textContent = ch.title;
+
+    if (ch.isJee) {
+      const jeeBadge = document.createElement("span");
+      jeeBadge.className = "chapter-jee-tag";
+      jeeBadge.textContent = "JEE";
+      nameSpan.appendChild(jeeBadge);
+    }
+
+    label.append(cb, nameSpan);
+
+    const plannerBtn = document.createElement("button");
+    plannerBtn.type = "button";
+    plannerBtn.className = "add-to-planner-btn";
+    plannerBtn.textContent = "+ Planner";
+
+    plannerBtn.addEventListener("click", () => {
+      tasks.push({
+        id: Date.now() + Math.random(),
+        name: `Study: ${ch.title}`,
+        subject: activeSyllabusSubject,
+        done: false,
+        createdAt: Date.now(),
+        completedAt: null,
+        priority: ch.isJee ? "high" : "medium",
+        dueDate: ""
+      });
+      saveTasks();
+      renderTasks();
+
+      plannerBtn.textContent = "✓ Added";
+      plannerBtn.classList.add("added");
+      setTimeout(() => {
+        plannerBtn.textContent = "+ Planner";
+        plannerBtn.classList.remove("added");
+      }, 1500);
+    });
+
+    row.append(label, plannerBtn);
+    syllabusChapterList.appendChild(row);
+  });
+}
+
+syllabusSearch?.addEventListener("input", renderSyllabusChapters);
+
+syllabusFilterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeSyllabusFilter = btn.dataset.sylFilter;
+    syllabusFilterBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderSyllabusChapters();
+  });
+});
+
+closeSyllabusModal?.addEventListener("click", () => {
+  syllabusModal.hidden = true;
+});
+
+syllabusModal?.addEventListener("click", (e) => {
+  if (e.target === syllabusModal) syllabusModal.hidden = true;
+});
+
+renderSubjectsUI();
+
+/* =================================
+   4. POMODORO TIMER
+================================= */
 
 let duration = 25 * 60;
 let timeLeft = duration;
@@ -469,11 +1280,8 @@ const timerLabel = document.getElementById("timerLabel");
 function updateTimer() {
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
-
   timerDisplay.textContent =
-    String(minutes).padStart(2, "0") +
-    ":" +
-    String(seconds).padStart(2, "0");
+    String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
 }
 
 function stopTimer() {
@@ -483,7 +1291,6 @@ function stopTimer() {
 
 document.getElementById("startTimer").addEventListener("click", () => {
   if (timer !== null) return;
-
   timer = setInterval(() => {
     if (timeLeft > 0) {
       timeLeft--;
@@ -496,9 +1303,7 @@ document.getElementById("startTimer").addEventListener("click", () => {
   }, 1000);
 });
 
-document.getElementById("pauseTimer").addEventListener("click", () => {
-  stopTimer();
-});
+document.getElementById("pauseTimer").addEventListener("click", stopTimer);
 
 document.getElementById("resetTimer").addEventListener("click", () => {
   stopTimer();
@@ -510,25 +1315,21 @@ document.getElementById("resetTimer").addEventListener("click", () => {
 document.querySelectorAll(".mode").forEach((button) => {
   button.addEventListener("click", () => {
     stopTimer();
-
-    document.querySelectorAll(".mode").forEach((mode) => {
-      mode.classList.remove("active");
-    });
-
+    document.querySelectorAll(".mode").forEach((mode) => mode.classList.remove("active"));
     button.classList.add("active");
-
     duration = Number(button.dataset.minutes) * 60;
     timeLeft = duration;
     currentLabel = button.dataset.label;
     timerLabel.textContent = currentLabel;
-
     updateTimer();
   });
 });
 
 updateTimer();
 
-/* 5. MULTI-THEME SWITCHER (COSMIC, SAGE, CYBERPUNK, LO-FI, GALAXY) */
+/* =================================
+   5. MULTI-THEME SWITCHER
+================================= */
 
 const THEMES = ["dark", "light", "cyberpunk", "lofi", "galaxy"];
 const THEME_META_COLORS = {
@@ -580,16 +1381,16 @@ themePills.forEach((pill) => {
   });
 });
 
-if (mobileThemeBtn) {
-  mobileThemeBtn.addEventListener("click", () => {
-    const idx = THEMES.indexOf(theme);
-    theme = THEMES[(idx + 1) % THEMES.length];
-    localStorage.setItem("sf_theme", theme);
-    applyTheme();
-  });
-}
+mobileThemeBtn?.addEventListener("click", () => {
+  const idx = THEMES.indexOf(theme);
+  theme = THEMES[(idx + 1) % THEMES.length];
+  localStorage.setItem("sf_theme", theme);
+  applyTheme();
+});
 
-/* 6. AUTO-SAVING NOTES */
+/* =================================
+   6. AUTO-SAVING NOTES
+================================= */
 
 const notesInput = document.getElementById("notesInput");
 const savedLabel = document.getElementById("savedLabel");
@@ -602,24 +1403,20 @@ notesInput.addEventListener("input", () => {
   scheduleCloudSave();
 });
 
-/* 7. NAVIGATION ACTIVE STATE */
+/* =================================
+   7. NAVIGATION ACTIVE STATE
+================================= */
 
 document.querySelectorAll("nav a").forEach((link) => {
   link.addEventListener("click", () => {
-    document.querySelectorAll("nav a").forEach((item) => {
-      item.classList.remove("active");
-    });
-
+    document.querySelectorAll("nav a").forEach((item) => item.classList.remove("active"));
     link.classList.add("active");
   });
 });
 
-/* 8. STARTUP MESSAGE */
-
-console.log("StudyFlow loaded successfully!");
-console.log("All main features initialized.");
-
-/* 9. PWA APP INSTALL CORNER */
+/* =================================
+   8. PWA APP INSTALL CORNER (FIXED)
+================================= */
 
 const installCorner = document.getElementById("installCorner");
 const installAppBtn = document.getElementById("installAppBtn");
@@ -672,7 +1469,9 @@ if (closeInstallModal && installModal) {
   });
 }
 
-/* 10. ULTRA-SMOOTH CANVAS ENGINE + LIQUID AESTHETIC CURSOR */
+/* =================================
+   9. ULTRA-SMOOTH CANVAS ENGINE + LIQUID CURSOR
+================================= */
 
 (() => {
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -683,7 +1482,6 @@ if (closeInstallModal && installModal) {
     isTabVisible = !document.hidden;
   });
 
-  // A. OPTIMIZED CANVAS ENGINE (DPR = 1 + SQUARED DISTANCE + CLICK SPARKS)
   const canvas = document.getElementById("bgCanvas");
   const canvasSparks = [];
 
@@ -700,7 +1498,6 @@ if (closeInstallModal && installModal) {
     function initScene() {
       width = window.innerWidth;
       height = window.innerHeight;
-      // DPR 1 keeps ambient background ultra-smooth on 4K/Retina screens
       canvas.width = width;
       canvas.height = height;
 
@@ -751,7 +1548,6 @@ if (closeInstallModal && installModal) {
       const isLight = activeTheme === "light";
       const isCyber = activeTheme === "cyberpunk";
       const speedMul = (isCyber ? 1.4 : 1) * dtScale;
-
       ctx.lineWidth = 0.85;
 
       for (let i = 0; i < nodes.length; i++) {
@@ -935,7 +1731,6 @@ if (closeInstallModal && installModal) {
     requestAnimationFrame(animateCanvas);
   }
 
-  // B. BUTTERY DELTA-TIME LIQUID CURSOR ENGINE (60Hz / 120Hz READY)
   const cursorDot = document.getElementById("cursorDot");
   const cursorRing = document.getElementById("cursorRing");
   const cursorGlow = document.getElementById("cursorGlow");
@@ -959,7 +1754,7 @@ if (closeInstallModal && installModal) {
     let started = false;
 
     const interactiveSelector =
-      "a, button, select, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item";
+      "a, button, select, label, input[type='checkbox'], input[type='date'], .stat, .subject-card, .task-item, .chapter-row";
 
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
@@ -988,7 +1783,6 @@ if (closeInstallModal && installModal) {
       isDown = true;
 
       if (!prefersReducedMotion) {
-        // Single GPU ripple ring
         const ripple = document.createElement("span");
         ripple.className = "cursor-ripple";
         ripple.style.left = `${e.clientX}px`;
@@ -996,7 +1790,6 @@ if (closeInstallModal && installModal) {
         document.body.appendChild(ripple);
         setTimeout(() => ripple.remove(), 540);
 
-        // Zero-DOM canvas sparks
         const t = document.body.dataset.theme || "dark";
         const rgb = t === "light" ? "113, 134, 106"
           : t === "cyberpunk" ? "0, 245, 212"
@@ -1037,7 +1830,6 @@ if (closeInstallModal && installModal) {
       lastCursorTime = now;
 
       if (started && isTabVisible) {
-        // Exponential frame-rate independent smoothing (silky on 60Hz & 120Hz)
         const dotEase = 1 - Math.exp(-38 * dt);
         const ringEase = 1 - Math.exp(-15 * dt);
         const glowEase = 1 - Math.exp(-7 * dt);
@@ -1054,7 +1846,6 @@ if (closeInstallModal && installModal) {
         glowX += (targetX - glowX) * glowEase;
         glowY += (targetY - glowY) * glowEase;
 
-        // Subtle liquid velocity stretch when moving fast
         const vx = ringX - prevRingX;
         const vy = ringY - prevRingY;
         const speed = Math.min(Math.hypot(vx, vy), 28);

@@ -3322,3 +3322,17 @@ body.light .add-to-planner-btn.added { color: #ffffff; }
 .welcome-step[hidden] {
   display: none !important;
 }
+.welcome-overlay {
+  z-index: 100 !important;
+}
+
+.auth-screen {
+  z-index: 50 !important;
+}
+
+.welcome-overlay[hidden],
+.welcome-step[hidden],
+.auth-screen[hidden],
+.app[hidden] {
+  display: none !important;
+}

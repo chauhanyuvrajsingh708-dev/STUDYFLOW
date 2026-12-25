@@ -3336,28 +3336,38 @@ body.light .add-to-planner-btn.added { color: #ffffff; }
 .app[hidden] {
   display: none !important;
 }
-/* SIDEBAR SCROLL FIX */
+/* LEFT SIDEBAR (ANIMATED THEMES + CURSOR) SCROLL FIX */
 .sidebar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  height: 100vh !important;
+  height: 100dvh !important;
   overflow-y: auto !important;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--accent) transparent;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+  padding: 24px 18px 30px !important;
 }
 
-.sidebar::-webkit-scrollbar {
-  width: 5px;
+.sidebar > * {
+  flex-shrink: 0;
 }
 
-.sidebar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 10px;
+.sidebar .brand {
+  margin-bottom: 24px !important;
 }
 
 .sidebar-bottom {
-  padding-top: 20px;
-  padding-bottom: 10px;
+  margin-top: 24px !important;
+  padding-bottom: 20px !important;
+}
+
+/* Mobile view pe normal flow */
+@media (max-width: 760px) {
+  .sidebar {
+    position: relative !important;
+    height: auto !important;
+    overflow-y: visible !important;
+  }
 }

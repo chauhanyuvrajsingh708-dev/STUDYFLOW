@@ -868,6 +868,7 @@ function renderTasks() {
 
   updateStats();
   renderWeeklyChart();
+  renderSubjectAnalytics();
 }
 
 function addTask() {

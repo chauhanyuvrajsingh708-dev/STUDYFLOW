@@ -3336,3 +3336,28 @@ body.light .add-to-planner-btn.added { color: #ffffff; }
 .app[hidden] {
   display: none !important;
 }
+/* SIDEBAR SCROLL FIX */
+.sidebar {
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 10px;
+}
+
+.sidebar-bottom {
+  padding-top: 20px;
+  padding-bottom: 10px;
+}

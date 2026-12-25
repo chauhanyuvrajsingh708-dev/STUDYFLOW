@@ -54,19 +54,24 @@
             <div class="founder-avatar">AR</div>
             <h3>Aditya Raj</h3>
             <span class="founder-class">Class 11 • JEE Student</span>
-            <p>Co-Founder of StudyFlow — studying for Class 11 & JEE while building smarter study tools.</p>
+            <p>Founder of StudyFlow — studying for Class 11 & JEE while building smarter study tools.</p>
           </div>
 
           <div class="founder-card">
             <div class="founder-avatar">YS</div>
             <h3>Yuvraj Singh Chauhan</h3>
             <span class="founder-class">Class 12 • JEE Student</span>
-            <p>Co-Founder of StudyFlow — balancing Class 12 Boards & JEE prep while starting StudyFlow.</p>
+            <p>Founder of StudyFlow — balancing Class 12 Boards & JEE prep while starting StudyFlow.</p>
           </div>
         </div>
 
         <div class="welcome-actions">
-          <button id="welcomeNextBtn" class="primary-save-btn" type="button">
+          <button
+            id="welcomeNextBtn"
+            class="primary-save-btn"
+            type="button"
+            onclick="document.getElementById('welcomeStep1').hidden=true; document.getElementById('welcomeStep2').hidden=false;"
+          >
             Continue →
           </button>
         </div>

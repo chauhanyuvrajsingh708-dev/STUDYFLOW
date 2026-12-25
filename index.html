@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-  <!-- SUPER ANIMATED MULTI-THEME BACKGROUND -->
+  <!-- ANIMATED MULTI-THEME BACKGROUND -->
   <div class="animated-bg" aria-hidden="true">
     <canvas id="bgCanvas"></canvas>
     <span class="bg-orb orb-1"></span>
@@ -38,31 +38,110 @@
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
 
-  <!-- AUTH SCREEN -->
+  <!-- WELCOME & FOUNDERS INTRO OVERLAY -->
+  <section id="welcomeOverlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <!-- STEP 1: MEET THE FOUNDERS -->
+      <div id="welcomeStep1" class="welcome-step">
+        <p class="eyebrow">BUILT BY STUDENTS, FOR STUDENTS</p>
+        <h1 class="welcome-title">Welcome to ✦ StudyFlow<span>.</span></h1>
+        <p class="welcome-story">
+          Founded by two dedicated <strong>JEE students</strong> who are preparing for their own exams while building StudyFlow from scratch—to help students stay organized, track their full syllabus, and focus without distractions.
+        </p>
+
+        <div class="founders-grid">
+          <div class="founder-card">
+            <div class="founder-avatar">AR</div>
+            <h3>Aditya Raj</h3>
+            <span class="founder-class">Class 11 • JEE Student</span>
+            <p>Co-Founder of StudyFlow — studying for Class 11 & JEE while building smarter study tools.</p>
+          </div>
+
+          <div class="founder-card">
+            <div class="founder-avatar">YS</div>
+            <h3>Yuvraj Singh Chauhan</h3>
+            <span class="founder-class">Class 12 • JEE Student</span>
+            <p>Co-Founder of StudyFlow — balancing Class 12 Boards & JEE prep while starting StudyFlow.</p>
+          </div>
+        </div>
+
+        <div class="welcome-actions">
+          <button id="welcomeNextBtn" class="primary-save-btn" type="button">
+            Continue →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: WHAT ARE YOU HERE FOR? -->
+      <div id="welcomeStep2" class="welcome-step" hidden>
+        <p class="eyebrow">PERSONALIZE YOUR JOURNEY</p>
+        <h2 class="welcome-title">What are you here for<span>?</span></h2>
+        <p class="welcome-story">
+          Tell us your main goal so StudyFlow can set up the right workspace for you.
+        </p>
+
+        <div class="goal-grid" id="goalChoices">
+          <button type="button" class="goal-card" data-goal="Crack JEE & Competitive Exams">
+            <span class="goal-icon">🚀</span>
+            <strong>Crack JEE & Competitive Exams</strong>
+            <small>High-weightage JEE syllabus, focus timer & daily targets</small>
+          </button>
+
+          <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)">
+            <span class="goal-icon">📚</span>
+            <strong>Ace Board Exams (Class 9–12)</strong>
+            <small>Complete CBSE & ICSE/ISC chapter-by-chapter syllabus</small>
+          </button>
+
+          <button type="button" class="goal-card" data-goal="Daily Planning & Deep Focus">
+            <span class="goal-icon">⏱️</span>
+            <strong>Daily Planning & Deep Focus</strong>
+            <small>Organize study tasks, priorities & Pomodoro sessions</small>
+          </button>
+
+          <button type="button" class="goal-card" data-goal="Track Syllabus & Quick Notes">
+            <span class="goal-icon">📝</span>
+            <strong>Track Syllabus & Quick Notes</strong>
+            <small>Check off chapters and keep cloud-synced notes</small>
+          </button>
+        </div>
+
+        <div class="welcome-actions split">
+          <button id="welcomeBackBtn" class="secondary-btn" type="button">← Back</button>
+          <button id="welcomeFinishBtn" class="primary-save-btn" type="button">
+            Enter StudyFlow →
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTH SCREEN (LOGIN: USERNAME + PASS | SIGNUP: USERNAME + EMAIL + PASS) -->
   <section id="authScreen" class="auth-screen">
     <div class="auth-card">
       <h1>✦ StudyFlow<span>.</span></h1>
-      <p id="authSubtitle">Welcome back! Sign in to continue.</p>
+      <p id="authSubtitle">Welcome back! Sign in with your username.</p>
 
       <form id="authForm">
         <input
           type="text"
           id="authUsername"
-          placeholder="Choose a username"
+          placeholder="Enter your username"
           autocomplete="username"
           minlength="3"
-          maxlength="20"
-          pattern="[A-Za-z0-9_]{3,20}"
-          title="Use 3-20 letters, numbers or underscores"
-          hidden
+          maxlength="40"
+          required
         >
+
         <input
           type="email"
           id="authEmail"
           placeholder="Enter your email"
           autocomplete="email"
-          required
+          hidden
+          disabled
         >
+
         <input
           id="authPassword"
           type="password"
@@ -71,6 +150,7 @@
           minlength="6"
           required
         >
+
         <button id="authSubmit" type="submit">Sign In</button>
       </form>
 
@@ -99,6 +179,9 @@
 
       <div class="sidebar-bottom">
         <p>✧ Small steps every day lead to big results.</p>
+        <button type="button" id="openFoundersBtn" class="founders-sidebar-btn">
+          ✦ Meet the Founders
+        </button>
         <div class="theme-switcher">
           <span class="theme-label">ANIMATED THEME</span>
           <div class="theme-pills" id="themePills">
@@ -115,7 +198,7 @@
     <main class="main" id="dashboard">
       <header class="topbar">
         <div class="mobile-brand">✦ StudyFlow.</div>
-        <p>Your space to focus and grow</p>
+        <p id="userGoalBanner">Your space to focus and grow</p>
         <div class="account-actions">
           <span id="userEmail"></span>
           <button id="mobileThemeBtn" type="button" title="Switch Theme">✦ Theme</button>
@@ -212,23 +295,22 @@
           </div>
 
           <button id="openProfileSetupBtn" class="setup-trigger-btn" type="button">
-            ⚙ Change Class / Board
+            ⚙ Change Class / Stream / Board
           </button>
         </div>
 
-        <!-- ACADEMIC SUMMARY & QUICK SUBJECT TOGGLES -->
+        <!-- ACADEMIC SUMMARY & DYNAMIC SUBJECT TOGGLES -->
         <div class="syllabus-control-bar">
           <div class="profile-badges" id="profileBadges">
             <span class="profile-pill" id="badgeClass">Class 11</span>
+            <span class="profile-pill" id="badgeStream" hidden>Science (PCM)</span>
             <span class="profile-pill" id="badgeBoard">CBSE</span>
             <span class="profile-pill jee-pill" id="badgeJee" hidden>🚀 JEE Main & Adv</span>
           </div>
 
           <div class="subject-toggle-group">
             <span class="toggle-group-label">Show on homepage:</span>
-            <button type="button" class="subject-toggle-chip active" data-subject="Physics">⚡ Physics</button>
-            <button type="button" class="subject-toggle-chip active" data-subject="Chemistry">⚗️ Chemistry</button>
-            <button type="button" class="subject-toggle-chip active" data-subject="Mathematics">∑ Maths</button>
+            <div id="subjectToggleChips" class="subject-toggle-chips"></div>
           </div>
         </div>
 
@@ -279,19 +361,16 @@
             <h2 id="analyticsTotal">0</h2>
             <small>All your tasks</small>
           </div>
-
           <div class="analytics-card">
             <span>Completed Tasks</span>
             <h2 id="analyticsCompleted">0</h2>
             <small>Tasks completed</small>
           </div>
-
           <div class="analytics-card">
             <span>Pending Tasks</span>
             <h2 id="analyticsPending">0</h2>
             <small>Tasks remaining</small>
           </div>
-
           <div class="analytics-card">
             <span>Completion Rate</span>
             <h2 id="analyticsRate">0%</h2>
@@ -328,9 +407,53 @@
 
       <footer>
         <span>✦ StudyFlow.</span>
-        <span>Designed for focus. Built for progress.</span>
+        <span>Founded by Aditya Raj (Class 11) & Yuvraj Singh Chauhan (Class 12)</span>
       </footer>
     </main>
+  </div>
+
+  <!-- EDIT TASK MODAL -->
+  <div id="editModal" class="sf-modal" hidden>
+    <div class="sf-modal-card edit-modal-card">
+      <div class="sf-modal-head">
+        <div>
+          <p class="eyebrow">UPDATE PLANNER</p>
+          <h3>Edit Task<span>.</span></h3>
+        </div>
+        <button id="closeEditModal" class="modal-close-btn" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="edit-form-grid">
+        <div class="edit-field">
+          <label for="editTaskName">Task Name</label>
+          <input type="text" id="editTaskName" placeholder="Task title">
+        </div>
+
+        <div class="edit-field">
+          <label for="editSubject">Subject</label>
+          <select id="editSubject"></select>
+        </div>
+
+        <div class="edit-field">
+          <label for="editPriority">Priority</label>
+          <select id="editPriority">
+            <option value="low">Low Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="high">High Priority</option>
+          </select>
+        </div>
+
+        <div class="edit-field">
+          <label for="editDueDate">Due Date</label>
+          <input type="date" id="editDueDate">
+        </div>
+      </div>
+
+      <div class="edit-modal-actions">
+        <button id="cancelEditBtn" class="secondary-btn" type="button">Cancel</button>
+        <button id="saveEditBtn" class="primary-save-btn" type="button">Save Changes</button>
+      </div>
+    </div>
   </div>
 
   <!-- ACADEMIC PROFILE SETUP MODAL -->
@@ -354,8 +477,17 @@
         </div>
       </div>
 
+      <div class="setup-step" id="streamOptionBox" hidden>
+        <label class="setup-label">2. Select Your Stream (Class 11 & 12)</label>
+        <div class="choice-grid three-col" id="streamChoices">
+          <button type="button" class="choice-pill" data-stream="PCM">⚡ Science (PCM)</button>
+          <button type="button" class="choice-pill" data-stream="Commerce">📊 Commerce</button>
+          <button type="button" class="choice-pill" data-stream="Humanities">🌍 Humanities</button>
+        </div>
+      </div>
+
       <div class="setup-step">
-        <label class="setup-label">2. Select Your Board</label>
+        <label class="setup-label">3. Select Your Board</label>
         <div class="choice-grid two-col" id="boardChoices">
           <button type="button" class="choice-pill" data-board="CBSE">CBSE</button>
           <button type="button" class="choice-pill" data-board="ICSE" id="icseBoardBtn">ICSE</button>
@@ -365,7 +497,7 @@
       <div class="setup-step jee-toggle-box" id="jeeOptionBox" hidden>
         <div class="jee-toggle-text">
           <strong>🚀 Include JEE (Main & Advanced) Syllabus</strong>
-          <small>Adds dedicated JEE high-weightage topics for Class 11 & 12.</small>
+          <small>Adds dedicated JEE high-weightage topics for Physics, Chemistry & Maths.</small>
         </div>
         <label class="switch">
           <input type="checkbox" id="jeeToggleInput">
@@ -374,12 +506,8 @@
       </div>
 
       <div class="setup-step">
-        <label class="setup-label">3. Choose Subjects Visible on Homepage</label>
-        <div class="choice-grid three-col" id="modalSubjectChoices">
-          <button type="button" class="choice-pill active" data-modal-subject="Physics">⚡ Physics</button>
-          <button type="button" class="choice-pill active" data-modal-subject="Chemistry">⚗️ Chemistry</button>
-          <button type="button" class="choice-pill active" data-modal-subject="Mathematics">∑ Maths</button>
-        </div>
+        <label class="setup-label">4. Choose Subjects Visible on Homepage</label>
+        <div class="choice-grid modal-subjects-grid" id="modalSubjectChoices"></div>
       </div>
 
       <button id="saveProfileSetupBtn" class="primary-save-btn" type="button">
@@ -410,11 +538,7 @@
       </div>
 
       <div class="syllabus-toolbar">
-        <input
-          type="text"
-          id="syllabusSearch"
-          placeholder="Search chapters..."
-        >
+        <input type="text" id="syllabusSearch" placeholder="Search chapters...">
         <div class="syllabus-filter-pills" id="syllabusFilterPills">
           <button type="button" class="syl-filter active" data-syl-filter="all">All</button>
           <button type="button" class="syl-filter" data-syl-filter="pending">Pending</button>

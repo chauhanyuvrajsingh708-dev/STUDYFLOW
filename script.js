@@ -294,20 +294,23 @@ welcomeFinishBtn?.addEventListener("click", () => {
   updateGoalBanner();
   scheduleCloudSave();
 
-  // Welcome band karo -> ab agar logged in hai toh Dashboard dikhega, warna Login!
-  if (welcomeOverlay) welcomeOverlay.hidden = true;
+  const wOverlay = document.getElementById("welcomeOverlay");
+  const aScreen = document.getElementById("authScreen");
+  const mApp = document.querySelector(".app");
+
+  if (wOverlay) {
+    wOverlay.hidden = true;
+    wOverlay.style.display = "none";
+  }
 
   if (currentUser) {
-    if (authScreen) authScreen.hidden = true;
-    if (appScreen) appScreen.hidden = false;
+    if (aScreen) { aScreen.hidden = true; aScreen.style.display = "none"; }
+    if (mApp) { mApp.hidden = false; mApp.style.display = "flex"; }
   } else {
-    if (authScreen) authScreen.hidden = false;
-    if (appScreen) appScreen.hidden = true;
+    if (aScreen) { aScreen.hidden = false; aScreen.style.display = "flex"; }
+    if (mApp) { mApp.hidden = true; mApp.style.display = "none"; }
   }
 });
-
-openFoundersBtn?.addEventListener("click", () => showWelcomeOverlay(1));
-
 /* =================================
    FIRESTORE CLOUD SYNC
 ================================= */

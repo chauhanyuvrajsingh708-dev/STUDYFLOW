@@ -3371,3 +3371,193 @@ body.light .add-to-planner-btn.added { color: #ffffff; }
     overflow-y: visible !important;
   }
 }
+/* ==================================
+   THEME-BLENDED SCROLLBAR (SIDEBAR & PAGE)
+================================== */
+
+/* Match native browser UI to dark/light themes */
+body:not(.light) {
+  color-scheme: dark;
+}
+body.light {
+  color-scheme: light;
+}
+
+/* Reset standard property so sleek custom WebKit scrollbar applies */
+.sidebar,
+.syllabus-chapter-list,
+.sf-modal-card,
+.welcome-card {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/* Sleek thin scrollbar for Sidebar, Modals & Main Page */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* Make sidebar scrollbar completely invisible until you hover over it */
+.sidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.sidebar:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* ==================================
+   THEME-BLENDED FOCUS ROOM & CURSOR ENGINE
+================================== */
+
+/* 1. FOCUS ROOM — FROSTED & THEME-BLENDED CONTROLS */
+.custom-focus-card {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line, var(--border)));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+}
+
+.focus-goal-input,
+.custom-timer-row input {
+  background: color-mix(in srgb, var(--card) 68%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line, var(--border))) !important;
+  color: var(--text) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.focus-goal-input::placeholder {
+  color: var(--muted);
+}
+
+.focus-goal-input:focus,
+.custom-timer-row input:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  background: color-mix(in srgb, var(--card) 85%, transparent) !important;
+}
+
+/* Focus Mode & Sound Pills */
+.focus-card .mode,
+.sound-pill {
+  background: color-mix(in srgb, var(--card) 62%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line, var(--border))) !important;
+  color: var(--text) !important;
+  backdrop-filter: blur(6px);
+  transition: all 0.22s ease;
+}
+
+.focus-card .mode:hover,
+.sound-pill:hover {
+  border-color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 16%, var(--card)) !important;
+}
+
+.focus-card .mode.active,
+.sound-pill.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #10121d !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+body.light .focus-card .mode.active,
+body.light .sound-pill.active {
+  color: #ffffff !important;
+}
+
+/* Timer Box & Controls */
+.focus-card .timer-area {
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line, var(--border)));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+#timerDisplay {
+  color: var(--accent) !important;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.timer-controls button {
+  background: color-mix(in srgb, var(--card) 75%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line, var(--border))) !important;
+  color: var(--text) !important;
+  font-weight: 700;
+}
+
+.timer-controls button:first-child {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #10121d !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+body.light .timer-controls button:first-child {
+  color: #ffffff !important;
+}
+
+/* Ambient Volume Slider */
+#soundVolume {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 28%, var(--line, var(--border)));
+  outline: none;
+}
+
+#soundVolume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* 2. CURSOR ENGINE — THEME-BLENDED DROPDOWN & SMOOTH TRANSITIONS */
+.cursor-select {
+  background: color-mix(in srgb, var(--card) 72%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line, var(--border))) !important;
+  color: var(--text) !important;
+  backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.cursor-select:hover,
+.cursor-select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+
+.cursor-select option {
+  background-color: var(--panel);
+  color: var(--text);
+}
+
+/* Smooth theme color blending on the cursor itself */
+.cursor-ring,
+.cursor-dot,
+.cursor-glow {
+  transition: opacity 0.25s ease, border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
+}

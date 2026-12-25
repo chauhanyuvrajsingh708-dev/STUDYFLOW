@@ -947,6 +947,7 @@ function renderTasks() {
   renderWeeklyChart();
   renderSubjectAnalytics();
   renderStudyStreak();
+  renderCalendar();
 }
 
 function addTask() {

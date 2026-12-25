@@ -634,48 +634,10 @@ function updateStats() {
   if (analyticsRate) analyticsRate.textContent = percent + "%";
 }
 
+
 /* WEEKLY PRODUCTIVITY CHART */
 
-function renderWeeklyChart() 
-
-/* SUBJECT PRODUCTIVITY ANALYTICS */
-
-function renderSubjectAnalytics() {
-  const container = document.getElementById("subjectAnalytics");
-  if (!container) return;
-
-  const subjects = ["Physics", "Chemistry", "Maths", "English"];
-
-  container.innerHTML = subjects.map(subject => {
-    const subjectTasks = tasks.filter(
-      task => task.subject === subject
-    );
-
-    const total = subjectTasks.length;
-    const completed = subjectTasks.filter(task => task.done).length;
-    const pending = total - completed;
-    const percent = total === 0
-      ? 0
-      : Math.round((completed / total) * 100);
-
-    return `
-      <div class="subject-analytics-item">
-        <div class="subject-analytics-info">
-          <strong>${subject}</strong>
-          <span>${completed}/${total} completed · ${pending} pending</span>
-        </div>
-
-        <div class="subject-analytics-track">
-          <div class="subject-analytics-fill"
-               style="width: ${percent}%">
-          </div>
-        </div>
-
-        <small>${percent}%</small>
-      </div>
-    `;
-  }).join("");
-}
+function renderWeeklyChart() {
   const chart = document.getElementById("weeklyChart");
   if (!chart) return;
 
@@ -698,12 +660,17 @@ function renderSubjectAnalytics() {
     }).length;
 
     weekData.push({
-      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      day: date.toLocaleDateString("en-US", {
+        weekday: "short"
+      }),
       count
     });
   }
 
-  const maxCount = Math.max(...weekData.map(item => item.count), 1);
+  const maxCount = Math.max(
+    ...weekData.map(item => item.count),
+    1
+  );
 
   chart.innerHTML = weekData.map(item => `
     <div class="chart-bar">
@@ -714,6 +681,57 @@ function renderSubjectAnalytics() {
       <small>${item.count}</small>
     </div>
   `).join("");
+}
+
+
+/* SUBJECT PRODUCTIVITY ANALYTICS */
+
+function renderSubjectAnalytics() {
+  const container = document.getElementById("subjectAnalytics");
+  if (!container) return;
+
+  const subjects = [
+    ...new Set(tasks.map(task => task.subject).filter(Boolean))
+  ];
+
+  if (subjects.length === 0) {
+    container.innerHTML = "<p>No subject data yet. Add some tasks!</p>";
+    return;
+  }
+
+  container.innerHTML = subjects.map(subject => {
+    const subjectTasks = tasks.filter(
+      task => task.subject === subject
+    );
+
+    const total = subjectTasks.length;
+    const completed = subjectTasks.filter(
+      task => task.done
+    ).length;
+
+    const pending = total - completed;
+
+    const percent = total === 0
+      ? 0
+      : Math.round((completed / total) * 100);
+
+    return `
+      <div class="subject-analytics-item">
+        <div class="subject-analytics-info">
+          <strong>${subject}</strong>
+          <span>${completed}/${total} completed · ${pending} pending</span>
+        </div>
+
+        <div class="subject-analytics-track">
+          <div class="subject-analytics-fill"
+               style="width: ${percent}%">
+          </div>
+        </div>
+
+        <small>${percent}%</small>
+      </div>
+    `;
+  }).join("");
 }
 
 function openEditModal(task) {

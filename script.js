@@ -244,6 +244,8 @@ const DEFAULT_PROFILE = {
 let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
 let syllabusProgress = loadData("sf_syllabus_progress", {});
 let tasks = loadData("sf_tasks", []);
+let calendarDate = new Date();
+let selectedCalendarDate = new Date();
 if (!Array.isArray(tasks)) tasks = [];
 
 function getSubjectsForProfile(classLevel, stream) {
@@ -2098,9 +2100,6 @@ installModal?.addEventListener("click", (e) => {
   }
 })();
 /* STUDY CALENDAR FUNCTIONALITY */
-
-let calendarDate = new Date();
-let selectedCalendarDate = new Date();
 
 function getCalendarDateKey(date) {
   const year = date.getFullYear();

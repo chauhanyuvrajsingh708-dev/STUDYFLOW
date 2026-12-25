@@ -3679,3 +3679,39 @@ body.light .timer-controls button:first-child {
     font-size: 9px;
   }
 }
+/* COMPACT CALENDAR DESIGN */
+
+#calendar .calendar-panel {
+  max-width: 850px;
+  margin: 20px auto;
+  padding: 16px;
+}
+
+#calendar .calendar-header {
+  margin-bottom: 12px;
+}
+
+#calendar .calendar-header h2 {
+  font-size: 18px;
+}
+
+#calendar .calendar-weekdays,
+#calendar .calendar-days {
+  gap: 5px;
+}
+
+#calendar .calendar-day {
+  min-height: 58px;
+  padding: 7px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+#calendar .calendar-day small {
+  font-size: 9px;
+  margin-top: 5px;
+}
+
+#calendar .section-header h1 {
+  font-size: 26px;
+}

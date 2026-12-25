@@ -450,11 +450,14 @@ authForm.addEventListener("submit", async (e) => {
     }
   } catch (error) {
     console.error("Authentication error:", error);
-    authMessage.textContent =
-      error.message === "USERNAME_TAKEN"
-        ? "This username is already taken!"
-        : error.message;
-  } finally {
+
+    if (error.code === "auth/email-already-in-use") {
+      authMessage.textContent = "This email is already registered! Try signing in instead.";
+    } else if (error.message === "USERNAME_TAKEN") {
+      authMessage.textContent = "This username is already taken!";
+    } else {
+      authMessage.textContent = error.message;
+    } finally {
     authSubmit.disabled = false;
   }
 });

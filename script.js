@@ -2092,3 +2092,54 @@ document.getElementById("nextMonth")?.addEventListener("click", () => {
   calendarDate.setMonth(calendarDate.getMonth() + 1);
   renderCalendar();
 });
+/* AI STUDY ASSISTANT CHAT */
+
+const aiInput = document.getElementById("aiInput");
+const aiSendBtn = document.getElementById("aiSendBtn");
+const aiMessages = document.getElementById("aiMessages");
+
+function sendAIMessage() {
+  if (!aiInput || !aiMessages) return;
+
+  const message = aiInput.value.trim();
+
+  if (!message) return;
+
+  // User message
+  const userMessage = document.createElement("div");
+  userMessage.className = "ai-message user";
+
+  const userText = document.createElement("p");
+  userText.textContent = message;
+
+  userMessage.appendChild(userText);
+  aiMessages.appendChild(userMessage);
+
+  aiInput.value = "";
+
+  // Temporary response
+  const botMessage = document.createElement("div");
+  botMessage.className = "ai-message bot";
+
+  const botText = document.createElement("p");
+  botText.textContent =
+    "Your message has been received! AI connection is coming soon.";
+
+  botMessage.appendChild(botText);
+  aiMessages.appendChild(botMessage);
+
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+
+if (aiSendBtn) {
+  aiSendBtn.addEventListener("click", sendAIMessage);
+}
+
+if (aiInput) {
+  aiInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendAIMessage();
+    }
+  });
+}

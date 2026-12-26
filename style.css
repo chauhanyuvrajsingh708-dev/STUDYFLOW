@@ -3928,3 +3928,7 @@ body.light .timer-controls button:first-child {
 .subj-row{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
 .subj-track{width:100%;height:8px;border-radius:8px;background:var(--soft)}
 .subj-track div{height:100%;border-radius:8px;background:var(--accent)}
+
+/* Study Rooms card follows the theme */
+#focus #studyRooms{background:var(--card);border:1px solid var(--border);color:var(--text)}
+#focus #studyRooms h2,#focus #studyRooms p,#focus #studyRooms label{color:var(--text)}

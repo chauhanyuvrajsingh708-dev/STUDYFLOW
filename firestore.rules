@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && request.resource.data.email == request.auth.token.email
+        && username.matches('^[a-z0-9_]{3,20}$');
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /studyRooms/{code} {
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
+      allow create: if signedIn() && code.matches('^[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.createdAt is int;
+    }
+    match /focusRooms/{code} {
+      function member() {
+        return signedIn() && exists(/databases/$(database)/documents/focusRooms/$(code)/members/$(request.auth.uid));
+      }
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-F0-9]{12}$')
+        && request.resource.data.admins == [request.auth.uid];
+      allow update: if member() && request.auth.uid in resource.data.admins
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['focusEnd', 'sound', 'hz', 'admins'])
+        && request.resource.data.admins.hasAll(resource.data.admins);
+      match /members/{uid} {
+        allow read: if member();
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+      match /messages/{msg} {
+        allow read: if member();
+        allow create: if member() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      }
+    }
+    match /friendships/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.auth.uid in request.resource.data.users
+        && request.resource.data.users.size() == 2
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.status == 'pending'
+        && get(/databases/$(database)/documents/usernames/$(request.resource.data.fromName)).data.uid == request.auth.uid;
+      allow update: if signedIn() && request.auth.uid in resource.data.users
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'focusEnd'])
+        && (request.resource.data.status == resource.data.status
+          || (request.resource.data.status == 'accepted' && request.auth.uid != resource.data.from));
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+      match /messages/{msg} {
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/friendships/$(id)).data.users;
+        allow create: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/friendships/$(id)).data.users
+          && get(/databases/$(database)/documents/friendships/$(id)).data.status == 'accepted'
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      }
+    }
+  }
+}

@@ -3863,3 +3863,56 @@ body.light .timer-controls button:first-child {
     padding: 12px;
   }
 }
+/* COMPACT AI ASSISTANT */
+
+#ai-assistant .ai-chat-container {
+  max-width: 680px !important;
+  margin: 15px auto !important;
+  border-radius: 16px;
+}
+
+#ai-assistant .ai-chat-header {
+  padding: 13px 18px;
+}
+
+#ai-assistant .ai-chat-header h2 {
+  font-size: 19px;
+}
+
+#ai-assistant .ai-chat-messages {
+  height: 280px !important;
+  padding: 15px;
+}
+
+#ai-assistant .ai-message {
+  padding: 10px 13px;
+  font-size: 13px;
+  max-width: 75%;
+}
+
+#ai-assistant .ai-suggestions {
+  padding: 0 15px 12px;
+  gap: 7px;
+}
+
+#ai-assistant .ai-suggestion {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+
+#ai-assistant .ai-input-area {
+  padding: 12px 15px;
+}
+
+#ai-assistant .ai-input-area textarea {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+#ai-assistant .ai-input-area button {
+  padding: 0 16px;
+}
+
+#ai-assistant .ai-disclaimer {
+  font-size: 10px;
+}

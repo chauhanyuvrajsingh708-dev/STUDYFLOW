@@ -355,8 +355,25 @@
                 <button type="button" class="sound-pill" data-sound="rain">🌧 Rain</button>
                 <button type="button" class="sound-pill" data-sound="brown">🌊 Deep Focus</button>
                 <button type="button" class="sound-pill" data-sound="white">🌬 White Noise</button>
+                <button type="button" class="sound-pill" data-sound="pink">🌸 Pink</button>
+                <button type="button" class="sound-pill" data-sound="ocean">🏖 Ocean</button>
+                <button type="button" class="sound-pill" data-sound="wind">🍃 Wind</button>
+                <button type="button" class="sound-pill" data-sound="fan">🌀 Fan</button>
+                <button type="button" class="sound-pill" data-sound="custom">🎚 Custom Hz</button>
               </div>
               <input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.35" aria-label="Ambient sound volume">
+              <div class="sf-row">
+                <label for="freqInput">Frequency: <b id="freqValue">432</b> Hz</label>
+                <input type="range" id="freqInput" min="40" max="1000" value="432">
+                <button type="button" class="sound-pill-mini" data-hz="174">174</button>
+                <button type="button" class="sound-pill-mini" data-hz="432">432</button>
+                <button type="button" class="sound-pill-mini" data-hz="528">528</button>
+              </div>
+              <div class="sf-row">
+                <input id="musicUrl" placeholder="Paste Spotify or YouTube link">
+                <button type="button" class="sound-pill-mini" id="musicBtn">Play</button>
+              </div>
+              <div id="musicPlayer"></div>
             </div>
           </div>
 
@@ -369,6 +386,21 @@
               <button id="resetTimer">Reset</button>
             </div>
           </div>
+        </div>
+      <div class="analytics-panel">
+          <h2>Study Rooms</h2>
+          <p>Live video study with friends.</p>
+          <div class="sf-row">
+            <input id="roomName" placeholder="Room name" maxlength="30">
+            <label><input type="checkbox" id="roomPublic"> Public</label>
+            <button type="button" class="sound-pill-mini" id="createRoom">Create</button>
+          </div>
+          <div class="sf-row">
+            <input id="roomCode" placeholder="Room code" maxlength="8">
+            <button type="button" class="sound-pill-mini" id="joinRoom">Join</button>
+          </div>
+          <p id="roomStatus"></p>
+          <div id="publicRooms" class="sf-row"></div>
         </div>
       </section>
 
@@ -702,6 +734,7 @@
       document.documentElement.classList.add("studyflow-native");
     }
   </script>
-  <script type="module" src="script.js?v=3"></script>
+  <script type="module" src="script.js?v=4"></script>
+  <script type="module" src="features.js"></script>
 </body>
 </html>

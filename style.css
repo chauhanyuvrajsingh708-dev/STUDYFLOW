@@ -3916,3 +3916,15 @@ body.light .timer-controls button:first-child {
 #ai-assistant .ai-disclaimer {
   font-size: 10px;
 }
+
+/* sounds, music, rooms */
+.sound-pills{display:flex;flex-wrap:wrap;gap:8px}
+.sound-pill,.sound-pill-mini{border:1px solid var(--border);border-radius:999px;padding:9px 16px;background:var(--card);color:var(--text);cursor:pointer;box-shadow:var(--shadow);transition:transform .15s}
+.sound-pill:hover,.sound-pill-mini:hover{transform:translateY(-2px);border-color:var(--accent)}
+.sound-pill.active{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff}
+.sf-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sf-row input:not([type]){flex:1;min-width:140px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+#musicPlayer iframe{width:100%;height:160px;border:0;border-radius:14px;margin-top:12px}
+.subj-row{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:12px}
+.subj-track{width:100%;height:8px;border-radius:8px;background:var(--soft)}
+.subj-track div{height:100%;border-radius:8px;background:var(--accent)}

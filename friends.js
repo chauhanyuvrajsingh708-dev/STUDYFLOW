@@ -114,7 +114,7 @@ async function send() {
   if (!text || !openId) return;
   $("frText").value = "";
   try { await addDoc(collection(db, "friendships", openId, "messages"), { from: user.uid, text, at: Date.now() }); }
-  catch { say("Message not sent."); }
+  catch (e) { alert("Message not sent: " + e.code); }
 }
 $("frSend").onclick = send;
 $("frText").onkeydown = (e) => e.key === "Enter" && send();

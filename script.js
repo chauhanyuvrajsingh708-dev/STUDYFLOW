@@ -635,6 +635,27 @@ function updateStats() {
   if (analyticsCompleted) analyticsCompleted.textContent = completed;
   if (analyticsPending) analyticsPending.textContent = total - completed;
   if (analyticsRate) analyticsRate.textContent = percent + "%";
+
+  renderWeeklyChart();
+  renderSubjectStats();
+  renderCalendar();
+}
+
+function renderSubjectStats() {
+  const box = document.getElementById("subjectAnalytics");
+  if (!box) return;
+  const stats = {};
+  tasks.forEach((t) => {
+    const s = (stats[t.subject || "General"] ||= { done: 0, total: 0 });
+    s.total++;
+    if (t.done) s.done++;
+  });
+  box.innerHTML = Object.entries(stats).map(([name, s]) => {
+    const pct = Math.round((s.done / s.total) * 100);
+    const safe = name.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    return `<div class="subj-row"><span>${safe}</span><small>${s.done}/${s.total} · ${pct}%</small>
+      <div class="subj-track"><div style="width:${pct}%"></div></div></div>`;
+  }).join("") || "<p>Add tasks to see subject progress.</p>";
 }
 
 /* WEEKLY PRODUCTIVITY CHART */
@@ -1400,6 +1421,18 @@ function playAmbientSound(type) {
   if (!audioCtx) audioCtx = new AudioContextClass();
   if (audioCtx.state === "suspended") audioCtx.resume();
 
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = Number(soundVolume?.value || 0.35);
+  gainNode.connect(audioCtx.destination);
+
+  if (type === "custom") {
+    noiseNode = audioCtx.createOscillator();
+    noiseNode.frequency.value = Number(document.getElementById("freqInput").value) || 432;
+    noiseNode.connect(gainNode);
+    noiseNode.start();
+    return;
+  }
+
   const bufferSize = audioCtx.sampleRate * 2;
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -1415,6 +1448,16 @@ function playAmbientSound(type) {
       data[i] = (lastOut + 0.08 * white) / 1.08;
       lastOut = data[i];
       data[i] *= 1.8;
+    } else if (type === "pink" || type === "wind") {
+      lastOut = 0.97 * lastOut + 0.03 * white;
+      data[i] = type === "pink" ? lastOut * 2.5 + white * 0.08
+        : lastOut * 5 * (0.6 + 0.4 * Math.sin((2 * Math.PI * i) / bufferSize));
+    } else if (type === "ocean") {
+      lastOut = (lastOut + 0.02 * white) / 1.02;
+      data[i] = lastOut * 5 * Math.sin((Math.PI * i) / bufferSize) ** 2;
+    } else if (type === "fan") {
+      lastOut = (lastOut + 0.05 * white) / 1.05;
+      data[i] = lastOut * 1.5 + 0.08 * Math.sin((2 * Math.PI * 110 * i) / audioCtx.sampleRate);
     } else {
       data[i] = white * 0.45;
     }
@@ -1424,11 +1467,7 @@ function playAmbientSound(type) {
   noiseNode.buffer = buffer;
   noiseNode.loop = true;
 
-  gainNode = audioCtx.createGain();
-  gainNode.gain.value = Number(soundVolume?.value || 0.35);
-
   noiseNode.connect(gainNode);
-  gainNode.connect(audioCtx.destination);
   noiseNode.start();
 }
 
@@ -2117,17 +2156,38 @@ function sendAIMessage() {
 
   aiInput.value = "";
 
-  // Temporary response
   const botMessage = document.createElement("div");
   botMessage.className = "ai-message bot";
-
   const botText = document.createElement("p");
-  botText.textContent =
-    "Your message has been received! AI connection is coming soon.";
-
+  botText.textContent = "Thinking...";
   botMessage.appendChild(botText);
   aiMessages.appendChild(botMessage);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+  askGemini(message, botText);
+}
 
+async function askGemini(message, output) {
+  let key = localStorage.getItem("sf_gemini_key");
+  if (!key) {
+    key = prompt("Paste your Gemini API key (saved only on this device):")?.trim();
+    if (!key) { output.textContent = "A Gemini API key is needed."; return; }
+    localStorage.setItem("sf_gemini_key", key);
+  }
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "You are a concise study assistant.\n" + message }] }] })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if ([400, 401, 403].includes(res.status)) localStorage.removeItem("sf_gemini_key");
+      throw new Error(data.error?.message || res.status);
+    }
+    output.textContent = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "No answer.";
+  } catch (err) {
+    output.textContent = "Gemini error: " + err.message;
+  }
   aiMessages.scrollTop = aiMessages.scrollHeight;
 }
 

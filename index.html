@@ -171,6 +171,7 @@
         <a href="#analytics">▥ Analytics</a>
         <a href="#calendar">▦ Calendar</a>
 <a href="#notes">✎ My Notes</a>
+<a href="#ai-assistant">✦ AI Study Assistant</a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -460,6 +461,56 @@
     <div id="calendarTasks">
       <p>Select a date to view your tasks.</p>
     </div>
+  </div>
+
+</section>
+      <!-- AI STUDY ASSISTANT -->
+<section id="ai-assistant" class="section">
+
+  <div class="section-header">
+    <div>
+      <h1>✦ AI Study Assistant</h1>
+      <p>Your personal AI-powered learning companion.</p>
+    </div>
+  </div>
+
+  <div class="ai-chat-container">
+
+    <div class="ai-chat-header">
+      <div>
+        <h2>✦ StudyFlow AI</h2>
+        <p>Ask anything about your studies</p>
+      </div>
+      <span class="ai-status">● Online</span>
+    </div>
+
+    <div class="ai-chat-messages" id="aiMessages">
+      <div class="ai-message bot">
+        <strong>StudyFlow AI</strong>
+        <p>Hello! 👋 I'm your study assistant. What would you like to learn today?</p>
+      </div>
+    </div>
+
+    <div class="ai-suggestions">
+      <button type="button" class="ai-suggestion">Explain a concept</button>
+      <button type="button" class="ai-suggestion">Make a study plan</button>
+      <button type="button" class="ai-suggestion">Generate a quiz</button>
+    </div>
+
+    <div class="ai-input-area">
+      <textarea
+        id="aiInput"
+        placeholder="Ask your study question..."
+        rows="2"
+      ></textarea>
+
+      <button id="aiSendBtn" type="button">Send ↑</button>
+    </div>
+
+    <p class="ai-disclaimer">
+      AI can make mistakes. Verify important academic information.
+    </p>
+
   </div>
 
 </section>

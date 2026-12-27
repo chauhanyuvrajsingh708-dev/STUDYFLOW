@@ -10,60 +10,88 @@ if (!SITE_KEY.startsWith("PASTE")) {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(SITE_KEY), isTokenAutoRefreshEnabled: true });
 }
 const ai = getAI(app, { backend: new GoogleAIBackend() });
-const systemInstruction = "You are StudyFlow's concise, friendly study assistant.";
+const systemInstruction = "You are StudyFlow's concise, friendly study assistant. Give clear, direct answers.";
 const MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"];
+const REQUEST_TIMEOUT_MS = 15000;
 const modelCache = new Map();
-const getModel = (name) => {
-  if (!modelCache.has(name)) {
-    modelCache.set(name, getGenerativeModel(ai, { model: name, systemInstruction }));
+const noThinkingModels = new Set();
+
+const getModel = (name, useLowThinking) => {
+  const key = `${name}|${useLowThinking}`;
+  if (!modelCache.has(key)) {
+    const params = { model: name, systemInstruction };
+    if (useLowThinking) {
+      params.generationConfig = { thinkingConfig: { thinkingLevel: "LOW" } };
+    }
+    modelCache.set(key, getGenerativeModel(ai, params, { timeout: REQUEST_TIMEOUT_MS }));
   }
-  return modelCache.get(name);
+  return modelCache.get(key);
 };
 
 let currentModelIdx = 0;
 let history = [];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const isOverloaded = (e) => /429|503|overloaded|resource_exhausted|unavailable|too many requests/i.test(String(e?.message || e));
+const isTimeout = (e) => /timeout|aborted|deadline/i.test(String(e?.message || e));
 const isModelMissing = (e) => /404|not found|not supported/i.test(String(e?.message || e));
+const isBadThinkingConfig = (e) => /thinking/i.test(String(e?.message || e)) && /400|invalid|unknown/i.test(String(e?.message || e));
 
-window.askAI = async (text) => {
-  const order = [...MODELS.keys()].map((offset) => (currentModelIdx + offset) % MODELS.length);
+const saveTurn = (userText, modelText) => {
+  history.push(
+    { role: "user", parts: [{ text: userText }] },
+    { role: "model", parts: [{ text: modelText }] }
+  );
+  if (history.length > 20) history = history.slice(-20);
+};
+
+window.askAI = async (text, onChunk) => {
   let lastErr = null;
 
-  for (let i = 0; i < order.length; i++) {
-    const idx = order[i];
+  for (let i = 0; i < MODELS.length; i++) {
+    const idx = (currentModelIdx + i) % MODELS.length;
     const name = MODELS[idx];
-    const maxAttempts = i === 0 ? 2 : 1;
+    const modes = noThinkingModels.has(name) ? [false] : [true, false];
 
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    for (const useLowThinking of modes) {
+      let full = "";
       try {
         const snapshot = history.map((m) => ({ role: m.role, parts: m.parts.map((p) => ({ ...p })) }));
-        const chat = getModel(name).startChat({ history: snapshot });
-        const reply = (await chat.sendMessage(text)).response.text();
-        currentModelIdx = idx;
-        if (reply) {
-          history.push(
-            { role: "user", parts: [{ text }] },
-            { role: "model", parts: [{ text: reply }] }
-          );
-          if (history.length > 24) history = history.slice(-24);
+        const chat = getModel(name, useLowThinking).startChat({ history: snapshot });
+        const result = await chat.sendMessageStream(text);
+        for await (const chunk of result.stream) {
+          const piece = chunk.text();
+          if (piece) {
+            full += piece;
+            onChunk?.(full);
+          }
         }
-        return reply || "No response received. Please try again.";
+        if (!full) {
+          const finalText = (await result.response).text();
+          if (finalText) {
+            full = finalText;
+            onChunk?.(full);
+          }
+        }
+        currentModelIdx = idx;
+        if (full) saveTurn(text, full);
+        return full || "No response received. Please try again.";
       } catch (e) {
         lastErr = e;
-        console.warn(`[Study AI] ${name} (attempt ${attempt}) failed:`, e);
-        if (isModelMissing(e)) break;
-        if (!isOverloaded(e)) {
-          return "AI error: " + (e?.message || "Something went wrong. Please try again.");
+        console.warn(`[Study AI] ${name} (lowThink=${useLowThinking}) failed:`, e);
+        if (full) {
+          saveTurn(text, full);
+          return full;
         }
-        if (attempt < maxAttempts) {
-          await wait(600 + Math.floor(Math.random() * 400));
+        if (useLowThinking && isBadThinkingConfig(e)) {
+          noThinkingModels.add(name);
+          continue;
         }
+        if (isModelMissing(e) || isOverloaded(e) || isTimeout(e)) break;
+        return "AI error: " + (e?.message || "Something went wrong. Please try again.");
       }
     }
   }
 
-  return isOverloaded(lastErr)
+  return isOverloaded(lastErr) || isTimeout(lastErr)
     ? "Study AI is busy right now. Please try again in a few seconds."
     : "AI error: " + (lastErr?.message || "Something went wrong. Please try again.");
 };
@@ -152,7 +180,10 @@ body.light #aiLog p.user{color:#fff}
     const reply = add("Thinking...");
     send.disabled = true;
     try {
-      reply.textContent = await window.askAI(text);
+      reply.textContent = await window.askAI(text, (partial) => {
+        reply.textContent = partial;
+        log.scrollTop = log.scrollHeight;
+      });
     } catch (e) {
       reply.textContent = "AI error: " + (e?.message || e);
     } finally {

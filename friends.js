@@ -17,7 +17,7 @@ import {
   limitToLast,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
+import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
 import { getLevelInfo } from "./xp.js?v=2";
 
 const app = getApp();
@@ -83,11 +83,11 @@ if (container) {
           <b id="frTimer" class="fr-timer-pill"></b>
         </div>
         <div class="sf-row fr-chat-actions">
+          <button type="button" class="sound-pill-mini" id="frCloseChat">← Back</button>
           <button type="button" class="sound-pill-mini" id="frChatProfile">Profile</button>
           <button type="button" class="sound-pill-mini" id="frFocus">Focus 25m</button>
           <button type="button" class="sound-pill-mini" id="frVoiceCall" title="Start Voice Call">📞 Voice</button>
           <button type="button" class="sound-pill-mini" id="frVideo" title="Start Video Call">📹 Video</button>
-          <button type="button" class="sound-pill-mini" id="frCloseChat">Close</button>
         </div>
       </div>
       <div id="frMsgs" class="fr-msgs"></div>
@@ -237,7 +237,25 @@ async function declineOrRemove(id, label = "this user", skipConfirm = false) {
   } catch (e) { say("Failed: " + (e.code || e.message)); }
 }
 
-function renderMessageNode(m) {
+function formatChatDateHeading(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const now = new Date();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(d, now)) return "Today";
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (sameDay(d, y)) return "Yesterday";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatChatTime(ms) {
+  if (!ms) return "";
+  return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+}
+
+const EDIT_WINDOW_MS = 5 * 60 * 1000;
+
+function renderMessageNode(msgId, m) {
   const mine = m.from === user.uid;
   const bubble = el("div", { className: mine ? "fr-msg mine" : "fr-msg" });
   const senderPrefix = !mine ? `${openFriendName}: ` : "";
@@ -270,8 +288,48 @@ function renderMessageNode(m) {
     bubble.append(link);
     if (m.text) bubble.append(el("div", { textContent: m.text, style: "margin-top:4px" }));
   } else {
-    bubble.textContent = `${senderPrefix}${m.text || ""}`;
+    bubble.append(el("div", { textContent: `${senderPrefix}${m.text || ""}` }));
   }
+
+  // Date & Time + 5-min Edit / Delete controls for own messages!
+  const meta = el("div", { className: "fr-msg-meta" });
+  const dateLbl = formatChatDateHeading(m.at);
+  const timeLbl = formatChatTime(m.at);
+  meta.append(el("span", { textContent: `${dateLbl ? dateLbl + ", " : ""}${timeLbl}${m.editedAt ? " · edited" : ""}` }));
+
+  const canModify = mine && openId && msgId && Date.now() - Number(m.at || 0) <= EDIT_WINDOW_MS;
+  if (canModify) {
+    const editBtn = el("button", { type: "button", className: "fr-msg-act", textContent: "✎ Edit", title: "Edit message (within 5 min)" });
+    editBtn.onclick = async () => {
+      const updated = prompt("Edit message (within 5 mins of sending):", m.text || "");
+      if (updated === null) return;
+      const trimmed = updated.trim().slice(0, 500);
+      if (!trimmed && !m.fileUrl) return;
+      try {
+        await updateDoc(doc(db, "friendships", openId, "messages", msgId), {
+          text: trimmed,
+          editedAt: Date.now()
+        });
+      } catch (e) {
+        alert(e?.code === "permission-denied"
+          ? "Edit window expired (5 mins) or firestore.rules not yet published."
+          : "Edit failed: " + (e.code || e.message));
+      }
+    };
+    const delBtn = el("button", { type: "button", className: "fr-msg-act del", textContent: "🗑 Delete", title: "Delete message (within 5 min)" });
+    delBtn.onclick = async () => {
+      if (!confirm("Delete this message for both of you?")) return;
+      try {
+        await deleteDoc(doc(db, "friendships", openId, "messages", msgId));
+      } catch (e) {
+        alert(e?.code === "permission-denied"
+          ? "Delete window expired (5 mins) or firestore.rules not yet published."
+          : "Delete failed: " + (e.code || e.message));
+      }
+    };
+    meta.append(editBtn, delBtn);
+  }
+  bubble.append(meta);
   return bubble;
 }
 
@@ -294,7 +352,18 @@ function openChatById(id, name, otherUid = null) {
         box.replaceChildren(el("p", { className: "sf-muted", textContent: "No messages yet. Say hi or share a note! 👋" }));
         return;
       }
-      box.replaceChildren(...snap.docs.map((d) => renderMessageNode(d.data())));
+      const nodes = [];
+      let lastDay = "";
+      snap.docs.forEach((d) => {
+        const m = d.data();
+        const dayLabel = formatChatDateHeading(m.at);
+        if (dayLabel && dayLabel !== lastDay) {
+          nodes.push(el("div", { className: "fr-date-sep", textContent: dayLabel }));
+          lastDay = dayLabel;
+        }
+        nodes.push(renderMessageNode(d.id, m));
+      });
+      box.replaceChildren(...nodes);
       box.scrollTop = box.scrollHeight;
     },
     () => say("Chat failed to load.")
@@ -484,10 +553,32 @@ function fileToDataUrl(file) {
   });
 }
 
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+
+function uploadWithProgress(refPath, file, mimeType) {
+  return new Promise((resolve, reject) => {
+    const task = uploadBytesResumable(refPath, file, { contentType: mimeType });
+    task.on(
+      "state_changed",
+      (snap) => {
+        const pct = snap.totalBytes ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+        const mbDone = (snap.bytesTransferred / (1024 * 1024)).toFixed(1);
+        const mbTot = (snap.totalBytes / (1024 * 1024)).toFixed(1);
+        setUploadStatus(`Uploading ${file.name} — ${pct}% (${mbDone}/${mbTot} MB)`);
+      },
+      (err) => reject(err),
+      async () => {
+        try { resolve(await getDownloadURL(task.snapshot.ref)); }
+        catch (e) { reject(e); }
+      }
+    );
+  });
+}
+
 async function sendMediaFile(file) {
   if (!openId || !user || !file) return;
-  if (file.size > 20 * 1024 * 1024) {
-    alert("Max file size is 20 MB.");
+  if (file.size > MAX_UPLOAD_BYTES) {
+    alert(`Max file size is 20 MB. "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
     return;
   }
 
@@ -500,14 +591,20 @@ async function sendMediaFile(file) {
   let fileUrl = "";
   let mimeType = file.type || "application/octet-stream";
 
-  // Try Firebase Storage first (supports large videos, PDFs, Office docs & photos cleanly)
+  // Block dangerous HTML/SVG inline uploads
+  if (/^(text\/html|image\/svg\+xml)$/i.test(mimeType) || /\.(html?|svg)$/i.test(file.name)) {
+    setUploadStatus("");
+    alert("HTML and SVG files are blocked for security. Upload a PDF, photo, video, audio, or document instead.");
+    return;
+  }
+
+  // Upload up to 20 MB via Firebase Storage with live progress bar
   try {
     const safeName = String(file.name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
     const refPath = storageRef(storage, `chats/${openId}/${Date.now()}_${safeName}`);
-    await uploadBytes(refPath, file, { contentType: mimeType });
-    fileUrl = await getDownloadURL(refPath);
+    fileUrl = await uploadWithProgress(refPath, file, mimeType);
   } catch (stErr) {
-    // Graceful inline fallback for photos & small PDFs/text/audio if Storage isn't enabled yet!
+    // Graceful inline fallback only for small photos/audio/PDFs if Storage isn't enabled yet
     try {
       if (isImg) {
         fileUrl = await compressImageForChat(file);
@@ -516,7 +613,7 @@ async function sendMediaFile(file) {
         fileUrl = await fileToDataUrl(file);
       } else {
         setUploadStatus("");
-        alert(`Couldn't upload "${file.name}". Enable Firebase Storage rules for videos/large documents, or share a smaller image/PDF (<300 KB).`);
+        alert(`Couldn't upload "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB). Enable Firebase Storage & publish storage.rules in Firebase Console (Storage → Rules) for files up to 20 MB.`);
         return;
       }
     } catch {

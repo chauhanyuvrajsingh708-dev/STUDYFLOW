@@ -214,8 +214,8 @@ function compressImageToJpeg(file, maxDim = 1280, quality = 0.82) {
 async function processFilesForAI(fileList) {
   const results = [];
   for (const file of Array.from(fileList || []).slice(0, 4)) {
-    if (file.size > 12 * 1024 * 1024) {
-      alert(`"${file.name}" is larger than 12 MB. Please choose a smaller file.`);
+    if (file.size > 20 * 1024 * 1024) {
+      alert(`"${file.name}" is larger than 20 MB. Please choose a smaller file.`);
       continue;
     }
     try {

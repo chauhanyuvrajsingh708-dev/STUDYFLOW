@@ -486,7 +486,14 @@ $("frText")?.addEventListener("keydown", (e) => {
 $("frChatProfile")?.addEventListener("click", () => openFriendUid && window.openUserProfile?.(openFriendUid, openFriendName));
 $("frFocus")?.addEventListener("click", () => openId && updateDoc(doc(db, "friendships", openId), { focusEnd: Date.now() + 25 * 60000 }));
 $("frFocus50")?.addEventListener("click", () => openId && updateDoc(doc(db, "friendships", openId), { focusEnd: Date.now() + 50 * 60000 }));
-$("frVideo")?.addEventListener("click", () => openId && window.open(`https://meet.jit.si/StudyFlow-f-${openId}`, "_blank", "noopener"));
+$("frVideo")?.addEventListener("click", () => {
+  if (!openId || !openFriendUid) return;
+  if (window.sfVideoCall?.startFriendCall) {
+    window.sfVideoCall.startFriendCall(openId, openFriendUid, openFriendName);
+  } else {
+    alert("Video call module is still loading. Please try again.");
+  }
+});
 $("frCloseChat")?.addEventListener("click", closeChat);
 
 setInterval(() => {

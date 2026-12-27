@@ -58,12 +58,13 @@ function showOnlyScreen(name) {
 }
 
 /* =================================
-   SUBJECTS, STREAMS & SYLLABUS DATABASE (NO PCB/BIOLOGY)
+   SUBJECTS, STREAMS & SYLLABUS DATABASE (PCM, PCB, PCMB, COMMERCE, HUMANITIES + NEET + FINE ARTS)
 ================================= */
 
 const SUBJECT_META = {
   Physics: { icon: "⚡", subtitle: "Concepts, derivations & numericals" },
   Chemistry: { icon: "⚗️", subtitle: "Reactions, equations & concepts" },
+  Biology: { icon: "🧬", subtitle: "Botany, Zoology, NCERT & NEET" },
   Mathematics: { icon: "∑", subtitle: "Theorems & problem solving" },
   English: { icon: "📖", subtitle: "Literature, grammar & writing" },
   "Social Science": { icon: "🗺️", subtitle: "History, Civics, Geo & Eco" },
@@ -71,33 +72,41 @@ const SUBJECT_META = {
   "Computer Science": { icon: "💻", subtitle: "Python, SQL & networking" },
   Hindi: { icon: "✍️", subtitle: "Sahitya, vyakaran & lekhan" },
   "Physical Education": { icon: "🏃", subtitle: "Fitness, sports & yoga" },
+  "Fine Arts": { icon: "🎨", subtitle: "Painting, Indian art history & theory" },
   Accountancy: { icon: "📒", subtitle: "Financial statements & ledgers" },
   "Business Studies": { icon: "💼", subtitle: "Management, finance & markets" },
   Economics: { icon: "📈", subtitle: "Micro, macro & Indian economy" },
   History: { icon: "🏛️", subtitle: "World & Indian historical themes" },
   "Political Science": { icon: "⚖️", subtitle: "Constitution & global politics" },
   Geography: { icon: "🌍", subtitle: "Physical & human geography" },
-  Psychology: { icon: "🧠", subtitle: "Human behavior & cognition" }
+  Psychology: { icon: "🧠", subtitle: "Human behavior & cognition" },
+  Sociology: { icon: "👥", subtitle: "Society, culture & social change" }
 };
 
 const STREAM_LABELS = {
   PCM: "Science (PCM)",
+  PCB: "Science (PCB / Bio)",
+  PCMB: "Science (PCMB)",
   Commerce: "Commerce",
   Humanities: "Humanities / Arts"
 };
 
 const AVAILABLE_SUBJECTS = {
-  "9": ["Physics", "Chemistry", "Mathematics", "English", "Social Science", "Computer Applications", "Hindi"],
-  "10": ["Physics", "Chemistry", "Mathematics", "English", "Social Science", "Computer Applications", "Hindi"],
+  "9": ["Physics", "Chemistry", "Biology", "Mathematics", "English", "Social Science", "Computer Applications", "Hindi"],
+  "10": ["Physics", "Chemistry", "Biology", "Mathematics", "English", "Social Science", "Computer Applications", "Hindi"],
   "11": {
-    PCM: ["Physics", "Chemistry", "Mathematics", "English", "Computer Science", "Physical Education"],
-    Commerce: ["Accountancy", "Business Studies", "Economics", "Mathematics", "English", "Computer Science"],
-    Humanities: ["History", "Political Science", "Geography", "Economics", "Psychology", "English"]
+    PCM: ["Physics", "Chemistry", "Mathematics", "English", "Computer Science", "Physical Education", "Fine Arts"],
+    PCB: ["Physics", "Chemistry", "Biology", "English", "Psychology", "Physical Education", "Fine Arts"],
+    PCMB: ["Physics", "Chemistry", "Mathematics", "Biology", "English", "Computer Science", "Fine Arts"],
+    Commerce: ["Accountancy", "Business Studies", "Economics", "Mathematics", "English", "Computer Science", "Physical Education", "Fine Arts"],
+    Humanities: ["History", "Political Science", "Geography", "Economics", "Psychology", "Sociology", "English", "Fine Arts"]
   },
   "12": {
-    PCM: ["Physics", "Chemistry", "Mathematics", "English", "Computer Science", "Physical Education"],
-    Commerce: ["Accountancy", "Business Studies", "Economics", "Mathematics", "English", "Computer Science"],
-    Humanities: ["History", "Political Science", "Geography", "Economics", "Psychology", "English"]
+    PCM: ["Physics", "Chemistry", "Mathematics", "English", "Computer Science", "Physical Education", "Fine Arts"],
+    PCB: ["Physics", "Chemistry", "Biology", "English", "Psychology", "Physical Education", "Fine Arts"],
+    PCMB: ["Physics", "Chemistry", "Mathematics", "Biology", "English", "Computer Science", "Fine Arts"],
+    Commerce: ["Accountancy", "Business Studies", "Economics", "Mathematics", "English", "Computer Science", "Physical Education", "Fine Arts"],
+    Humanities: ["History", "Political Science", "Geography", "Economics", "Psychology", "Sociology", "English", "Fine Arts"]
   }
 };
 
@@ -106,8 +115,38 @@ const SYLLABUS_DB = {
     CBSE: {
       Physics: ["Motion", "Force and Laws of Motion", "Gravitation", "Work and Energy", "Sound"],
       Chemistry: ["Matter in Our Surroundings", "Is Matter Around Us Pure?", "Atoms and Molecules", "Structure of the Atom"],
+      Biology: ["The Fundamental Unit of Life (Cell)", "Tissues (Plant & Animal)", "Improvement in Food Resources", "Diversity in Living Organisms", "Why Do We Fall Ill?", "Natural Resources"],
       Mathematics: ["Number Systems", "Polynomials", "Coordinate Geometry", "Linear Equations in Two Variables", "Euclid's Geometry", "Lines and Angles", "Triangles", "Quadrilaterals", "Circles", "Heron's Formula", "Surface Areas and Volumes", "Statistics"],
-      English: ["Reading Comprehension", "Beehive Prose", "Beehive Poems", "Moments Supplementary Reader", "Grammar (Tenses, Modals, Reported Speech)", "Descriptive Paragraph & Story Writing"],
+      English: [
+        "Reading Comprehension (Discursive & Factual Passages)",
+        "Beehive Ch 1: The Fun They Had",
+        "Beehive Ch 2: The Sound of Music",
+        "Beehive Ch 3: The Little Girl",
+        "Beehive Ch 4: A Truly Beautiful Mind",
+        "Beehive Ch 5: The Snake and the Mirror",
+        "Beehive Ch 6: My Childhood",
+        "Beehive Ch 7: Reach for the Top",
+        "Beehive Ch 8: Kathmandu",
+        "Beehive Ch 9: If I Were You",
+        "Beehive Poem: The Road Not Taken",
+        "Beehive Poem: Wind",
+        "Beehive Poem: Rain on the Roof",
+        "Beehive Poem: The Lake Isle of Innisfree",
+        "Beehive Poem: A Legend of the Northland",
+        "Beehive Poem: No Men Are Foreign",
+        "Beehive Poem: On Killing a Tree",
+        "Beehive Poem: A Slumber Did My Spirit Seal",
+        "Moments Ch 1: The Lost Child",
+        "Moments Ch 2: The Adventures of Toto",
+        "Moments Ch 3: Iswaran the Storyteller",
+        "Moments Ch 4: In the Kingdom of Fools",
+        "Moments Ch 5: The Happy Prince",
+        "Moments Ch 6: The Last Leaf",
+        "Moments Ch 7: A House Is Not a Home",
+        "Moments Ch 8: The Beggar",
+        "Grammar (Determiners, Tenses, Modals, Subject-Verb Concord, Reported Speech)",
+        "Writing: Descriptive Paragraph, Diary Entry & Story Writing"
+      ],
       "Social Science": ["The French Revolution", "Socialism in Europe & Russian Revolution", "Nazism and the Rise of Hitler", "India – Size and Location", "Physical Features of India", "Drainage & Climate", "What is Democracy? Why Democracy?", "Constitutional Design & Electoral Politics", "The Story of Village Palampur", "People as Resource & Poverty as a Challenge"],
       "Computer Applications": ["Basics of Information Technology", "Cyber-safety & Digital Footprint", "Word Processing & Spreadsheets", "Presentation Tools", "Scratch / Python Programming Basics"],
       Hindi: ["Kshitij Gadya Khand", "Kshitij Kavya Khand", "Kritika Supplementary", "Vyakaran (Upsarg, Pratyay, Samas, Alankar)", "Anuchhed, Patra & Samvad Lekhan"]
@@ -115,8 +154,25 @@ const SYLLABUS_DB = {
     ICSE: {
       Physics: ["Measurements and Experimentation", "Motion in One Dimension", "Laws of Motion", "Pressure in Fluids", "Upthrust & Archimedes' Principle", "Heat and Energy", "Reflection of Light", "Propagation of Sound Waves", "Current Electricity", "Magnetism"],
       Chemistry: ["The Language of Chemistry", "Chemical Changes and Reactions", "Water", "Atomic Structure & Chemical Bonding", "The Periodic Table", "Study of Hydrogen", "Study of Gas Laws", "Atmospheric Pollution"],
+      Biology: ["Introducing Biology & Cell: The Unit of Life", "Tissues: Plant and Animal Tissues", "The Flower, Pollination & Fertilisation", "Seeds: Structure and Germination", "Respiration in Plants", "Five Kingdom Classification", "Economic Importance of Bacteria & Fungi", "Nutrition, Digestive System & Skeleton", "Skin & Respiratory System", "Hygiene, Diseases & Waste Management"],
       Mathematics: ["Rational and Irrational Numbers", "Compound Interest", "Expansions", "Factorisation", "Simultaneous Linear Equations", "Indices & Logarithms", "Triangles & Mid-point Theorem", "Pythagoras Theorem", "Rectilinear Figures & Circle", "Statistics & Mensuration", "Trigonometry & Coordinate Geometry"],
-      English: ["Composition, Letter & Notice Writing", "Grammar & Transformation of Sentences", "Julius Caesar (Acts 1–2)", "Treasure Chest: Short Stories", "Treasure Chest: Poems"],
+      English: [
+        "Composition, Letter, Notice & Email Writing",
+        "Grammar & Transformation of Sentences",
+        "Comprehension & Summary Writing",
+        "Julius Caesar — Act 1",
+        "Julius Caesar — Act 2",
+        "Treasure Chest Story: Bonku Babu's Friend",
+        "Treasure Chest Story: Oliver Asks for More",
+        "Treasure Chest Story: The Model Millionaire",
+        "Treasure Chest Story: Home-coming",
+        "Treasure Chest Story: The Boy Who Broke the Bank",
+        "Treasure Chest Poem: The Night Mail",
+        "Treasure Chest Poem: Skimbleshanks: The Railway Cat",
+        "Treasure Chest Poem: I Remember, I Remember",
+        "Treasure Chest Poem: A Doctor's Journal Entry",
+        "Treasure Chest Poem: A Work of Artifice"
+      ],
       "Social Science": ["The Harappan Civilisation & Vedic Period", "Jainism, Buddhism & Mauryan Empire", "The Delhi Sultanate & Mughal Empire", "The Indian Constitution & Fundamental Rights", "Earth as a Planet & Latitudes/Longitudes", "Rotation, Revolution & Volcanoes/Earthquakes", "Atmosphere, Insolation & Hydrosphere"],
       "Computer Applications": ["Introduction to OOP Concepts", "Values, Data Types & Operators in Java", "Input in Java & Math Library Methods", "Conditional Constructs (if-else, switch)", "Iterative Constructs (for, while, do-while)", "Computing and Ethics"],
       Hindi: ["Sahitya Sagar (Gadya & Padya)", "Ekanki Sanchay", "Vyakaran (Muhavare, Vilom, Paryayvachi, Vakya Shuddhi)", "Nibandh & Patra Lekhan"]
@@ -126,8 +182,38 @@ const SYLLABUS_DB = {
     CBSE: {
       Physics: ["Light – Reflection and Refraction", "The Human Eye and the Colourful World", "Electricity", "Magnetic Effects of Electric Current"],
       Chemistry: ["Chemical Reactions and Equations", "Acids, Bases and Salts", "Metals and Non-metals", "Carbon and its Compounds"],
+      Biology: ["Life Processes (Nutrition, Respiration, Transport, Excretion)", "Control and Coordination", "How do Organisms Reproduce?", "Heredity", "Our Environment"],
       Mathematics: ["Real Numbers", "Polynomials", "Pair of Linear Equations in Two Variables", "Quadratic Equations", "Arithmetic Progressions", "Triangles", "Coordinate Geometry", "Introduction to Trigonometry", "Applications of Trigonometry", "Circles", "Areas Related to Circles", "Surface Areas and Volumes", "Statistics", "Probability"],
-      English: ["Reading Comprehension", "First Flight Prose", "First Flight Poems", "Footprints Without Feet", "Grammar (Determiners, Tenses, Modals, Reported Speech)", "Formal Letter & Analytical Paragraph"],
+      English: [
+        "Reading Comprehension (Discursive & Case-Based)",
+        "First Flight Ch 1: A Letter to God",
+        "First Flight Ch 2: Nelson Mandela: Long Walk to Freedom",
+        "First Flight Ch 3: Two Stories about Flying",
+        "First Flight Ch 4: From the Diary of Anne Frank",
+        "First Flight Ch 5: Glimpses of India",
+        "First Flight Ch 6: Mijbil the Otter",
+        "First Flight Ch 7: Madam Rides the Bus",
+        "First Flight Ch 8: The Sermon at Benares",
+        "First Flight Ch 9: The Proposal",
+        "First Flight Poem: Dust of Snow & Fire and Ice",
+        "First Flight Poem: A Tiger in the Zoo",
+        "First Flight Poem: How to Tell Wild Animals & The Ball Poem",
+        "First Flight Poem: Amanda!",
+        "First Flight Poem: The Trees & Fog",
+        "First Flight Poem: The Tale of Custard the Dragon",
+        "First Flight Poem: For Anne Gregory",
+        "Footprints Ch 1: A Triumph of Surgery",
+        "Footprints Ch 2: The Thief's Story",
+        "Footprints Ch 3: The Midnight Visitor",
+        "Footprints Ch 4: A Question of Trust",
+        "Footprints Ch 5: Footprints without Feet",
+        "Footprints Ch 6: The Making of a Scientist",
+        "Footprints Ch 7: The Necklace",
+        "Footprints Ch 8: Bholi",
+        "Footprints Ch 9: The Book That Saved the Earth",
+        "Grammar (Determiners, Tenses, Modals, Subject-Verb Concord, Reported Speech)",
+        "Writing: Formal Letter & Analytical Paragraph"
+      ],
       "Social Science": ["The Rise of Nationalism in Europe", "Nationalism in India", "The Making of a Global World & Print Culture", "Resources and Development & Agriculture", "Minerals, Energy & Manufacturing Industries", "Power-sharing, Federalism & Political Parties", "Outcomes of Democracy", "Development, Sectors of Indian Economy & Money and Credit", "Globalisation and the Indian Economy"],
       "Computer Applications": ["Networking & Internet Protocols", "HTML Basics, Tables, Forms & Links", "Cascading Style Sheets (CSS)", "Cyber Ethics & E-Commerce"],
       Hindi: ["Kshitij Gadya", "Kshitij Kavya", "Kritika", "Vyakaran (Vakya, Vachya, Pad Parichay, Alankar)", "Anuchhed, Patra, Vigyapan & Sandesh Lekhan"]
@@ -135,8 +221,25 @@ const SYLLABUS_DB = {
     ICSE: {
       Physics: ["Force", "Work, Energy and Power", "Machines", "Refraction of Light at Plane Surfaces", "Refraction through a Lens", "Spectrum", "Sound", "Current Electricity", "Household Circuits", "Electro-magnetism", "Calorimetry", "Radioactivity"],
       Chemistry: ["Periodic Table & Properties", "Chemical Bonding", "Acids, Bases and Salts", "Analytical Chemistry", "Mole Concept and Stoichiometry", "Electrolysis", "Metallurgy", "Hydrogen Chloride", "Ammonia", "Nitric Acid", "Sulphuric Acid", "Organic Chemistry"],
+      Biology: ["Cell Cycle, Cell Division & Structure of Chromosomes", "Genetics: Some Basic Fundamentals", "Absorption by Roots & Transpiration", "Photosynthesis & Chemical Coordination in Plants", "The Circulatory & Excretory Systems", "The Nervous System & Sense Organs", "The Endocrine & Reproductive Systems", "Human Evolution, Population & Pollution"],
       Mathematics: ["GST, Banking & Shares and Dividends", "Linear Inequations & Quadratic Equations", "Ratio, Proportion & Factor Theorem", "Matrices", "AP & GP", "Reflection, Section Formula & Equation of a Line", "Similarity, Loci & Circles", "Tangents, Chords & Constructions", "Mensuration (Cylinder, Cone, Sphere)", "Trigonometrical Identities & Heights/Distances", "Statistics & Probability"],
-      English: ["Essay, Letter, Notice & Email Writing", "Functional Grammar & Precis", "Julius Caesar (Acts 3–5)", "Treasure Chest: Short Stories", "Treasure Chest: Poems"],
+      English: [
+        "Essay, Letter, Notice & Email Writing",
+        "Functional Grammar & Comprehension",
+        "Julius Caesar — Act 3",
+        "Julius Caesar — Act 4",
+        "Julius Caesar — Act 5",
+        "Treasure Chest Story: With the Photographer",
+        "Treasure Chest Story: The Elevator",
+        "Treasure Chest Story: The Girl Who Can",
+        "Treasure Chest Story: The Pedestrian",
+        "Treasure Chest Story: The Last Lesson",
+        "Treasure Chest Poem: Haunted Houses",
+        "Treasure Chest Poem: The Glove and the Lions",
+        "Treasure Chest Poem: When Great Trees Fall",
+        "Treasure Chest Poem: A Considerable Speck",
+        "Treasure Chest Poem: The Power of Music"
+      ],
       "Social Science": ["The First War of Independence (1857)", "Indian National Movement & Mahatma Gandhi", "World Wars I & II and United Nations", "The Union Parliament, President & Supreme Court", "Climate, Soil, Natural Vegetation & Water Resources of India", "Minerals, Agriculture, Industries & Transport"],
       "Computer Applications": ["Class as the Basis of All Computation", "User-Defined Methods & Constructors", "Library Classes & Encapsulation", "Arrays (1D & 2D, Sorting & Searching)", "String Handling in Java"],
       Hindi: ["Sahitya Sagar (Full Stories & Poems)", "Ekanki Sanchay", "Vyakaran & Shabd Bhandar", "Nibandh, Patra & Apathit Gadyansh"]
@@ -146,8 +249,43 @@ const SYLLABUS_DB = {
     CBSE: {
       Physics: ["Units and Measurements", "Motion in a Straight Line", "Motion in a Plane", "Laws of Motion", "Work, Energy and Power", "System of Particles and Rotational Motion", "Gravitation", "Mechanical Properties of Solids", "Mechanical Properties of Fluids", "Thermal Properties of Matter", "Thermodynamics", "Kinetic Theory", "Oscillations", "Waves"],
       Chemistry: ["Some Basic Concepts of Chemistry", "Structure of Atom", "Classification of Elements and Periodicity", "Chemical Bonding and Molecular Structure", "Chemical Thermodynamics", "Equilibrium", "Redox Reactions", "Organic Chemistry – Basic Principles", "Hydrocarbons"],
+      Biology: ["The Living World", "Biological Classification", "Plant Kingdom", "Animal Kingdom", "Morphology of Flowering Plants", "Anatomy of Flowering Plants", "Structural Organisation in Animals", "Cell: The Unit of Life", "Biomolecules", "Cell Cycle and Cell Division", "Photosynthesis in Higher Plants", "Respiration in Plants", "Plant Growth and Development", "Breathing and Exchange of Gases", "Body Fluids and Circulation", "Excretory Products and their Elimination", "Locomotion and Movement", "Neural Control and Coordination", "Chemical Coordination and Integration"],
       Mathematics: ["Sets", "Relations and Functions", "Trigonometric Functions", "Complex Numbers & Quadratic Equations", "Linear Inequalities", "Permutations and Combinations", "Binomial Theorem", "Sequences and Series", "Straight Lines", "Conic Sections", "Introduction to 3D Geometry", "Limits and Derivatives", "Statistics", "Probability"],
-      English: ["Reading Comprehension & Note Making", "Hornbill Prose", "Hornbill Poems", "Snapshots Supplementary Reader", "Grammar (Gap Filling & Transformation)", "Classified Ads, Poster, Speech & Debate"],
+      English: [
+        "Reading Comprehension & Note Making / Summarizing",
+        "Hornbill Ch 1: The Portrait of a Lady",
+        "Hornbill Ch 2: We're Not Afraid to Die... if We Can All Be Together",
+        "Hornbill Ch 3: Discovering Tut: the Saga Continues",
+        "Hornbill Ch 4: The Adventure",
+        "Hornbill Ch 5: Silk Road",
+        "Hornbill Poem: A Photograph",
+        "Hornbill Poem: The Laburnum Top",
+        "Hornbill Poem: The Voice of the Rain",
+        "Hornbill Poem: Childhood",
+        "Hornbill Poem: Father to Son",
+        "Snapshots Ch 1: The Summer of the Beautiful White Horse",
+        "Snapshots Ch 2: The Address",
+        "Snapshots Ch 3: Mother's Day",
+        "Snapshots Ch 4: Birth",
+        "Snapshots Ch 5: The Tale of Melon City",
+        "Grammar (Gap Filling, Tenses, Clauses & Sentence Transformation)",
+        "Writing: Classified Ads, Poster Designing, Speech & Debate"
+      ],
+      "Fine Arts": [
+        "Pre-Historic Rock Paintings & Indus Valley Art",
+        "Buddhist, Jain & Hindu Art (Mauryan, Gupta, Ajanta Caves)",
+        "Temple Sculpture, Bronzes & Artistic Aspects of Indo-Islamic Architecture",
+        "Elements & Principles of Art (Line, Colour, Tone, Texture, Balance, Rhythm)",
+        "Practical: Still Life, Nature Study & Folk/Traditional Composition"
+      ],
+      Sociology: [
+        "Sociology and Society",
+        "Terms, Concepts and their Use in Sociology",
+        "Understanding Social Institutions",
+        "Culture and Socialisation",
+        "Social Change and Social Order in Rural & Urban Society",
+        "Introducing Western & Indian Sociologists"
+      ],
       "Computer Science": ["Computer Systems & Number System", "Boolean Logic & Encoding Schemes", "Problem Solving & Flowcharts", "Getting Started with Python", "Flow of Control (if-else, loops)", "Strings, Lists, Tuples & Dictionaries", "Python Modules & Society, Law and Ethics"],
       "Physical Education": ["Changing Trends & Career in Physical Education", "Olympism Value Education", "Yoga", "Physical Education & Sports for CWSN", "Physical Fitness, Wellness & Lifestyle", "Test, Measurement & Evaluation", "Fundamentals of Anatomy & Physiology", "Kinesiology, Biomechanics & Sports", "Psychology & Sports", "Training and Doping in Sports"],
       Accountancy: ["Introduction to Accounting", "Theory Base of Accounting", "Recording of Business Transactions (Journal & Ledger)", "Cash Book & Subsidiary Books", "Bank Reconciliation Statement", "Trial Balance and Rectification of Errors", "Depreciation, Provisions and Reserves", "Financial Statements of Sole Proprietorship"],
@@ -161,8 +299,36 @@ const SYLLABUS_DB = {
     ICSE: {
       Physics: ["Physical World and Measurement", "Kinematics", "Laws of Motion", "Work, Energy and Power", "Motion of System of Particles and Rigid Body", "Gravitation", "Properties of Bulk Matter", "Heat and Thermodynamics", "Kinetic Theory of Gases", "Oscillations and Waves"],
       Chemistry: ["Some Basic Concepts of Chemistry", "Structure of Atom", "Classification of Elements & Periodicity", "Chemical Bonding", "Chemical Thermodynamics", "Equilibrium", "Redox Reactions", "Organic Chemistry Basics", "Hydrocarbons"],
+      Biology: ["Diversity of Living Organisms", "Structural Organisation in Animals & Plants", "Cell: Structure and Function", "Plant Physiology (Transport, Photosynthesis, Respiration, Growth)", "Human Physiology (Digestion, Breathing, Circulation, Excretion, Neural & Chemical Control)"],
       Mathematics: ["Sets", "Relations and Functions", "Trigonometry", "Complex Numbers", "Quadratic Equations", "Linear Inequalities", "Permutations and Combinations", "Binomial Theorem", "Sequence and Series", "Straight Lines", "Circles & Conic Sections", "3D Geometry", "Limits and Derivatives", "Statistics & Probability"],
-      English: ["Directed & Proposal Writing", "Grammar & Comprehension", "Macbeth (Acts 1–2)", "Prism: Short Stories", "Rhapsody: Poetry"],
+      English: [
+        "Directed Writing, Proposal Writing & Composition",
+        "Functional Grammar & Reading Comprehension",
+        "Macbeth — Act 1",
+        "Macbeth — Act 2",
+        "Prism Story: A Living God",
+        "Prism Story: Advice to Youth",
+        "Prism Story: The Paper Menagerie",
+        "Prism Story: The Great Automatic Grammatizator",
+        "Prism Story: Thank You, Ma'am",
+        "Rhapsody Poem: Abhisara: The Tryst",
+        "Rhapsody Poem: Why I Like the Hospital",
+        "Rhapsody Poem: Sonnet 116",
+        "Rhapsody Poem: Death of a Naturalist",
+        "Rhapsody Poem: Strange Meeting"
+      ],
+      "Fine Arts": [
+        "Elements of Visual Art & Principles of Composition",
+        "Pre-Historic, Indus Valley & Classical Indian Art",
+        "Drawing & Painting from Still Life & Nature",
+        "Imaginative Painting / Graphic Design Fundamentals"
+      ],
+      Sociology: [
+        "Origin and Development of Sociology",
+        "Research Methodology in Sociology",
+        "Basic Concepts (Society, Community, Culture, Norms)",
+        "Social Structure & Social Problems"
+      ],
       "Computer Science": ["Numbers & Encodings", "Propositional Logic & Boolean Algebra", "Java OOP & Primitive Data Types", "Control Flow, Methods & Recursion", "Arrays & Strings", "File Handling & Ethical Computing"],
       "Physical Education": ["Concept of Physical Education", "Individual Aspects & Group Dynamics", "Effects of Physical Exercise on Human Body", "Nutrition, Weight Control & Exercise", "Games & Sports Rules"],
       Accountancy: ["Basic Accounting Concepts", "Journal, Ledger & Trial Balance", "Bank Reconciliation Statement", "Depreciation", "Bills of Exchange", "Final Accounts & Rectification of Errors"],
@@ -177,14 +343,61 @@ const SYLLABUS_DB = {
       Physics: ["Errors, Vernier Callipers & Experimental Physics", "Relative Motion & River-Boat / Rain-Man Problems", "Circular Motion Dynamics", "Center of Mass, Impulse & Collisions", "Moment of Inertia & Rolling Motion (Advanced)", "Fluid Dynamics, Bernoulli & Viscosity", "Calorimetry & Heat Transfer", "Doppler Effect, Beats & Standing Waves"],
       Chemistry: ["Stoichiometry & Equivalent Concept (Advanced)", "Gaseous State (Real Gases & Van der Waals)", "Ionic Equilibrium (Buffers, Hydrolysis & Solubility)", "General Organic Chemistry (Isomerism & Resonance)", "Reaction Mechanisms & Aromaticity", "s-Block & p-Block (Group 13–14) Essentials"],
       Mathematics: ["Quadratic Equations (Location of Roots)", "Sequences & Series (AGP & Telescoping Sums)", "Trigonometric Equations & Properties of Triangles", "Pair of Straight Lines", "Circles (Radical Axis & Family of Circles)", "Parabola, Ellipse & Hyperbola (Tangents & Normals)", "Complex Numbers (Geometry & Rotation Theorem)"]
+    },
+    NEET: {
+      Physics: ["Units, Errors & Experimental Skills (Vernier/Screw Gauge)", "Kinematics Graphs & Projectile Shortcuts", "Laws of Motion, Friction & Circular Dynamics", "Work, Energy, Power & Collisions", "Rotational Motion & Moment of Inertia (NEET PYQs)", "Gravitation & Orbital Velocity", "Fluids, Elasticity & Thermal Properties", "Thermodynamics, KTG, SHM & Waves"],
+      Chemistry: ["Mole Concept, Limiting Reagent & Concentrations", "Atomic Structure & Quantum Numbers", "Periodic Trends & Exceptions", "Chemical Bonding, VSEPR, MOT & Hybridisation", "Thermodynamics & Chemical/Ionic Equilibrium", "Redox Reactions & GOC (Isomerism, Resonance, Acidity/Basicity)", "Hydrocarbons (Named Reactions & Mechanisms)"],
+      Biology: ["NEET Botany: Living World, Biological Classification & Plant Kingdom", "NEET Botany: Morphology, Anatomy & Families (Fabaceae, Solanaceae, Liliaceae)", "NEET Botany: Cell, Biomolecules & Cell Division (High Yield!)", "NEET Botany: Photosynthesis (C3/C4), Respiration & Plant Hormones", "NEET Zoology: Animal Kingdom (Phylum Examples & Exceptions)", "NEET Zoology: Human Physiology (Breathing, Circulation, Excretion, Neural & Endocrine)"]
     }
   },
   "12": {
     CBSE: {
       Physics: ["Electric Charges and Fields", "Electrostatic Potential and Capacitance", "Current Electricity", "Moving Charges and Magnetism", "Magnetism and Matter", "Electromagnetic Induction", "Alternating Current", "Electromagnetic Waves", "Ray Optics and Optical Instruments", "Wave Optics", "Dual Nature of Radiation and Matter", "Atoms", "Nuclei", "Semiconductor Electronics"],
       Chemistry: ["Solutions", "Electrochemistry", "Chemical Kinetics", "The d- and f-Block Elements", "Coordination Compounds", "Haloalkanes and Haloarenes", "Alcohols, Phenols and Ethers", "Aldehydes, Ketones and Carboxylic Acids", "Amines", "Biomolecules"],
+      Biology: ["Sexual Reproduction in Flowering Plants", "Human Reproduction", "Reproductive Health", "Principles of Inheritance and Variation", "Molecular Basis of Inheritance", "Evolution", "Human Health and Disease", "Microbes in Human Welfare", "Biotechnology: Principles and Processes", "Biotechnology and its Applications", "Organisms and Populations", "Ecosystem", "Biodiversity and Conservation"],
       Mathematics: ["Relations and Functions", "Inverse Trigonometric Functions", "Matrices", "Determinants", "Continuity and Differentiability", "Applications of Derivatives", "Integrals", "Applications of Integrals", "Differential Equations", "Vector Algebra", "Three Dimensional Geometry", "Linear Programming", "Probability"],
-      English: ["Reading Comprehension", "Flamingo Prose", "Flamingo Poems", "Vistas Supplementary Reader", "Notice, Invitations, Job Application, Article & Report Writing"],
+      English: [
+        "Reading Comprehension (Unseen Passages & Case-Based)",
+        "Flamingo Ch 1: The Last Lesson",
+        "Flamingo Ch 2: Lost Spring",
+        "Flamingo Ch 3: Deep Water",
+        "Flamingo Ch 4: The Rattrap",
+        "Flamingo Ch 5: Indigo",
+        "Flamingo Ch 6: Poets and Pancakes",
+        "Flamingo Ch 7: The Interview",
+        "Flamingo Ch 8: Going Places",
+        "Flamingo Poem: My Mother at Sixty-Six",
+        "Flamingo Poem: Keeping Quiet",
+        "Flamingo Poem: A Thing of Beauty",
+        "Flamingo Poem: A Roadside Stand",
+        "Flamingo Poem: Aunt Jennifer's Tigers",
+        "Vistas Ch 1: The Third Level",
+        "Vistas Ch 2: The Tiger King",
+        "Vistas Ch 3: Journey to the End of the Earth",
+        "Vistas Ch 4: The Enemy",
+        "Vistas Ch 5: On the Face of It",
+        "Vistas Ch 6: Memories of Childhood",
+        "Writing: Notice Writing",
+        "Writing: Formal & Informal Invitations and Replies",
+        "Writing: Letter to the Editor",
+        "Writing: Job Application & Bio-Data",
+        "Writing: Article Writing & Report Writing"
+      ],
+      "Fine Arts": [
+        "The Rajasthani & Pahari Schools of Miniature Painting",
+        "The Mughal & Deccan Schools of Miniature Painting",
+        "The Bengal School of Painting & Modern Trends in Indian Art",
+        "Evolution of the Indian National Flag",
+        "Practical: Painting Composition, Applied Art & Portfolio"
+      ],
+      Sociology: [
+        "The Demographic Structure of Indian Society",
+        "Social Institutions: Continuity and Change",
+        "Patterns of Social Inequality and Exclusion",
+        "The Challenges of Cultural Diversity",
+        "Structural & Cultural Change in India",
+        "Social Movements & Globalisation"
+      ],
       "Computer Science": ["Python Revision Tour & Functions", "Exception & File Handling (Text, Binary, CSV)", "Data Structures (Stack)", "Computer Networks & Protocols", "Database Concepts & SQL Queries", "Interface Python with MySQL"],
       "Physical Education": ["Management of Sporting Events", "Children & Women in Sports", "Yoga as Preventive Measure for Lifestyle Disease", "PE & Sports for CWSN", "Sports & Nutrition", "Test & Measurement in Sports", "Physiology & Injuries in Sports", "Biomechanics & Sports", "Psychology & Sports", "Training in Sports"],
       Accountancy: ["Accounting for Partnership Firms – Fundamentals", "Goodwill: Nature and Valuation", "Admission, Retirement & Death of a Partner", "Dissolution of a Partnership Firm", "Accounting for Share Capital & Debentures", "Financial Statements of a Company", "Accounting Ratios & Cash Flow Statement"],
@@ -198,8 +411,37 @@ const SYLLABUS_DB = {
     ICSE: {
       Physics: ["Electrostatics", "Current Electricity", "Magnetic Effects of Current and Magnetism", "Electromagnetic Induction and Alternating Currents", "Electromagnetic Waves", "Optics (Ray & Wave Optics)", "Dual Nature of Radiation and Matter", "Atoms and Nuclei", "Electronic Devices"],
       Chemistry: ["Solutions", "Electrochemistry", "Chemical Kinetics", "d- and f-Block Elements", "Coordination Compounds", "Haloalkanes and Haloarenes", "Alcohols, Phenols and Ethers", "Aldehydes, Ketones and Carboxylic Acids", "Organic Compounds Containing Nitrogen", "Biomolecules"],
+      Biology: ["Reproduction in Flowering Plants & Humans", "Genetics and Evolution", "Biology and Human Welfare", "Biotechnology and Its Applications", "Ecology and Environment"],
       Mathematics: ["Relations and Functions", "Inverse Trigonometric Functions", "Matrices", "Determinants", "Continuity and Differentiability", "Applications of Derivatives", "Integrals", "Applications of Integrals", "Differential Equations", "Vectors", "Three Dimensional Geometry", "Linear Programming", "Probability"],
-      English: ["Composition, Directed Writing & Proposal Writing", "Functional Grammar & Comprehension", "Macbeth (Acts 3–5)", "Prism: Short Stories", "Rhapsody: Poetry"],
+      English: [
+        "Composition, Directed Writing & Proposal Writing",
+        "Functional Grammar & Comprehension",
+        "Macbeth — Act 3",
+        "Macbeth — Act 4",
+        "Macbeth — Act 5",
+        "Prism Story: Atithi / Guest",
+        "Prism Story: The Cookie Lady",
+        "Prism Story: There Will Come Soft Rains",
+        "Prism Story: Indigo",
+        "Prism Story: The Medicine Bag",
+        "Rhapsody Poem: Telephone Conversation",
+        "Rhapsody Poem: Tithonus",
+        "Rhapsody Poem: Beethoven",
+        "Rhapsody Poem: Small Towns and the River",
+        "Rhapsody Poem: Death Be Not Proud"
+      ],
+      "Fine Arts": [
+        "Still Life & Nature Study (Colour/Shading)",
+        "Original Imaginative Composition & Applied Art",
+        "History of Modern Indian & Western Art",
+        "Portfolio & Practical Examination"
+      ],
+      Sociology: [
+        "Social Institutions (Family, Kinship, Religion)",
+        "Social Stratification & Caste/Class",
+        "Tribal India & Rural/Urban Change",
+        "Social Movements & Change in India"
+      ],
       "Computer Science": ["Boolean Algebra & Computer Hardware", "Java Objects, Recursion & Inheritance", "Data Structures (Stacks, Queues, Linked Lists, Trees)", "Complexity & Computational Thinking"],
       "Physical Education": ["Sociological Aspects of Physical Education", "Training Methods", "Career Aspects & Competitions", "Health Education & Sports Injuries"],
       Accountancy: ["Partnership Accounts (Fundamentals, Admission, Retirement, Dissolution)", "Joint Stock Company Accounts (Shares & Debentures)", "Financial Statement Analysis", "Cash Flow Statement & Ratio Analysis"],
@@ -214,6 +456,11 @@ const SYLLABUS_DB = {
       Physics: ["Gauss's Law & Dielectrics in Capacitors (Advanced)", "RC & LR Transient Circuits", "Biot-Savart & Ampere's Law Applications", "Motional EMF, Self/Mutual Inductance & Eddy Currents", "YDSE Variations & Thin Film Interference", "Photoelectric Effect, X-Rays & Nuclear Reactions", "Logic Gates & Semiconductor Diode Circuits"],
       Chemistry: ["Solid State & Surface Chemistry (JEE Advanced)", "Chemical Kinetics (Radioactivity & Parallel Reactions)", "Coordination Chemistry (Isomerism & CFT)", "Named Organic Reactions (Aldol, Cannizzaro, Grignard)", "Qualitative Inorganic Salt Analysis", "Polymers & Practical Organic Chemistry"],
       Mathematics: ["Functional Equations & Inverse Functions", "Definite Integration (Leibniz & King's Rule)", "Area Under Curves & Orthogonal Trajectories", "3D Geometry (Skew Lines & Planes)", "Vector Triple Products", "Probability (Bayes' Theorem & Distributions)"]
+    },
+    NEET: {
+      Physics: ["Electrostatics, Gauss Law & Capacitors (NEET Numericals)", "Current Electricity & Kirchhoff's Shortcuts", "Magnetism, EMI & AC Circuits", "Ray & Wave Optics (Prism, Lenses, YDSE)", "Modern Physics (Dual Nature, Atoms, Nuclei — High Weightage!)", "Semiconductors & Logic Gates"],
+      Chemistry: ["Solutions & Colligative Properties", "Electrochemistry (Nernst & Faraday)", "Chemical Kinetics (1st Order Half-Life)", "d/f-Block & Coordination Compounds (CFT/VBT)", "Haloalkanes, Alcohols, Carbonyls, Amines (All Named Reactions)", "Biomolecules (Vitamins, Amino Acids, Carbohydrates)"],
+      Biology: ["NEET Botany: Sexual Reproduction in Flowering Plants", "NEET Genetics: Inheritance, Molecular Basis & Lac Operon (Highest Weightage!)", "NEET Biotech: Principles, pBR322, PCR & Applications", "NEET Zoology: Human Reproduction, Health, Evolution & Immunity", "NEET Ecology: Populations, Ecosystem & Biodiversity"]
     }
   }
 };
@@ -236,6 +483,7 @@ const DEFAULT_PROFILE = {
   stream: "PCM",
   board: "CBSE",
   includeJee: false,
+  includeNeet: false,
   visibleSubjects: ["Physics", "Chemistry", "Mathematics"],
   userGoal: "",
   setupDone: false
@@ -244,9 +492,23 @@ const DEFAULT_PROFILE = {
 let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
 let syllabusProgress = loadData("sf_syllabus_progress", {});
 let flashcardProgress = loadData("sf_flashcard_mastery", {});
+let flashcardSrs = loadData("sf_flashcard_srs", {});
+let flashcardRevMeta = loadData("sf_revision_meta", { todayKey: "", reviewedToday: 0, totalReviewed: 0 });
 let tasks = loadData("sf_tasks", []);
 let calendarDate = new Date();
 let selectedCalendarDate = new Date();
+
+// Permanent lifetime history (survives task deletions so XP, streak, weekly chart & calendar never drop!)
+let dailyCompletions = loadData("sf_daily_completions", {}); // { "YYYY-MM-DD": count }
+let completedDays = loadData("sf_completed_days", []); // ["YYYY-MM-DD", ...]
+let calendarArchive = loadData("sf_calendar_archive", []); // [{ id, name, subject, dueDate, completedAt }]
+let weeklyHistory = loadData("sf_weekly_history", {}); // { "YYYY-MM-DD": count }
+let lifetimeCompletedTasks = Math.max(0, Number(localStorage.getItem("sf_lifetime_completed") || 0));
+
+if (!dailyCompletions || typeof dailyCompletions !== "object") dailyCompletions = {};
+if (!Array.isArray(completedDays)) completedDays = [];
+if (!Array.isArray(calendarArchive)) calendarArchive = [];
+if (!weeklyHistory || typeof weeklyHistory !== "object") weeklyHistory = {};
 
 const notesInput = document.getElementById("notesInput");
 const savedLabel = document.getElementById("savedLabel");
@@ -286,7 +548,78 @@ function ensureCurrentWeek() {
 
 function getWeeklyCompletedTasks() {
   const wk = ensureCurrentWeek();
-  return tasks.filter((t) => t.done && t.completedAt && getWeekKey(t.completedAt) === wk).length;
+  const fromHistory = Number(weeklyHistory[wk] || 0);
+  const fromTasks = tasks.filter((t) => t.done && t.completedAt && getWeekKey(t.completedAt) === wk).length;
+  return Math.max(fromHistory, fromTasks);
+}
+
+function getEffectiveCompletedCount() {
+  const activeDone = tasks.filter((t) => t.done).length;
+  return Math.max(lifetimeCompletedTasks, activeDone);
+}
+
+function persistHistoryLocal() {
+  try {
+    localStorage.setItem("sf_daily_completions", JSON.stringify(dailyCompletions));
+    localStorage.setItem("sf_completed_days", JSON.stringify(completedDays));
+    localStorage.setItem("sf_calendar_archive", JSON.stringify(calendarArchive.slice(-500)));
+    localStorage.setItem("sf_weekly_history", JSON.stringify(weeklyHistory));
+    localStorage.setItem("sf_lifetime_completed", String(lifetimeCompletedTasks));
+  } catch {}
+}
+
+function recordTaskCompletion(task) {
+  if (!task || task.counted) return;
+  task.counted = true;
+  const ts = task.completedAt || Date.now();
+  const dayKey = getCalendarDateKey(new Date(ts));
+  const wk = getWeekKey(ts);
+
+  lifetimeCompletedTasks = Math.max(lifetimeCompletedTasks + 1, tasks.filter((t) => t.done).length);
+  dailyCompletions[dayKey] = Number(dailyCompletions[dayKey] || 0) + 1;
+  weeklyHistory[wk] = Number(weeklyHistory[wk] || 0) + 1;
+  if (!completedDays.includes(dayKey)) completedDays.push(dayKey);
+  if (!calendarArchive.some((a) => String(a.id) === String(task.id))) {
+    calendarArchive.push({
+      id: task.id,
+      name: task.name,
+      subject: task.subject || "General",
+      dueDate: task.dueDate || dayKey,
+      completedAt: ts
+    });
+    if (calendarArchive.length > 500) calendarArchive = calendarArchive.slice(-500);
+  }
+  persistHistoryLocal();
+}
+
+function seedHistoryFromActiveTasks() {
+  let changed = false;
+  tasks.forEach((t) => {
+    if (!t.done || !t.completedAt) return;
+    const dayKey = getCalendarDateKey(new Date(t.completedAt));
+    const wk = getWeekKey(t.completedAt);
+    if (!completedDays.includes(dayKey)) { completedDays.push(dayKey); changed = true; }
+    if (!dailyCompletions[dayKey]) { dailyCompletions[dayKey] = 0; }
+    if (!calendarArchive.some((a) => String(a.id) === String(t.id))) {
+      calendarArchive.push({
+        id: t.id,
+        name: t.name,
+        subject: t.subject || "General",
+        dueDate: t.dueDate || dayKey,
+        completedAt: t.completedAt
+      });
+      changed = true;
+    }
+    if (!t.counted) {
+      t.counted = true;
+      dailyCompletions[dayKey] = Number(dailyCompletions[dayKey] || 0) + 1;
+      weeklyHistory[wk] = Number(weeklyHistory[wk] || 0) + 1;
+      changed = true;
+    }
+  });
+  const activeDone = tasks.filter((t) => t.done).length;
+  if (activeDone > lifetimeCompletedTasks) { lifetimeCompletedTasks = activeDone; changed = true; }
+  if (changed) persistHistoryLocal();
 }
 
 if (!Array.isArray(tasks)) tasks = [];
@@ -379,11 +712,11 @@ let currentUser = null;
 let dataLoaded = false;
 let cloudSaveTimer = null;
 
-function scheduleCloudSave() {
+function scheduleCloudSave(immediate = false) {
   if (!currentUser || !dataLoaded) return;
 
   clearTimeout(cloudSaveTimer);
-  cloudSaveTimer = setTimeout(async () => {
+  const runSave = async () => {
     try {
       const userRef = doc(db, "users", currentUser.uid);
       await setDoc(userRef, {
@@ -392,7 +725,18 @@ function scheduleCloudSave() {
         academicProfile,
         syllabusProgress,
         flashcardProgress,
+        flashcardSrs,
+        flashcardRevMeta,
+        dailyCompletions,
+        completedDays: completedDays.slice(-730),
+        calendarArchive: calendarArchive.slice(-500),
+        weeklyHistory,
+        lifetimeCompletedTasks,
         totalFocusSessions,
+        sessionsToday,
+        focusGoal: localStorage.getItem("sf_focus_goal") || "",
+        theme: localStorage.getItem("sf_theme") || "dark",
+        cursorStyle: localStorage.getItem("sf_cursor") || "liquid",
         weekKey: ensureCurrentWeek(),
         weeklyFocusSessions: Math.min(totalFocusSessions, weeklyFocusSessions),
         updatedAt: serverTimestamp()
@@ -401,10 +745,17 @@ function scheduleCloudSave() {
       emitStatsUpdated();
     } catch (error) {
       console.error("Cloud save error:", error);
-      if (savedLabel) savedLabel.textContent = "Cloud save failed";
+      if (savedLabel) savedLabel.textContent = "Offline — saved locally";
     }
-  }, 700);
+  };
+  if (immediate) runSave();
+  else cloudSaveTimer = setTimeout(runSave, 700);
 }
+
+window.addEventListener("beforeunload", () => scheduleCloudSave(true));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) scheduleCloudSave(true);
+});
 
 /* =================================
    AUTH: LOGIN (USERNAME OR EMAIL + PASS) | SIGNUP (USERNAME + EMAIL + PASS)
@@ -591,8 +942,57 @@ onAuthStateChanged(auth, async (user) => {
       if (cloudData.flashcardProgress && typeof cloudData.flashcardProgress === "object") {
         flashcardProgress = { ...flashcardProgress, ...cloudData.flashcardProgress };
         localStorage.setItem("sf_flashcard_mastery", JSON.stringify(flashcardProgress));
-        window.sfFlashcards?.mergeCloudMastery?.(cloudData.flashcardProgress);
       }
+      if (cloudData.flashcardSrs && typeof cloudData.flashcardSrs === "object") {
+        flashcardSrs = { ...flashcardSrs, ...cloudData.flashcardSrs };
+        localStorage.setItem("sf_flashcard_srs", JSON.stringify(flashcardSrs));
+      }
+      if (cloudData.flashcardRevMeta && typeof cloudData.flashcardRevMeta === "object") {
+        flashcardRevMeta = { ...flashcardRevMeta, ...cloudData.flashcardRevMeta };
+        localStorage.setItem("sf_revision_meta", JSON.stringify(flashcardRevMeta));
+      }
+      window.sfFlashcards?.mergeCloudMastery?.(flashcardProgress, flashcardSrs, flashcardRevMeta);
+
+      if (cloudData.dailyCompletions && typeof cloudData.dailyCompletions === "object") {
+        Object.entries(cloudData.dailyCompletions).forEach(([k, v]) => {
+          dailyCompletions[k] = Math.max(Number(dailyCompletions[k] || 0), Number(v || 0));
+        });
+      }
+      if (Array.isArray(cloudData.completedDays)) {
+        const mergedDays = new Set([...completedDays, ...cloudData.completedDays]);
+        completedDays = [...mergedDays].sort();
+      }
+      if (Array.isArray(cloudData.calendarArchive)) {
+        const seenIds = new Set(calendarArchive.map((a) => String(a.id)));
+        cloudData.calendarArchive.forEach((a) => {
+          if (a && !seenIds.has(String(a.id))) { calendarArchive.push(a); seenIds.add(String(a.id)); }
+        });
+      }
+      if (cloudData.weeklyHistory && typeof cloudData.weeklyHistory === "object") {
+        Object.entries(cloudData.weeklyHistory).forEach(([k, v]) => {
+          weeklyHistory[k] = Math.max(Number(weeklyHistory[k] || 0), Number(v || 0));
+        });
+      }
+      if (typeof cloudData.lifetimeCompletedTasks === "number" && cloudData.lifetimeCompletedTasks >= 0) {
+        lifetimeCompletedTasks = Math.max(lifetimeCompletedTasks, Math.floor(cloudData.lifetimeCompletedTasks));
+      }
+      if (typeof cloudData.focusGoal === "string" && cloudData.focusGoal) {
+        localStorage.setItem("sf_focus_goal", cloudData.focusGoal);
+        const fg = document.getElementById("focusGoalInput");
+        if (fg) fg.value = cloudData.focusGoal;
+      }
+      if (typeof cloudData.theme === "string" && THEMES.includes(cloudData.theme)) {
+        theme = cloudData.theme;
+        localStorage.setItem("sf_theme", theme);
+        applyTheme();
+      }
+      if (typeof cloudData.cursorStyle === "string") {
+        cursorStyle = cloudData.cursorStyle;
+        localStorage.setItem("sf_cursor", cursorStyle);
+        applyCursorStyle();
+      }
+      seedHistoryFromActiveTasks();
+      persistHistoryLocal();
       if (typeof cloudData.totalFocusSessions === "number" && cloudData.totalFocusSessions >= 0) {
         totalFocusSessions = Math.max(totalFocusSessions, Math.floor(cloudData.totalFocusSessions), sessionsToday);
         localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
@@ -683,24 +1083,26 @@ function saveTasks() {
 }
 
 function updateStats() {
-  const total = tasks.length;
-  const completed = tasks.filter((task) => task.done).length;
-  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const activeTotal = tasks.length;
+  const activeDone = tasks.filter((task) => task.done).length;
+  const lifetimeDone = getEffectiveCompletedCount();
+  const displayTotal = Math.max(activeTotal, lifetimeDone);
+  const percent = activeTotal === 0 ? (lifetimeDone > 0 ? 100 : 0) : Math.round((activeDone / activeTotal) * 100);
 
   const totalEl = document.getElementById("totalTasks");
   const compEl = document.getElementById("completedTasks");
   const pctEl = document.getElementById("progressPercent");
   const barEl = document.getElementById("progressBar");
 
-  if (totalEl) totalEl.textContent = total;
-  if (compEl) compEl.textContent = completed;
+  if (totalEl) totalEl.textContent = displayTotal;
+  if (compEl) compEl.textContent = lifetimeDone;
   if (pctEl) pctEl.textContent = percent + "%";
   if (barEl) barEl.style.width = percent + "%";
 
-  if (analyticsTotal) analyticsTotal.textContent = total;
-  if (analyticsCompleted) analyticsCompleted.textContent = completed;
-  if (analyticsPending) analyticsPending.textContent = total - completed;
-  if (analyticsRate) analyticsRate.textContent = percent + "%";
+  if (analyticsTotal) analyticsTotal.textContent = displayTotal;
+  if (analyticsCompleted) analyticsCompleted.textContent = lifetimeDone;
+  if (analyticsPending) analyticsPending.textContent = Math.max(0, activeTotal - activeDone);
+  if (analyticsRate) analyticsRate.textContent = (displayTotal ? Math.round((lifetimeDone / displayTotal) * 100) : 0) + "%";
 
   const streak = computeStudyStreak();
   const streakEl = document.getElementById("studyStreak");
@@ -713,12 +1115,15 @@ function updateStats() {
 }
 
 function computeStudyStreak() {
-  const days = new Set();
+  const days = new Set(completedDays);
   tasks.forEach((t) => {
     if (!t.done || !t.completedAt) return;
     const d = new Date(t.completedAt);
     if (Number.isNaN(d.getTime())) return;
     days.add(getCalendarDateKey(d));
+  });
+  Object.entries(dailyCompletions).forEach(([k, v]) => {
+    if (Number(v || 0) > 0) days.add(k);
   });
   if (days.size === 0) return 0;
 
@@ -738,24 +1143,26 @@ function computeStudyStreak() {
 }
 
 function computeScore() {
-  const completed = tasks.filter((t) => t.done).length;
+  const completed = getEffectiveCompletedCount();
   const streak = computeStudyStreak();
   return completed * 10 + totalFocusSessions * 25 + streak * 15;
 }
 
 function computeTodayTasksDone() {
   const todayKey = getCalendarDateKey(new Date());
-  return tasks.filter((t) => {
+  const fromHistory = Number(dailyCompletions[todayKey] || 0);
+  const fromTasks = tasks.filter((t) => {
     if (!t.done || !t.completedAt) return false;
     const d = new Date(t.completedAt);
     return !Number.isNaN(d.getTime()) && getCalendarDateKey(d) === todayKey;
   }).length;
+  return Math.max(fromHistory, fromTasks);
 }
 
 function updateDashboardXPBanner() {
   const banner = document.getElementById("dashXpBanner");
   if (!banner || !window.sfXP) return;
-  const completed = tasks.filter((t) => t.done).length;
+  const completed = getEffectiveCompletedCount();
   const streak = computeStudyStreak();
   const xpTotal = window.sfXP.calculateXP({ completedTasks: completed, focusSessions: totalFocusSessions, streak });
   const info = window.sfXP.getLevelInfo(xpTotal);
@@ -814,13 +1221,14 @@ function renderWeeklyChart() {
 
     const nextDate = new Date(date);
     nextDate.setDate(date.getDate() + 1);
+    const dayKey = getCalendarDateKey(date);
 
-    const count = tasks.filter((task) => {
+    const fromActive = tasks.filter((task) => {
       if (!task.done || !task.completedAt) return false;
-
       const completedDate = new Date(task.completedAt);
       return completedDate >= date && completedDate < nextDate;
     }).length;
+    const count = Math.max(Number(dailyCompletions[dayKey] || 0), fromActive);
 
     weekData.push({
       day: date.toLocaleDateString("en-US", { weekday: "short" }),
@@ -923,7 +1331,12 @@ function renderTasks() {
     checkbox.checked = task.done;
     checkbox.addEventListener("change", () => {
       task.done = checkbox.checked;
-      task.completedAt = task.done ? Date.now() : null;
+      if (task.done) {
+        task.completedAt = Date.now();
+        recordTaskCompletion(task);
+      } else {
+        task.completedAt = null;
+      }
       saveTasks();
       renderTasks();
       window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, !task.done);
@@ -1088,23 +1501,37 @@ function getBoardDisplayLabel(classLevel, board) {
 }
 
 function getChaptersForSubject(subject) {
-  const { classLevel, board, stream, includeJee } = academicProfile;
+  const { classLevel, board, stream, includeJee, includeNeet } = academicProfile;
   const classData = SYLLABUS_DB[classLevel] || SYLLABUS_DB["11"];
   const boardChapters = (classData[board] && classData[board][subject]) || [];
 
   const chapters = boardChapters.map((title, index) => ({
     key: `${classLevel}_${board}_${subject}_B_${index}`,
     title,
-    isJee: false
+    isJee: false,
+    isNeet: false
   }));
 
-  const isJeeActive = (classLevel === "11" || classLevel === "12") && stream === "PCM" && includeJee;
+  const isJeeActive = (classLevel === "11" || classLevel === "12") && ["PCM", "PCMB"].includes(stream) && includeJee;
   if (isJeeActive && classData.JEE?.[subject]) {
     classData.JEE[subject].forEach((title, index) => {
       chapters.push({
         key: `${classLevel}_JEE_${subject}_J_${index}`,
         title,
-        isJee: true
+        isJee: true,
+        isNeet: false
+      });
+    });
+  }
+
+  const isNeetActive = (classLevel === "11" || classLevel === "12") && ["PCB", "PCMB"].includes(stream) && includeNeet;
+  if (isNeetActive && classData.NEET?.[subject]) {
+    classData.NEET[subject].forEach((title, index) => {
+      chapters.push({
+        key: `${classLevel}_NEET_${subject}_N_${index}`,
+        title,
+        isJee: false,
+        isNeet: true
       });
     });
   }
@@ -1132,7 +1559,7 @@ function syncPlannerDropdowns() {
 }
 
 function renderSubjectsUI() {
-  const { classLevel, stream, board, includeJee } = academicProfile;
+  const { classLevel, stream, board, includeJee, includeNeet } = academicProfile;
   const isSenior = classLevel === "11" || classLevel === "12";
   const allowedSubjects = getSubjectsForProfile(classLevel, stream);
 
@@ -1143,7 +1570,9 @@ function renderSubjectsUI() {
     academicProfile.visibleSubjects = allowedSubjects.slice(0, 3);
   }
 
-  const showJee = isSenior && stream === "PCM" && includeJee;
+  const showJee = isSenior && ["PCM", "PCMB"].includes(stream) && includeJee;
+  const showNeet = isSenior && ["PCB", "PCMB"].includes(stream) && includeNeet;
+  const badgeNeet = document.getElementById("badgeNeet");
   if (badgeClass) badgeClass.textContent = `Class ${classLevel}`;
   if (badgeStream) {
     badgeStream.hidden = !isSenior;
@@ -1151,6 +1580,7 @@ function renderSubjectsUI() {
   }
   if (badgeBoard) badgeBoard.textContent = getBoardDisplayLabel(classLevel, board);
   if (badgeJee) badgeJee.hidden = !showJee;
+  if (badgeNeet) badgeNeet.hidden = !showNeet;
 
   if (subjectToggleChipsContainer) {
     subjectToggleChipsContainer.innerHTML = "";
@@ -1191,7 +1621,7 @@ function renderSubjectsUI() {
 
     const card = document.createElement("div");
     card.className = "subject-card";
-    const hasFc = ["Physics", "Chemistry", "Mathematics", "English"].includes(subject);
+    const hasFc = ["Physics", "Chemistry", "Mathematics", "Biology", "English"].includes(subject);
     card.innerHTML = `
       <div>
         <div class="subject-card-top">
@@ -1245,10 +1675,17 @@ function syncProfileModalUI() {
     btn.classList.toggle("active", btn.dataset.board === draftProfile.board);
   });
 
-  const canUseJee = isSenior && draftProfile.stream === "PCM";
+  const canUseJee = isSenior && ["PCM", "PCMB"].includes(draftProfile.stream);
   if (jeeOptionBox) jeeOptionBox.hidden = !canUseJee;
   if (!canUseJee) draftProfile.includeJee = false;
   if (jeeToggleInput) jeeToggleInput.checked = Boolean(draftProfile.includeJee);
+
+  const canUseNeet = isSenior && ["PCB", "PCMB"].includes(draftProfile.stream);
+  const neetOptionBox = document.getElementById("neetOptionBox");
+  const neetToggleInput = document.getElementById("neetToggleInput");
+  if (neetOptionBox) neetOptionBox.hidden = !canUseNeet;
+  if (!canUseNeet) draftProfile.includeNeet = false;
+  if (neetToggleInput) neetToggleInput.checked = Boolean(draftProfile.includeNeet);
 
   draftProfile.visibleSubjects = draftProfile.visibleSubjects.filter((s) => allowedSubjects.includes(s));
   if (draftProfile.visibleSubjects.length === 0) {
@@ -1320,6 +1757,9 @@ boardChoiceBtns.forEach((btn) => {
 jeeToggleInput?.addEventListener("change", () => {
   draftProfile.includeJee = jeeToggleInput.checked;
 });
+document.getElementById("neetToggleInput")?.addEventListener("change", (e) => {
+  draftProfile.includeNeet = e.target.checked;
+});
 
 saveProfileSetupBtn?.addEventListener("click", () => {
   academicProfile = { ...draftProfile, setupDone: true };
@@ -1334,19 +1774,24 @@ function openSyllabusModal(subject) {
   activeSyllabusFilter = "all";
   if (syllabusSearch) syllabusSearch.value = "";
 
-  const { classLevel, stream, board, includeJee } = academicProfile;
-  const showJee = (classLevel === "11" || classLevel === "12") && stream === "PCM" && includeJee &&
+  const { classLevel, stream, board, includeJee, includeNeet } = academicProfile;
+  const showJee = (classLevel === "11" || classLevel === "12") && ["PCM", "PCMB"].includes(stream) && includeJee &&
     Boolean(SYLLABUS_DB[classLevel]?.JEE?.[subject]);
+  const showNeet = (classLevel === "11" || classLevel === "12") && ["PCB", "PCMB"].includes(stream) && includeNeet &&
+    Boolean(SYLLABUS_DB[classLevel]?.NEET?.[subject]);
   const meta = SUBJECT_META[subject] || { icon: "📘" };
 
   if (syllabusModalTitle) syllabusModalTitle.textContent = `${meta.icon} ${subject} Syllabus`;
   if (syllabusModalMeta) {
     syllabusModalMeta.textContent =
       `CLASS ${classLevel} • ${getBoardDisplayLabel(classLevel, board)}` +
-      (showJee ? " • + JEE MAIN & ADV" : "");
+      (showJee ? " • + JEE" : "") +
+      (showNeet ? " • + NEET" : "");
   }
 
   if (sylFilterJee) sylFilterJee.hidden = !showJee;
+  const sylFilterNeet = document.getElementById("sylFilterNeet");
+  if (sylFilterNeet) sylFilterNeet.hidden = !showNeet;
   syllabusFilterBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.sylFilter === "all"));
 
   renderSyllabusChapters();
@@ -1371,6 +1816,7 @@ function renderSyllabusChapters() {
     if (activeSyllabusFilter === "pending" && isDone) return false;
     if (activeSyllabusFilter === "completed" && !isDone) return false;
     if (activeSyllabusFilter === "jee" && !ch.isJee) return false;
+    if (activeSyllabusFilter === "neet" && !ch.isNeet) return false;
     if (query && !ch.title.toLowerCase().includes(query)) return false;
     return true;
   });
@@ -1409,6 +1855,12 @@ function renderSyllabusChapters() {
       jeeBadge.className = "chapter-jee-tag";
       jeeBadge.textContent = "JEE";
       nameSpan.appendChild(jeeBadge);
+    }
+    if (ch.isNeet) {
+      const neetBadge = document.createElement("span");
+      neetBadge.className = "chapter-neet-tag";
+      neetBadge.textContent = "NEET";
+      nameSpan.appendChild(neetBadge);
     }
 
     label.append(cb, nameSpan);
@@ -1670,17 +2122,24 @@ soundVolume?.addEventListener("input", () => {
 });
 
 /* =================================
-   5. MULTI-THEME SWITCHER (8 THEMES) + CURSOR SELECTOR
+   5. MULTI-THEME SWITCHER (14 THEMES) + CURSOR SELECTOR
 ================================= */
 
-const THEMES = ["dark", "light", "cyberpunk", "lofi", "galaxy", "sakura", "forest", "sunset"];
+const THEMES = [
+  "dark", "light", "cyberpunk", "lofi", "galaxy", "sakura", "forest", "sunset",
+  "ocean", "aurora", "midnight", "coffee", "lavender", "solar"
+];
 const THEME_META_COLORS = {
   dark: "#0b0d17", light: "#71866A", cyberpunk: "#070510", lofi: "#0c141d",
-  galaxy: "#04050d", sakura: "#160c14", forest: "#07120d", sunset: "#160c0a"
+  galaxy: "#04050d", sakura: "#180d16", forest: "#07140e", sunset: "#1a0e0b",
+  ocean: "#041624", aurora: "#06141a", midnight: "#000000", coffee: "#18110d",
+  lavender: "#130f22", solar: "#1a1306"
 };
 const THEME_LABELS = {
   dark: "✦ Cosmic", light: "🌿 Sage", cyberpunk: "⚡ Cyber", lofi: "🌧 Lo-Fi",
-  galaxy: "🌌 Galaxy", sakura: "🌸 Sakura", forest: "🌲 Forest", sunset: "🌅 Sunset"
+  galaxy: "🌌 Galaxy", sakura: "🌸 Sakura", forest: "🌲 Forest", sunset: "🌅 Sunset",
+  ocean: "🌊 Ocean", aurora: "🪐 Aurora", midnight: "🖤 OLED", coffee: "☕ Coffee",
+  lavender: "💜 Lavender", solar: "☀ Solar"
 };
 
 const themePills = document.querySelectorAll(".theme-pill");
@@ -1747,12 +2206,15 @@ const PAGES = [
   "dashboard",
   "planner",
   "subjects",
+  "revise",
   "focus",
   "analytics",
   "calendar",
+  "guide",
   "friends",
   "leaderboard",
   "notifications",
+  "reviews",
   "profile",
   "notes"
 ];
@@ -1800,12 +2262,16 @@ window.sfApp = {
   getWeekKey,
   getStats: () => {
     const wk = ensureCurrentWeek();
-    const completedTasks = tasks.filter((t) => t.done).length;
+    const completedTasks = getEffectiveCompletedCount();
+    const activeDone = tasks.filter((t) => t.done).length;
+    const totalTasks = Math.max(tasks.length, completedTasks);
     const streak = computeStudyStreak();
     const weeklyCompletedTasks = Math.min(completedTasks, getWeeklyCompletedTasks());
     const safeWeeklyFocus = Math.min(totalFocusSessions, Math.max(0, weeklyFocusSessions));
     return {
-      totalTasks: tasks.length,
+      totalTasks,
+      activeTasks: tasks.length,
+      activeDone,
       completedTasks,
       todayCompletedTasks: computeTodayTasksDone(),
       focusSessions: totalFocusSessions,
@@ -1818,13 +2284,24 @@ window.sfApp = {
       classLevel: String(academicProfile.classLevel || ""),
       stream: String(academicProfile.stream || ""),
       board: String(academicProfile.board || ""),
+      includeJee: Boolean(academicProfile.includeJee),
+      includeNeet: Boolean(academicProfile.includeNeet),
       goal: String(academicProfile.userGoal || selectedGoal || "")
     };
   },
-  saveFlashcardProgress: (nextObj) => {
-    if (!nextObj || typeof nextObj !== "object") return;
-    flashcardProgress = { ...nextObj };
-    localStorage.setItem("sf_flashcard_mastery", JSON.stringify(flashcardProgress));
+  saveFlashcardProgress: (nextMastery, nextSrs, nextMeta) => {
+    if (nextMastery && typeof nextMastery === "object") {
+      flashcardProgress = { ...nextMastery };
+      localStorage.setItem("sf_flashcard_mastery", JSON.stringify(flashcardProgress));
+    }
+    if (nextSrs && typeof nextSrs === "object") {
+      flashcardSrs = { ...nextSrs };
+      localStorage.setItem("sf_flashcard_srs", JSON.stringify(flashcardSrs));
+    }
+    if (nextMeta && typeof nextMeta === "object") {
+      flashcardRevMeta = { ...nextMeta };
+      localStorage.setItem("sf_revision_meta", JSON.stringify(flashcardRevMeta));
+    }
     scheduleCloudSave();
   },
   getUser: () => currentUser,
@@ -1849,11 +2326,13 @@ const closeInstallModal = document.getElementById("closeInstallModal");
 
 let deferredInstallPrompt = null;
 
-// Unregister old service workers so tablets/phones never get stuck on stale cache
+// Register service worker so background alerts & offline cache stay up to date
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((regs) => {
-    regs.forEach((reg) => reg.unregister());
-  }).catch(() => {});
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").then((reg) => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
+  });
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -2300,6 +2779,15 @@ function getCalendarDateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
+function getCombinedCalendarTasksForDate(dateKey) {
+  const active = tasks.filter((t) => t.dueDate === dateKey);
+  const activeIds = new Set(active.map((t) => String(t.id)));
+  const archived = calendarArchive
+    .filter((a) => !activeIds.has(String(a.id)) && (a.dueDate === dateKey || (!a.dueDate && a.completedAt && getCalendarDateKey(new Date(a.completedAt)) === dateKey)))
+    .map((a) => ({ ...a, done: true, archived: true }));
+  return [...active, ...archived];
+}
+
 function renderCalendar() {
   const monthElement = document.getElementById("calendarMonth");
   const daysElement = document.getElementById("calendarDays");
@@ -2330,7 +2818,7 @@ function renderCalendar() {
     const date = new Date(year, month, day);
     const dateKey = getCalendarDateKey(date);
 
-    const dayTasks = tasks.filter(task => task.dueDate === dateKey);
+    const dayTasks = getCombinedCalendarTasksForDate(dateKey);
     const completed = dayTasks.filter(task => task.done).length;
 
     const classes = [
@@ -2376,7 +2864,7 @@ function renderCalendarTasks() {
     year: "numeric"
   });
 
-  const dayTasks = tasks.filter(task => task.dueDate === selectedKey);
+  const dayTasks = getCombinedCalendarTasksForDate(selectedKey);
 
   if (dayTasks.length === 0) {
     container.innerHTML = "<p>No tasks scheduled for this date.</p>";

@@ -86,6 +86,31 @@ rules_version = '2';
 // Subcollections:
 //   - messages/{msg}: { from: uid, text (<= 500), at }
 //
+// Collection: reviews
+// Document ID: {uid} (Firebase Auth UID; 1 editable review per user)
+// Fields (signed-in read, owner write/delete; no email/PII):
+//   - rating: int (required, 1..5)
+//   - comment: string (required, length 0..500)
+//   - category: string (required, 'Overall' | 'Planner' | 'AI Bot' | 'Flashcards' | 'Focus Room' | 'Design')
+//   - name: string (required, length 0..40)
+//   - username: string (required, length 0..20)
+//   - icon: string (required, length 0..16)
+//   - at: int (required, >= 0, epoch ms)
+//
+// Collection: videoRooms
+// Document ID: {code} (^[A-Za-z0-9_-]{4,80}$; friend calls use f_{uidA}_{uidB})
+// Fields:
+//   - name: string (required, length 0..40)
+//   - host: string (required, immutable, matches creator Auth UID)
+//   - isPublic: bool (required; must be false for f_{uidA}_{uidB} friend calls)
+//   - createdAt: int (required, immutable, >= 0, epoch ms)
+//   - allowedUsers: list<uid> (optional, immutable, size 1..10, must include host;
+//                   when present and isPublic == false, gates reads & subcollections)
+// Subcollections:
+//   - peers/{uid}: { name (<= 40), icon (<= 16), muted: bool, camOff: bool, screen: bool, seen: int >= 0 }
+//   - signals/{sigId}: { from: uid, to: uid, type: 'offer' | 'answer' | 'ice', payload (<= 20000), at: int >= 0 }
+//   - messages/{msgId}: { uid: uid, name (<= 40), text (1..500), at: int >= 0 }
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -125,6 +150,53 @@ service cloud.firestore {
 
     function isValidOptionalInt(data, field, minVal, maxVal) {
       return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidUid(val) {
+      return val is string && val.size() > 0 && val.size() <= 128;
+    }
+
+    function isValidAllowedUsers(list) {
+      return list is list
+        && list.size() >= 1 && list.size() <= 10
+        && isValidUid(list[0])
+        && (list.size() < 2 || isValidUid(list[1]))
+        && (list.size() < 3 || isValidUid(list[2]))
+        && (list.size() < 4 || isValidUid(list[3]))
+        && (list.size() < 5 || isValidUid(list[4]))
+        && (list.size() < 6 || isValidUid(list[5]))
+        && (list.size() < 7 || isValidUid(list[6]))
+        && (list.size() < 8 || isValidUid(list[7]))
+        && (list.size() < 9 || isValidUid(list[8]))
+        && (list.size() < 10 || isValidUid(list[9]));
+    }
+
+    function isFriendCallCode(code) {
+      return code.matches('^f_[A-Za-z0-9]{20,40}_[A-Za-z0-9]{20,40}$');
+    }
+
+    function isFriendCallParticipant(code) {
+      return !isFriendCallCode(code) || request.auth.uid in code.split('_');
+    }
+
+    function canAccessVideoRoomData(data) {
+      return data.isPublic == true
+        || !('allowedUsers' in data)
+        || request.auth.uid in data.allowedUsers;
+    }
+
+    function canAccessVideoRoom(code) {
+      let roomPath = /databases/$(database)/documents/videoRooms/$(code);
+      return signedIn()
+        && isFriendCallParticipant(code)
+        && exists(roomPath)
+        && canAccessVideoRoomData(get(roomPath).data);
+    }
+
+    function isAllowedVideoSignalTarget(code, toUid) {
+      let roomData = get(/databases/$(database)/documents/videoRooms/$(code)).data;
+      return (!isFriendCallCode(code) || (toUid != 'f' && toUid in code.split('_')))
+        && (!('allowedUsers' in roomData) || toUid in roomData.allowedUsers);
     }
 
     // ===============================================================
@@ -203,6 +275,65 @@ service cloud.firestore {
           && 'weeklyFocusSessions' in data && data.weeklyFocusSessions is int
           && data.weeklyScore == data.weeklyCompletedTasks * 10 + data.weeklyFocusSessions * 25
         ));
+    }
+
+    function isValidReview(data) {
+      return hasRequiredFields(data, ['rating', 'comment', 'category', 'name', 'username', 'icon', 'at'])
+        && hasOnlyAllowedFields(data, ['rating', 'comment', 'category', 'name', 'username', 'icon', 'at'])
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 500
+        && data.category is string
+        && data.category in ['Overall', 'Planner', 'AI Bot', 'Flashcards', 'Focus Room', 'Design']
+        && data.name is string && data.name.size() <= 40
+        && data.username is string && data.username.size() <= 20
+        && data.icon is string && data.icon.size() <= 16
+        && data.at is int && data.at >= 0;
+    }
+
+    function isValidVideoRoom(code, data) {
+      return code.matches('^[A-Za-z0-9_-]{4,80}$')
+        && hasRequiredFields(data, ['name', 'host', 'isPublic', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['name', 'host', 'isPublic', 'createdAt', 'allowedUsers'])
+        && data.name is string && data.name.size() <= 40
+        && isValidUid(data.host)
+        && data.isPublic is bool
+        && (!isFriendCallCode(code) || data.isPublic == false)
+        && data.createdAt is int && data.createdAt >= 0
+        && (!('allowedUsers' in data) || (
+          isValidAllowedUsers(data.allowedUsers)
+          && data.host in data.allowedUsers
+        ));
+    }
+
+    function isValidVideoPeer(data) {
+      return hasRequiredFields(data, ['name', 'icon', 'muted', 'camOff', 'screen', 'seen'])
+        && hasOnlyAllowedFields(data, ['name', 'icon', 'muted', 'camOff', 'screen', 'seen'])
+        && data.name is string && data.name.size() <= 40
+        && data.icon is string && data.icon.size() <= 16
+        && data.muted is bool
+        && data.camOff is bool
+        && data.screen is bool
+        && data.seen is int && data.seen >= 0;
+    }
+
+    function isValidVideoSignal(code, data) {
+      return hasRequiredFields(data, ['from', 'to', 'type', 'payload', 'at'])
+        && hasOnlyAllowedFields(data, ['from', 'to', 'type', 'payload', 'at'])
+        && data.from is string && data.from == request.auth.uid
+        && isValidUid(data.to)
+        && isAllowedVideoSignalTarget(code, data.to)
+        && data.type is string && data.type in ['offer', 'answer', 'ice']
+        && data.payload is string && data.payload.size() <= 20000
+        && data.at is int && data.at >= 0;
+    }
+
+    function isValidVideoMessage(data) {
+      return hasRequiredFields(data, ['uid', 'name', 'text', 'at'])
+        && hasOnlyAllowedFields(data, ['uid', 'name', 'text', 'at'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.name is string && data.name.size() <= 40
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 500
+        && data.at is int && data.at >= 0;
     }
 
     // ===============================================================
@@ -288,6 +419,56 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/friendships/$(id)).data.status == 'accepted'
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      }
+    }
+
+    match /reviews/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && isValidReview(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    match /videoRooms/{code} {
+      allow get: if signedIn()
+        && isFriendCallParticipant(code)
+        && (resource == null || canAccessVideoRoomData(resource.data));
+      allow list: if signedIn() && canAccessVideoRoomData(resource.data);
+      allow create: if signedIn()
+        && isFriendCallParticipant(code)
+        && request.resource.data.host == request.auth.uid
+        && isValidVideoRoom(code, request.resource.data);
+      allow update: if signedIn()
+        && isFriendCallParticipant(code)
+        && resource.data.host == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'isPublic'])
+        && isValidVideoRoom(code, request.resource.data);
+      allow delete: if signedIn()
+        && isFriendCallParticipant(code)
+        && resource.data.host == request.auth.uid;
+
+      match /peers/{uid} {
+        allow read: if canAccessVideoRoom(code);
+        allow create, update: if isOwner(uid)
+          && canAccessVideoRoom(code)
+          && isValidVideoPeer(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /signals/{sigId} {
+        allow read: if canAccessVideoRoom(code)
+          && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+        allow create: if canAccessVideoRoom(code)
+          && isValidVideoSignal(code, request.resource.data);
+        allow update: if false;
+        allow delete: if signedIn()
+          && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      }
+
+      match /messages/{msgId} {
+        allow read: if canAccessVideoRoom(code);
+        allow create: if canAccessVideoRoom(code)
+          && isValidVideoMessage(request.resource.data);
+        allow update, delete: if false;
       }
     }
 

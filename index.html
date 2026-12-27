@@ -18,7 +18,7 @@
   <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=7">
+ <link rel="stylesheet" href="style.css?v=8">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -82,6 +82,12 @@
             <span class="goal-icon">🚀</span>
             <strong>Crack JEE & Competitive Exams</strong>
             <small>High-weightage JEE syllabus, focus timer & daily targets</small>
+          </button>
+
+          <button type="button" class="goal-card" data-goal="Crack NEET & Medical Exams">
+            <span class="goal-icon">🩺</span>
+            <strong>Crack NEET & Medical Exams</strong>
+            <small>NCERT Biology, high-yield Physics/Chemistry & revision</small>
           </button>
 
           <button type="button" class="goal-card" data-goal="Ace Board Exams (Class 9–12)">
@@ -169,12 +175,15 @@
         <a class="active" href="#dashboard" data-page-link="dashboard">⌂ Dashboard</a>
         <a href="#planner" data-page-link="planner">▦ My Planner</a>
         <a href="#subjects" data-page-link="subjects">▤ Subjects & Syllabus</a>
+        <a href="#revise" data-page-link="revise">🔁 Revise & Cards</a>
         <a href="#focus" data-page-link="focus">◷ Focus Room</a>
         <a href="#analytics" data-page-link="analytics">▥ Analytics</a>
         <a href="#calendar" data-page-link="calendar">▦ Calendar</a>
+        <a href="#guide" data-page-link="guide">🧭 Study Guide</a>
         <a href="#friends" data-page-link="friends">👥 Friends</a>
         <a href="#leaderboard" data-page-link="leaderboard">🏆 Leaderboard</a>
         <a href="#notifications" data-page-link="notifications">🔔 Notifications <span id="navNotifBadge" class="nav-badge" hidden>0</span></a>
+        <a href="#reviews" data-page-link="reviews">⭐ Reviews</a>
         <a href="#profile" data-page-link="profile">☺ Profile</a>
         <a href="#notes" data-page-link="notes">✎ My Notes</a>
         <a href="#ai-assistant" id="aiNavLink">✦ AI Study Assistant</a>
@@ -197,6 +206,12 @@
             <button type="button" class="theme-pill" data-theme="sakura">🌸 Sakura</button>
             <button type="button" class="theme-pill" data-theme="forest">🌲 Forest</button>
             <button type="button" class="theme-pill" data-theme="sunset">🌅 Sunset</button>
+            <button type="button" class="theme-pill" data-theme="ocean">🌊 Ocean</button>
+            <button type="button" class="theme-pill" data-theme="aurora">🪐 Aurora</button>
+            <button type="button" class="theme-pill" data-theme="midnight">🖤 OLED</button>
+            <button type="button" class="theme-pill" data-theme="coffee">☕ Coffee</button>
+            <button type="button" class="theme-pill" data-theme="lavender">💜 Lavender</button>
+            <button type="button" class="theme-pill" data-theme="solar">☀ Solar</button>
           </div>
         </div>
 
@@ -272,10 +287,13 @@
 
       <div class="quick-nav-grid" id="dashboardQuickNav">
         <button type="button" class="quick-nav-card" data-go-page="planner"><span>▦</span><strong>My Planner</strong><small>Daily tasks & priorities</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="focus"><span>◷</span><strong>Focus Room</strong><small>Timer, sounds & rooms</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="friends"><span>👥</span><strong>Friends</strong><small>Chat & study together</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="leaderboard"><span>🏆</span><strong>Leaderboard</strong><small>Rankings & profiles</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="notifications"><span>🔔</span><strong>Notifications</strong><small>Dev updates & requests</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="revise"><span>🔁</span><strong>Revise & Cards</strong><small>Flashcards, SRS & quiz</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="guide"><span>🧭</span><strong>Study Guide</strong><small>Personal mentor & plans</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="focus"><span>◷</span><strong>Focus Room</strong><small>Timer, sounds & video</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="friends"><span>👥</span><strong>Friends</strong><small>Chat & video calls</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="leaderboard"><span>🏆</span><strong>Leaderboard</strong><small>Weekly XP & rankings</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="reviews"><span>⭐</span><strong>Reviews</strong><small>Rate & review StudyFlow</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="notifications"><span>🔔</span><strong>Notifications</strong><small>Chats & dev updates</small></button>
         <button type="button" class="quick-nav-card" data-go-page="profile"><span>☺</span><strong>My Profile</strong><small>Edit bio, name & avatar</small></button>
       </div>
       </section>
@@ -336,6 +354,7 @@
             <span class="profile-pill" id="badgeStream" hidden>Science (PCM)</span>
             <span class="profile-pill" id="badgeBoard">CBSE</span>
             <span class="profile-pill jee-pill" id="badgeJee" hidden>🚀 JEE Main & Adv</span>
+            <span class="profile-pill neet-pill" id="badgeNeet" hidden>🩺 NEET UG</span>
           </div>
 
           <div class="subject-toggle-group">
@@ -528,6 +547,12 @@
   </div>
 
 </section>
+      <!-- REVISE & FLASHCARDS PAGE -->
+      <section id="revise" class="section sf-page" data-page="revise" hidden></section>
+
+      <!-- STUDY GUIDE BOT PAGE -->
+      <section id="guide" class="section sf-page" data-page="guide" hidden></section>
+
       <!-- FRIENDS PAGE -->
       <section id="friends" class="section sf-page" data-page="friends" hidden></section>
 
@@ -536,6 +561,9 @@
 
       <!-- NOTIFICATIONS PAGE -->
       <section id="notifications" class="section sf-page" data-page="notifications" hidden></section>
+
+      <!-- REVIEWS PAGE -->
+      <section id="reviews" class="section sf-page" data-page="reviews" hidden></section>
 
       <!-- PROFILE PAGE -->
       <section id="profile" class="section sf-page" data-page="profile" hidden></section>
@@ -619,8 +647,10 @@
 
       <div class="setup-step" id="streamOptionBox" hidden>
         <label class="setup-label">2. Select Your Stream (Class 11 & 12)</label>
-        <div class="choice-grid three-col" id="streamChoices">
+        <div class="choice-grid stream-five-col" id="streamChoices">
           <button type="button" class="choice-pill" data-stream="PCM">⚡ Science (PCM)</button>
+          <button type="button" class="choice-pill" data-stream="PCB">🧬 Science (PCB)</button>
+          <button type="button" class="choice-pill" data-stream="PCMB">🔬 Science (PCMB)</button>
           <button type="button" class="choice-pill" data-stream="Commerce">📊 Commerce</button>
           <button type="button" class="choice-pill" data-stream="Humanities">🌍 Humanities</button>
         </div>
@@ -641,6 +671,17 @@
         </div>
         <label class="switch">
           <input type="checkbox" id="jeeToggleInput">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setup-step jee-toggle-box" id="neetOptionBox" hidden>
+        <div class="jee-toggle-text">
+          <strong>🩺 Include NEET (UG) Syllabus</strong>
+          <small>Adds dedicated NEET high-yield Biology, Physics & Chemistry topics.</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="neetToggleInput">
           <span class="slider"></span>
         </label>
       </div>
@@ -684,6 +725,7 @@
           <button type="button" class="syl-filter" data-syl-filter="pending">Pending</button>
           <button type="button" class="syl-filter" data-syl-filter="completed">Completed</button>
           <button type="button" class="syl-filter" data-syl-filter="jee" id="sylFilterJee" hidden>🚀 JEE Extra</button>
+          <button type="button" class="syl-filter" data-syl-filter="neet" id="sylFilterNeet" hidden>🩺 NEET Extra</button>
         </div>
       </div>
 
@@ -729,13 +771,16 @@
     }
   </script>
   <script type="module" src="xp.js?v=1"></script>
-  <script type="module" src="script.js?v=10"></script>
-  <script type="module" src="flashcards.js?v=1"></script>
-  <script type="module" src="features.js?v=2"></script>
-  <script type="module" src="friends.js?v=3"></script>
-  <script type="module" src="social.js?v=3"></script>
-  <script type="module" src="room.js?v=2"></script>
-  <script type="module" src="notify.js?v=2"></script>
-  <script type="module" src="ai.js?v=6"></script>
+  <script type="module" src="script.js?v=11"></script>
+  <script type="module" src="flashcards.js?v=2"></script>
+  <script type="module" src="videocall.js?v=1"></script>
+  <script type="module" src="features.js?v=3"></script>
+  <script type="module" src="friends.js?v=4"></script>
+  <script type="module" src="social.js?v=4"></script>
+  <script type="module" src="room.js?v=3"></script>
+  <script type="module" src="notify.js?v=3"></script>
+  <script type="module" src="guide.js?v=1"></script>
+  <script type="module" src="reviews.js?v=1"></script>
+  <script type="module" src="ai.js?v=7"></script>
 </body>
 </html>

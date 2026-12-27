@@ -1,0 +1,7 @@
+/.git
+/.gitignore
+/.cloudflare
+/.assetsignore
+/cloudflare.config.ts
+/firestore.rules
+/README.md

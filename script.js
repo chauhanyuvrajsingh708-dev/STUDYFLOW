@@ -248,6 +248,47 @@ let tasks = loadData("sf_tasks", []);
 let calendarDate = new Date();
 let selectedCalendarDate = new Date();
 
+const notesInput = document.getElementById("notesInput");
+const savedLabel = document.getElementById("savedLabel");
+
+function getWeekKey(input = Date.now()) {
+  const d = input instanceof Date ? new Date(input.getTime()) : new Date(input);
+  if (Number.isNaN(d.getTime())) return getWeekKey(Date.now());
+  const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = (utc.getUTCDay() + 6) % 7; // Monday = 0
+  utc.setUTCDate(utc.getUTCDate() - day);
+  return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth() + 1).padStart(2, "0")}-${String(utc.getUTCDate()).padStart(2, "0")}`;
+}
+
+let currentWeekKey = getWeekKey();
+let sessionsToday = Math.max(0, Number(localStorage.getItem("sf_sessions_today") || 0));
+let totalFocusSessions = Math.max(sessionsToday, Number(localStorage.getItem("sf_total_focus_sessions") || 0));
+let storedWeekKey = localStorage.getItem("sf_week_key") || "";
+let weeklyFocusSessions = storedWeekKey === currentWeekKey
+  ? Math.min(totalFocusSessions, Math.max(0, Number(localStorage.getItem("sf_weekly_focus_sessions") || 0)))
+  : 0;
+if (storedWeekKey !== currentWeekKey) {
+  localStorage.setItem("sf_week_key", currentWeekKey);
+  localStorage.setItem("sf_weekly_focus_sessions", "0");
+}
+
+function ensureCurrentWeek() {
+  const latest = getWeekKey();
+  if (latest !== currentWeekKey) {
+    currentWeekKey = latest;
+    weeklyFocusSessions = 0;
+    localStorage.setItem("sf_week_key", currentWeekKey);
+    localStorage.setItem("sf_weekly_focus_sessions", "0");
+    scheduleCloudSave();
+  }
+  return currentWeekKey;
+}
+
+function getWeeklyCompletedTasks() {
+  const wk = ensureCurrentWeek();
+  return tasks.filter((t) => t.done && t.completedAt && getWeekKey(t.completedAt) === wk).length;
+}
+
 if (!Array.isArray(tasks)) tasks = [];
 
 function getSubjectsForProfile(classLevel, stream) {
@@ -352,6 +393,8 @@ function scheduleCloudSave() {
         syllabusProgress,
         flashcardProgress,
         totalFocusSessions,
+        weekKey: ensureCurrentWeek(),
+        weeklyFocusSessions: Math.min(totalFocusSessions, weeklyFocusSessions),
         updatedAt: serverTimestamp()
       }, { merge: true });
       if (savedLabel) savedLabel.textContent = "☁ Cloud Saved";
@@ -551,9 +594,17 @@ onAuthStateChanged(auth, async (user) => {
         window.sfFlashcards?.mergeCloudMastery?.(cloudData.flashcardProgress);
       }
       if (typeof cloudData.totalFocusSessions === "number" && cloudData.totalFocusSessions >= 0) {
-        totalFocusSessions = Math.max(totalFocusSessions, cloudData.totalFocusSessions, sessionsToday);
+        totalFocusSessions = Math.max(totalFocusSessions, Math.floor(cloudData.totalFocusSessions), sessionsToday);
         localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
       }
+      const wk = ensureCurrentWeek();
+      if (cloudData.weekKey === wk && typeof cloudData.weeklyFocusSessions === "number" && cloudData.weeklyFocusSessions >= 0) {
+        weeklyFocusSessions = Math.min(totalFocusSessions, Math.max(weeklyFocusSessions, Math.floor(cloudData.weeklyFocusSessions)));
+      } else if (cloudData.weekKey && cloudData.weekKey !== wk) {
+        weeklyFocusSessions = 0;
+      }
+      localStorage.setItem("sf_week_key", wk);
+      localStorage.setItem("sf_weekly_focus_sessions", String(weeklyFocusSessions));
       dataLoaded = true;
     } else {
       tasks = loadData("sf_tasks", []);
@@ -1444,8 +1495,6 @@ let duration = 25 * 60;
 let timeLeft = duration;
 let timer = null;
 let currentLabel = "FOCUS SESSION";
-let sessionsToday = Number(localStorage.getItem("sf_sessions_today") || 0);
-let totalFocusSessions = Math.max(sessionsToday, Number(localStorage.getItem("sf_total_focus_sessions") || 0));
 
 const timerDisplay = document.getElementById("timerDisplay");
 const timerLabel = document.getElementById("timerLabel");
@@ -1484,10 +1533,14 @@ document.getElementById("startTimer")?.addEventListener("click", () => {
       stopTimer();
       if (timerLabel) timerLabel.textContent = "SESSION COMPLETE!";
       if (!currentLabel.includes("BREAK")) {
+        ensureCurrentWeek();
         sessionsToday++;
         totalFocusSessions++;
+        weeklyFocusSessions = Math.min(totalFocusSessions, weeklyFocusSessions + 1);
         localStorage.setItem("sf_sessions_today", String(sessionsToday));
         localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
+        localStorage.setItem("sf_week_key", currentWeekKey);
+        localStorage.setItem("sf_weekly_focus_sessions", String(weeklyFocusSessions));
         if (sessionCountBadge) sessionCountBadge.textContent = `🔥 ${sessionsToday} Sessions Today`;
         scheduleCloudSave();
         emitStatsUpdated();
@@ -1681,9 +1734,6 @@ cursorStyleSelect?.addEventListener("change", () => {
    6. AUTO-SAVING NOTES & NAV
 ================================= */
 
-const notesInput = document.getElementById("notesInput");
-const savedLabel = document.getElementById("savedLabel");
-
 if (notesInput) {
   notesInput.value = localStorage.getItem("sf_notes") || "";
   notesInput.addEventListener("input", () => {
@@ -1747,18 +1797,30 @@ const initialHash = location.hash.replace(/^#/, "");
 setActivePage(PAGES.includes(initialHash) ? initialHash : "dashboard", false);
 
 window.sfApp = {
-  getStats: () => ({
-    totalTasks: tasks.length,
-    completedTasks: tasks.filter((t) => t.done).length,
-    todayCompletedTasks: computeTodayTasksDone(),
-    focusSessions: totalFocusSessions,
-    streak: computeStudyStreak(),
-    score: computeScore(),
-    classLevel: String(academicProfile.classLevel || ""),
-    stream: String(academicProfile.stream || ""),
-    board: String(academicProfile.board || ""),
-    goal: String(academicProfile.userGoal || selectedGoal || "")
-  }),
+  getWeekKey,
+  getStats: () => {
+    const wk = ensureCurrentWeek();
+    const completedTasks = tasks.filter((t) => t.done).length;
+    const streak = computeStudyStreak();
+    const weeklyCompletedTasks = Math.min(completedTasks, getWeeklyCompletedTasks());
+    const safeWeeklyFocus = Math.min(totalFocusSessions, Math.max(0, weeklyFocusSessions));
+    return {
+      totalTasks: tasks.length,
+      completedTasks,
+      todayCompletedTasks: computeTodayTasksDone(),
+      focusSessions: totalFocusSessions,
+      streak,
+      score: completedTasks * 10 + totalFocusSessions * 25 + streak * 15,
+      weekKey: wk,
+      weeklyCompletedTasks,
+      weeklyFocusSessions: safeWeeklyFocus,
+      weeklyScore: weeklyCompletedTasks * 10 + safeWeeklyFocus * 25,
+      classLevel: String(academicProfile.classLevel || ""),
+      stream: String(academicProfile.stream || ""),
+      board: String(academicProfile.board || ""),
+      goal: String(academicProfile.userGoal || selectedGoal || "")
+    };
+  },
   saveFlashcardProgress: (nextObj) => {
     if (!nextObj || typeof nextObj !== "object") return;
     flashcardProgress = { ...nextObj };

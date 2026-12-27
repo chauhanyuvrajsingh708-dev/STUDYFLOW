@@ -131,7 +131,13 @@ async function loadReviews() {
   } catch (e) {
     console.warn("[Reviews] load failed:", e);
     if (e?.code === "permission-denied") {
-      loadErrorMsg = "⚠ Reviews are blocked by live Firestore rules. Admin: paste & publish firestore.rules in Firebase Console → Firestore Database → Rules.";
+      loadErrorMsg = "⚠ Reviews are blocked by live Firestore rules. Click below to open Firebase Console & publish firestore.rules:";
+      if (alertEl) {
+        alertEl.innerHTML = `${loadErrorMsg} <a href="https://console.firebase.google.com/project/studyflow-7f652/firestore/rules" target="_blank" rel="noopener">Open Firebase Rules ↗</a> · <a href="https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules" target="_blank" rel="noopener">View firestore.rules ↗</a>`;
+        alertEl.hidden = false;
+      }
+      renderReviews();
+      return;
     } else {
       loadErrorMsg = `Could not load reviews (${e?.code || e?.message}).`;
     }

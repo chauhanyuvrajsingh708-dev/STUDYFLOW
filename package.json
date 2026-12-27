@@ -1,0 +1,23 @@
+{
+  "name": "studyflow-app",
+  "version": "4.0.0",
+  "private": true,
+  "description": "StudyFlow — Personal Study Dashboard (Web + Capacitor Android Studio wrapper synced straight from Git)",
+  "type": "module",
+  "scripts": {
+    "sync:web": "node scripts/sync-android.mjs",
+    "android:init": "node scripts/sync-android.mjs && npx cap add android && npx cap sync android",
+    "android:sync": "node scripts/sync-android.mjs && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

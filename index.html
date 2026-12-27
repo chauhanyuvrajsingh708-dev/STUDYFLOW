@@ -13,12 +13,14 @@
   window.addEventListener("unhandledrejection", (e) => alert("Promise Error: " + e.reason));
 </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=10">
+ <link rel="stylesheet" href="style.css?v=11">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -796,6 +798,17 @@
     </div>
   </div>
 
+  <!-- MOBILE / ANDROID BOTTOM NAV BAR -->
+  <nav id="mobileBottomNav" class="sf-mobile-nav" aria-label="Mobile navigation">
+    <button type="button" class="active" data-go-page="dashboard"><span>⌂</span><small>Home</small></button>
+    <button type="button" data-go-page="planner"><span>▦</span><small>Planner</small></button>
+    <button type="button" data-go-page="revise"><span>🔁</span><small>Revise</small></button>
+    <button type="button" data-go-page="friends"><span>👥</span><small>Friends</small></button>
+    <button type="button" data-go-page="profile"><span>☺</span><small>Profile</small></button>
+    <button type="button" id="mobileMenuBtn" aria-label="More menu"><span>☰</span><small>More</small></button>
+  </nav>
+  <div id="mobileNavBackdrop" class="sf-drawer-backdrop" hidden></div>
+
   <script>
     // Keep browser installation prompts on the website, but hide them in native shells.
     window.isStudyFlowNativeApp = Boolean(
@@ -807,16 +820,16 @@
   </script>
   <script type="module" src="formatter.js?v=1"></script>
   <script type="module" src="xp.js?v=2"></script>
-  <script type="module" src="script.js?v=12"></script>
-  <script type="module" src="flashcards.js?v=3"></script>
-  <script type="module" src="videocall.js?v=2"></script>
+  <script type="module" src="script.js?v=13"></script>
+  <script type="module" src="flashcards.js?v=4"></script>
+  <script type="module" src="videocall.js?v=3"></script>
   <script type="module" src="features.js?v=3"></script>
   <script type="module" src="friends.js?v=5"></script>
   <script type="module" src="social.js?v=5"></script>
   <script type="module" src="room.js?v=3"></script>
-  <script type="module" src="notify.js?v=4"></script>
+  <script type="module" src="notify.js?v=5"></script>
   <script type="module" src="guide.js?v=2"></script>
-  <script type="module" src="reviews.js?v=2"></script>
+  <script type="module" src="reviews.js?v=3"></script>
   <script type="module" src="ai.js?v=8"></script>
 </body>
 </html>

@@ -111,7 +111,21 @@ const showPermAlert = (msg) => {
   if (!elAlert) return;
   if (!msg) { elAlert.hidden = true; elAlert.textContent = ""; return; }
   elAlert.hidden = false;
-  elAlert.textContent = msg;
+  elAlert.innerHTML = "";
+  elAlert.append(document.createTextNode(msg + " "));
+  const fbLink = el("a", {
+    href: "https://console.firebase.google.com/project/studyflow-7f652/firestore/rules",
+    target: "_blank",
+    rel: "noopener",
+    textContent: "Open Firebase Rules ↗"
+  });
+  const ghLink = el("a", {
+    href: "https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules",
+    target: "_blank",
+    rel: "noopener",
+    textContent: "View firestore.rules ↗"
+  });
+  elAlert.append(fbLink, document.createTextNode(" · "), ghLink);
 };
 
 /* SOFT WEB AUDIO RINGTONE */

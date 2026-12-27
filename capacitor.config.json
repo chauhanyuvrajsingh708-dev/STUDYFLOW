@@ -1,0 +1,27 @@
+{
+  "appId": "com.studyflow.app",
+  "appName": "StudyFlow",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0b0d17",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0b0d17"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#0b0d17",
+      "showSpinner": false
+    }
+  }
+}

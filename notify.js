@@ -295,11 +295,15 @@ if (page) {
     adminSend.disabled = true;
     adminStatus.textContent = "Sending...";
     try {
-      await sendAnnouncement(text);
+      const legacyOnly = await sendAnnouncement(text);
       adminInput.value = "";
-      adminStatus.textContent = "Notification pushed to everyone ✓";
+      adminStatus.textContent = legacyOnly
+        ? "Sent! (Publish firestore.rules in Firebase Console so your name & icon appear too.)"
+        : "Notification pushed to everyone ✓";
     } catch (e) {
-      adminStatus.textContent = "Failed: " + (e.code || e.message);
+      adminStatus.textContent = e?.code === "permission-denied"
+        ? "Blocked: publish firestore.rules in Firebase Console AND confirm your UID exists under /admins/{UID}."
+        : "Failed: " + (e.code || e.message);
     } finally {
       adminSend.disabled = false;
     }
@@ -345,13 +349,27 @@ async function loadAdminIdentity() {
 
 async function sendAnnouncement(text) {
   await loadAdminIdentity();
-  await addDoc(collection(db, "announcements"), {
+  const payload = {
     text: text.slice(0, 200),
     at: Date.now(),
     authorUid: user.uid,
     authorName: adminProfile.name,
     authorIcon: adminProfile.icon
-  });
+  };
+  try {
+    await addDoc(collection(db, "announcements"), payload);
+    return false;
+  } catch (e) {
+    // Fallback for older live Firestore rules that only allow ['text', 'at']
+    if (e?.code === "permission-denied") {
+      await addDoc(collection(db, "announcements"), {
+        text: text.slice(0, 200),
+        at: Date.now()
+      });
+      return true;
+    }
+    throw e;
+  }
 }
 
 function getPendingTasksCount() {

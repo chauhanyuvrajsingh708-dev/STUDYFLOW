@@ -2347,6 +2347,12 @@ function setActivePage(pageName, updateHash = true) {
   document.querySelectorAll("nav a[data-page-link]").forEach((item) => {
     item.classList.toggle("active", item.dataset.pageLink === target);
   });
+  document.querySelectorAll("#mobileBottomNav [data-go-page]").forEach((item) => {
+    item.classList.toggle("active", item.dataset.goPage === target);
+  });
+  document.body.classList.remove("sf-drawer-open");
+  const bd = document.getElementById("mobileNavBackdrop");
+  if (bd) bd.hidden = true;
   if (updateHash && location.hash !== `#${target}`) {
     history.replaceState(null, "", `#${target}`);
   }
@@ -2453,6 +2459,38 @@ window.sfApp = {
   getTheme: () => theme,
   setTheme: (next) => applyTheme?.(next)
 };
+
+// Mobile/Android drawer menu & native hardware Back button handling
+(() => {
+  const menuBtn = document.getElementById("mobileMenuBtn");
+  const backdrop = document.getElementById("mobileNavBackdrop");
+  const closeDrawer = () => {
+    document.body.classList.remove("sf-drawer-open");
+    if (backdrop) backdrop.hidden = true;
+  };
+  menuBtn?.addEventListener("click", () => {
+    const open = document.body.classList.toggle("sf-drawer-open");
+    if (backdrop) backdrop.hidden = !open;
+  });
+  backdrop?.addEventListener("click", closeDrawer);
+
+  // Capacitor Android hardware Back button support
+  const capApp = window.Capacitor?.Plugins?.App;
+  if (capApp?.addListener) {
+    capApp.addListener("backButton", () => {
+      if (document.body.classList.contains("sf-drawer-open")) return closeDrawer();
+      const vc = document.getElementById("sfCallOverlay");
+      if (vc && !vc.hidden) { window.sfVideoCall?.leave?.(); return; }
+      const aiBox = document.getElementById("aiBox");
+      if (aiBox && !aiBox.hidden) { aiBox.hidden = true; return; }
+      const openModal = [...document.querySelectorAll(".sf-modal")].find((m) => !m.hidden);
+      if (openModal) { openModal.hidden = true; return; }
+      const current = (location.hash || "#dashboard").replace(/^#/, "");
+      if (current && current !== "dashboard") setActivePage("dashboard");
+      else capApp.exitApp?.();
+    });
+  }
+})();
 
 // Dismiss animated preloader smoothly once UI initializes (with hard fallback)
 (() => {

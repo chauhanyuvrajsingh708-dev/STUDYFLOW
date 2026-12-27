@@ -1899,9 +1899,7 @@ body[data-theme="cyberpunk"] .cursor-ripple {
     cursor: none !important;
   }
 
-  body.custom-cursor-ready input[type="text"],
-  body.custom-cursor-ready input[type="email"],
-  body.custom-cursor-ready input[type="password"],
+  body.custom-cursor-ready input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
   body.custom-cursor-ready textarea {
     cursor: text !important;
   }

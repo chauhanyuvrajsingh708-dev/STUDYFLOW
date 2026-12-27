@@ -9,15 +9,63 @@ const app = getApp();
 if (!SITE_KEY.startsWith("PASTE")) {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(SITE_KEY), isTokenAutoRefreshEnabled: true });
 }
-const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-  model: "gemini-3.8-flash",
-  systemInstruction: "You are StudyFlow's concise, friendly study assistant."
-});
-const chat = model.startChat();
+const ai = getAI(app, { backend: new GoogleAIBackend() });
+const systemInstruction = "You are StudyFlow's concise, friendly study assistant.";
+const MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash"];
+const modelCache = new Map();
+const getModel = (name) => {
+  if (!modelCache.has(name)) {
+    modelCache.set(name, getGenerativeModel(ai, { model: name, systemInstruction }));
+  }
+  return modelCache.get(name);
+};
+
+let currentModelIdx = 0;
+let history = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const isOverloaded = (e) => /429|503|overloaded|resource_exhausted|unavailable|too many requests/i.test(String(e?.message || e));
+const isModelMissing = (e) => /404|not found|not supported/i.test(String(e?.message || e));
 
 window.askAI = async (text) => {
-  try { return (await chat.sendMessage(text)).response.text(); }
-  catch (e) { return "AI error: " + e.message; }
+  const order = [...MODELS.keys()].map((offset) => (currentModelIdx + offset) % MODELS.length);
+  let lastErr = null;
+
+  for (let i = 0; i < order.length; i++) {
+    const idx = order[i];
+    const name = MODELS[idx];
+    const maxAttempts = i === 0 ? 2 : 1;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const snapshot = history.map((m) => ({ role: m.role, parts: m.parts.map((p) => ({ ...p })) }));
+        const chat = getModel(name).startChat({ history: snapshot });
+        const reply = (await chat.sendMessage(text)).response.text();
+        currentModelIdx = idx;
+        if (reply) {
+          history.push(
+            { role: "user", parts: [{ text }] },
+            { role: "model", parts: [{ text: reply }] }
+          );
+          if (history.length > 24) history = history.slice(-24);
+        }
+        return reply || "No response received. Please try again.";
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[Study AI] ${name} (attempt ${attempt}) failed:`, e);
+        if (isModelMissing(e)) break;
+        if (!isOverloaded(e)) {
+          return "AI error: " + (e?.message || "Something went wrong. Please try again.");
+        }
+        if (attempt < maxAttempts) {
+          await wait(600 + Math.floor(Math.random() * 400));
+        }
+      }
+    }
+  }
+
+  return isOverloaded(lastErr)
+    ? "Study AI is busy right now. Please try again in a few seconds."
+    : "AI error: " + (lastErr?.message || "Something went wrong. Please try again.");
 };
 
 if (!document.getElementById("aiFab")) {

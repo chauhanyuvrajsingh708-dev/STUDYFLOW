@@ -34,8 +34,43 @@ let myProfile = {
   status: ""
 };
 let leaderboardRows = [];
+let lbScope = "weekly"; // "weekly" (resets every Monday 00:00 UTC) | "all"
 let lbSort = "score";
 let syncTimer = null;
+
+function getWeekKey(input = Date.now()) {
+  if (window.sfApp?.getWeekKey && arguments.length === 0) return window.sfApp.getWeekKey();
+  const d = input instanceof Date ? new Date(input.getTime()) : new Date(input);
+  if (Number.isNaN(d.getTime())) return getWeekKey(Date.now());
+  const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = (utc.getUTCDay() + 6) % 7;
+  utc.setUTCDate(utc.getUTCDate() - day);
+  return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth() + 1).padStart(2, "0")}-${String(utc.getUTCDate()).padStart(2, "0")}`;
+}
+
+function getNextResetMs(weekKey) {
+  const [y, m, d] = weekKey.split("-").map(Number);
+  return Date.UTC(y, m - 1, d + 7, 0, 0, 0);
+}
+
+function formatResetCountdown(weekKey) {
+  const diff = Math.max(0, getNextResetMs(weekKey) - Date.now());
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  if (days > 0) return `${days}d ${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+function formatWeekLabel(weekKey) {
+  const [y, m, d] = weekKey.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC"
+  });
+}
 
 function getStatsPayload() {
   const s = window.sfApp?.getStats?.() || {};
@@ -44,12 +79,20 @@ function getStatsPayload() {
   const focusSessions = Math.max(0, Math.min(100000, Math.floor(Number(s.focusSessions || 0))));
   const streak = Math.max(0, Math.min(10000, Math.floor(Number(s.streak || 0))));
   const score = completedTasks * 10 + focusSessions * 25 + streak * 15;
+  const weekKey = typeof s.weekKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.weekKey) ? s.weekKey : getWeekKey();
+  const weeklyCompletedTasks = Math.max(0, Math.min(completedTasks, Math.floor(Number(s.weeklyCompletedTasks || 0))));
+  const weeklyFocusSessions = Math.max(0, Math.min(focusSessions, Math.floor(Number(s.weeklyFocusSessions || 0))));
+  const weeklyScore = weeklyCompletedTasks * 10 + weeklyFocusSessions * 25;
   return {
     completedTasks,
     totalTasks,
     focusSessions,
     streak,
     score,
+    weekKey,
+    weeklyCompletedTasks,
+    weeklyFocusSessions,
+    weeklyScore,
     classLevel: String(s.classLevel || "").slice(0, 10),
     stream: String(s.stream || "").slice(0, 20),
     board: String(s.board || "").slice(0, 16),
@@ -348,9 +391,17 @@ if (lbSection) {
       <div class="xp-ladder-grid" id="xpLadderGrid"></div>
     </div>
 
-    <div class="sf-card lb-formula-card">
-      <span>⚡ XP System:</span>
-      <strong>+10 XP</strong> / completed daily task · <strong>+25 XP</strong> / focus session · <strong>+15 XP</strong> / streak day
+    <div class="sf-card lb-reset-banner">
+      <div class="lb-scope-tabs" id="lbScopeTabs">
+        <button type="button" class="sound-pill active" data-lb-scope="weekly">🗓 This Week</button>
+        <button type="button" class="sound-pill" data-lb-scope="all">🏅 All-Time</button>
+      </div>
+      <span id="lbResetTimer" class="lb-reset-timer"></span>
+    </div>
+
+    <div class="sf-card lb-formula-card" id="lbFormulaCard">
+      <span>⚡ Weekly XP:</span>
+      <strong>+10 XP</strong> / task this week · <strong>+25 XP</strong> / focus session this week · <em>Resets every Monday</em>
     </div>
 
     <div id="lbPodium" class="lb-podium"></div>
@@ -362,7 +413,7 @@ if (lbSection) {
           <button type="button" class="sound-pill active" data-lb-sort="score">XP / Level</button>
           <button type="button" class="sound-pill" data-lb-sort="completedTasks">Tasks</button>
           <button type="button" class="sound-pill" data-lb-sort="focusSessions">Focus</button>
-          <button type="button" class="sound-pill" data-lb-sort="streak">Streak</button>
+          <button type="button" class="sound-pill" data-lb-sort="streak" id="lbStreakSortBtn" hidden>Streak</button>
         </div>
       </div>
       <div id="lbList" class="lb-list"></div>
@@ -468,15 +519,63 @@ document.getElementById("lbLadderCloseBtn")?.addEventListener("click", () => {
   if (card) card.hidden = true;
 });
 
+function getDisplayMetrics(p, wk) {
+  if (lbScope === "all") {
+    return {
+      score: Number(p.score || 0),
+      completedTasks: Number(p.completedTasks || 0),
+      focusSessions: Number(p.focusSessions || 0),
+      streak: Number(p.streak || 0)
+    };
+  }
+  const activeThisWeek = p.weekKey === wk;
+  const completedTasks = activeThisWeek ? Number(p.weeklyCompletedTasks || 0) : 0;
+  const focusSessions = activeThisWeek ? Number(p.weeklyFocusSessions || 0) : 0;
+  const score = activeThisWeek && Number.isFinite(p.weeklyScore)
+    ? Number(p.weeklyScore)
+    : completedTasks * 10 + focusSessions * 25;
+  return { score, completedTasks, focusSessions, streak: Number(p.streak || 0) };
+}
+
+function updateResetBanner() {
+  const wk = getWeekKey();
+  const timerEl = document.getElementById("lbResetTimer");
+  if (timerEl) {
+    timerEl.textContent = lbScope === "weekly"
+      ? `Week of ${formatWeekLabel(wk)} · Resets in ${formatResetCountdown(wk)}`
+      : "Showing cumulative all-time XP & grades";
+  }
+  const formulaEl = document.getElementById("lbFormulaCard");
+  if (formulaEl) {
+    formulaEl.innerHTML = lbScope === "weekly"
+      ? `<span>⚡ Weekly XP:</span> <strong>+10 XP</strong> / task this week · <strong>+25 XP</strong> / focus session this week · <em>Resets every Monday (00:00 UTC / 05:30 IST)</em>`
+      : `<span>⚡ All-Time XP:</span> <strong>+10 XP</strong> / completed daily task · <strong>+25 XP</strong> / focus session · <strong>+15 XP</strong> / streak day`;
+  }
+  const streakBtn = document.getElementById("lbStreakSortBtn");
+  if (streakBtn) {
+    streakBtn.hidden = lbScope === "weekly";
+    if (lbScope === "weekly" && lbSort === "streak") {
+      lbSort = "score";
+      document.querySelectorAll("#lbSortBtns [data-lb-sort]").forEach((x) => x.classList.toggle("active", x.dataset.lbSort === lbSort));
+    }
+  }
+}
+
 function getSortedUsers() {
+  const wk = getWeekKey();
   const term = (document.getElementById("lbSearch")?.value || "").trim().toLowerCase();
-  const sorted = [...leaderboardRows].sort((a, b) => {
-    const diff = Number(b[lbSort] || 0) - Number(a[lbSort] || 0);
+  const mapped = leaderboardRows.map((p) => ({
+    ...p,
+    _m: getDisplayMetrics(p, wk),
+    lv: getLevelInfo(p.score || 0)
+  }));
+  const sorted = mapped.sort((a, b) => {
+    const diff = Number(b._m[lbSort] || 0) - Number(a._m[lbSort] || 0);
     if (diff !== 0) return diff;
-    return Number(b.score || 0) - Number(a.score || 0);
+    return Number(b._m.score || 0) - Number(a._m.score || 0);
   });
   return sorted
-    .map((p, idx) => ({ ...p, rank: idx + 1, lv: getLevelInfo(p.score || 0) }))
+    .map((p, idx) => ({ ...p, rank: idx + 1 }))
     .filter((p) => {
       if (!term) return true;
       return (
@@ -491,6 +590,7 @@ function getSortedUsers() {
 
 function renderLeaderboard() {
   renderXPHeroCard();
+  updateResetBanner();
   const podium = document.getElementById("lbPodium");
   const list = document.getElementById("lbList");
   if (!podium || !list) return;
@@ -501,7 +601,10 @@ function renderLeaderboard() {
     return;
   }
 
-  const allSorted = [...leaderboardRows].sort((a, b) => Number(b[lbSort] || 0) - Number(a[lbSort] || 0));
+  const wk = getWeekKey();
+  const allSorted = leaderboardRows
+    .map((p) => ({ ...p, _m: getDisplayMetrics(p, wk) }))
+    .sort((a, b) => Number(b._m[lbSort] || 0) - Number(a._m[lbSort] || 0));
   const medals = ["🥇", "🥈", "🥉"];
   podium.replaceChildren(
     ...allSorted.slice(0, 3).map((p, idx) => {
@@ -511,10 +614,10 @@ function renderLeaderboard() {
       card.style.setProperty("--grade-glow", lv.glow);
       card.onclick = () => openUserProfile(p.uid, p.name || p.username);
       const val =
-        lbSort === "score" ? `${p.score || 0} XP` :
-        lbSort === "completedTasks" ? `${p.completedTasks || 0} tasks` :
-        lbSort === "focusSessions" ? `${p.focusSessions || 0} sessions` :
-        `${p.streak || 0}d streak`;
+        lbSort === "score" ? `${p._m.score.toLocaleString()} XP` :
+        lbSort === "completedTasks" ? `${p._m.completedTasks} tasks` :
+        lbSort === "focusSessions" ? `${p._m.focusSessions} sessions` :
+        `${p._m.streak}d streak`;
       const gradeWrap = el("div", { className: "xp-inline-badges" });
       const gPill = el("span", { className: "xp-grade-pill sm", textContent: lv.grade });
       gPill.style.setProperty("--grade-color", lv.color);
@@ -575,10 +678,13 @@ function renderLeaderboard() {
       miniFill.style.width = `${lv.progressPct}%`;
       miniFill.style.background = lv.color;
       miniTrack.append(miniFill);
+      const breakdown = lbScope === "weekly"
+        ? `✓ ${p._m.completedTasks} · ⏱ ${p._m.focusSessions} this week`
+        : `✓ ${p._m.completedTasks} · ⏱ ${p._m.focusSessions} · 🔥 ${p._m.streak}d`;
       right.append(
-        el("span", { className: "lb-score", textContent: `${(p.score || 0).toLocaleString()} XP` }),
+        el("span", { className: "lb-score", textContent: `${p._m.score.toLocaleString()} XP` }),
         miniTrack,
-        el("small", { className: "sf-muted", textContent: `✓ ${p.completedTasks || 0} · ⏱ ${p.focusSessions || 0} · 🔥 ${p.streak || 0}d` })
+        el("small", { className: "sf-muted", textContent: breakdown })
       );
 
       row.append(left, right);
@@ -586,6 +692,17 @@ function renderLeaderboard() {
     })
   );
 }
+
+let lastRenderedWeek = getWeekKey();
+setInterval(() => {
+  const wk = getWeekKey();
+  if (wk !== lastRenderedWeek) {
+    lastRenderedWeek = wk;
+    syncPublicProfile().then(loadLeaderboard);
+  } else {
+    updateResetBanner();
+  }
+}, 60000);
 
 async function loadLeaderboard() {
   if (!user) return;
@@ -609,6 +726,13 @@ async function loadLeaderboard() {
 
 document.getElementById("lbRefreshBtn")?.addEventListener("click", loadLeaderboard);
 document.getElementById("lbSearch")?.addEventListener("input", renderLeaderboard);
+document.getElementById("lbScopeTabs")?.querySelectorAll("[data-lb-scope]").forEach((b) => {
+  b.addEventListener("click", () => {
+    lbScope = b.dataset.lbScope;
+    document.querySelectorAll("#lbScopeTabs [data-lb-scope]").forEach((x) => x.classList.toggle("active", x.dataset.lbScope === lbScope));
+    renderLeaderboard();
+  });
+});
 document.getElementById("lbSortBtns")?.querySelectorAll("[data-lb-sort]").forEach((b) => {
   b.addEventListener("click", () => {
     lbSort = b.dataset.lbSort;
@@ -703,8 +827,16 @@ async function openUserProfile(uid, fallbackName = "Student") {
     statusEl.hidden = true;
   }
 
+  const wk = getWeekKey();
+  const weeklyPts = data?.weekKey === wk
+    ? (Number.isFinite(data?.weeklyScore)
+      ? Number(data.weeklyScore)
+      : Number(data?.weeklyCompletedTasks || 0) * 10 + Number(data?.weeklyFocusSessions || 0) * 25)
+    : 0;
+
   const badges = document.getElementById("ppBadges");
   [
+    `🗓 This Week: ${weeklyPts} XP`,
     data?.classLevel ? `Class ${data.classLevel}` : "",
     data?.stream || "",
     data?.board || "",

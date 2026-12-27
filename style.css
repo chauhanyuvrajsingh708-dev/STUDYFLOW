@@ -5267,3 +5267,19 @@ body.light .fc-ctrl-btn.fc-master-btn.is-mastered {
   border-width: 2px;
 }
 .xp-toast-levelup strong { font-size: 16px; }
+
+/* Weekly Leaderboard Reset Banner */
+.lb-reset-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.lb-scope-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.lb-reset-timer {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}

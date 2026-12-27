@@ -2166,47 +2166,8 @@ function sendAIMessage() {
   askGemini(message, botText);
 }
 
-const GEMINI = "https://generativelanguage.googleapis.com/v1beta/";
-
-// Visible key box above the chat (the key stays on this device)
-if (aiMessages) {
-  const row = document.createElement("div");
-  row.className = "sf-row";
-  row.innerHTML = `<input type="password" id="geminiKey" placeholder="Paste Gemini API key">
-    <button type="button" class="sound-pill-mini" id="geminiSave">Save key</button><small id="geminiState"></small>`;
-  aiMessages.before(row);
-  const state = row.querySelector("#geminiState");
-  state.textContent = localStorage.getItem("sf_gemini_key") ? "Key saved ✓" : "No key yet";
-  row.querySelector("#geminiSave").onclick = () => {
-    const input = row.querySelector("#geminiKey");
-    const key = input.value.trim();
-    if (!key) return;
-    localStorage.setItem("sf_gemini_key", key);
-    input.value = "";
-    state.textContent = "Key saved ✓";
-  };
-}
-
 async function askGemini(message, output) {
-  const key = localStorage.getItem("sf_gemini_key");
-  if (!key) { output.textContent = "Paste your Gemini API key above and tap Save key."; return; }
-  const headers = { "Content-Type": "application/json", "x-goog-api-key": key };
-  const body = JSON.stringify({ contents: [{ parts: [{ text: "You are a concise study assistant.\n" + message }] }] });
-  const call = (model) => fetch(`${GEMINI}${model}:generateContent`, { method: "POST", headers, body });
-  try {
-    let res = await call("models/gemini-flash-latest");
-    if (res.status === 404) {
-      const list = await (await fetch(`${GEMINI}models?pageSize=100`, { headers })).json();
-      const model = list.models?.find((m) => /flash/.test(m.name) && !/image|tts|live|audio/.test(m.name)
-        && m.supportedGenerationMethods?.includes("generateContent"));
-      if (model) res = await call(model.name);
-    }
-    const data = await res.json();
-    if (!res.ok) throw new Error(`${res.status}: ${data.error?.message || "request failed"}`);
-    output.textContent = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "No answer.";
-  } catch (err) {
-    output.textContent = "Gemini error: " + err.message;
-  }
+  output.textContent = window.askAI ? await window.askAI(message) : "AI is still loading. Try again.";
   aiMessages.scrollTop = aiMessages.scrollHeight;
 }
 

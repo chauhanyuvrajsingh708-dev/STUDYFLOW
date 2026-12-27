@@ -4354,6 +4354,20 @@ body.light .fr-msg.mine { color: #fff; }
   padding: 12px 16px;
 }
 .lb-formula-card strong { color: var(--accent); }
+.lb-reset-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.lb-scope-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.lb-reset-timer {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
 .lb-podium {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

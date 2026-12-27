@@ -56,6 +56,12 @@ rules_version = '2';
 //   - streak: int (optional, 0..10000)
 //   - score: int (optional, 0..2000000; if present, completedTasks, focusSessions, streak must be ints
 //            and score == completedTasks * 10 + focusSessions * 25 + streak * 15)
+//   - weekKey: string (optional, ^[0-9]{4}-[0-9]{2}-[0-9]{2}$, UTC Monday start date of the current week)
+//   - weeklyCompletedTasks: int (optional, 0..100000; <= completedTasks when completedTasks is present)
+//   - weeklyFocusSessions: int (optional, 0..100000; <= focusSessions when focusSessions is present)
+//   - weeklyScore: int (optional, 0..2000000; if present, weekKey must be present and match format,
+//                  weeklyCompletedTasks and weeklyFocusSessions must be ints,
+//                  and weeklyScore == weeklyCompletedTasks * 10 + weeklyFocusSessions * 25)
 //   - updatedAt: int (optional, epoch ms)
 //
 // Collection: studyRooms
@@ -154,7 +160,8 @@ service cloud.firestore {
           'name', 'username', 'icon', 'bio', 'status',
           'classLevel', 'stream', 'board', 'goal',
           'completedTasks', 'totalTasks', 'focusSessions', 'streak',
-          'score', 'updatedAt'
+          'score', 'weekKey', 'weeklyCompletedTasks', 'weeklyFocusSessions',
+          'weeklyScore', 'updatedAt'
         ])
         && isValidOptionalString(data, 'name', 40)
         && isValidProfileUsername(data)
@@ -169,6 +176,15 @@ service cloud.firestore {
         && isValidOptionalInt(data, 'totalTasks', 0, 100000)
         && isValidOptionalInt(data, 'focusSessions', 0, 100000)
         && isValidOptionalInt(data, 'streak', 0, 10000)
+        && (!('weekKey' in data) || (
+          data.weekKey is string && data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        ))
+        && isValidOptionalInt(data, 'weeklyCompletedTasks', 0, 100000)
+        && isValidOptionalInt(data, 'weeklyFocusSessions', 0, 100000)
+        && (!('weeklyCompletedTasks' in data) || !('completedTasks' in data)
+          || data.weeklyCompletedTasks <= data.completedTasks)
+        && (!('weeklyFocusSessions' in data) || !('focusSessions' in data)
+          || data.weeklyFocusSessions <= data.focusSessions)
         && (!('updatedAt' in data) || data.updatedAt is int)
         && (!('score' in data) || (
           data.score is int
@@ -177,6 +193,15 @@ service cloud.firestore {
           && 'focusSessions' in data && data.focusSessions is int
           && 'streak' in data && data.streak is int
           && data.score == data.completedTasks * 10 + data.focusSessions * 25 + data.streak * 15
+        ))
+        && (!('weeklyScore' in data) || (
+          data.weeklyScore is int
+          && data.weeklyScore >= 0 && data.weeklyScore <= 2000000
+          && 'weekKey' in data && data.weekKey is string
+          && data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && 'weeklyCompletedTasks' in data && data.weeklyCompletedTasks is int
+          && 'weeklyFocusSessions' in data && data.weeklyFocusSessions is int
+          && data.weeklyScore == data.weeklyCompletedTasks * 10 + data.weeklyFocusSessions * 25
         ));
     }
 

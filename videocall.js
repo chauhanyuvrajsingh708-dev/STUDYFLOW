@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   deleteDoc,
   addDoc,
   collection,
@@ -30,17 +31,25 @@ let user = null;
 let myName = "Student";
 let myIcon = "🙂";
 let activeCode = null;
+let activeInviteId = null;
+let activeCallType = "video"; // "voice" | "video"
 let localStream = null;
 let screenStream = null;
 let isMuted = false;
 let isCamOff = false;
 let isSharing = false;
-let peers = new Map(); // remoteUid -> { pc, videoEl, tileEl, iceQueue: [] }
+let peers = new Map();
 let unsubs = [];
+let inviteUnsub = null;
+let outgoingInviteUnsub = null;
 let heartbeat = null;
 let chatOpen = true;
+let ringTimer = null;
+let ringAudioCtx = null;
 
-/* BUILT-IN IN-APP MEETING OVERLAY */
+/* =================================
+   IN-APP CALL OVERLAY (VIDEO & VOICE)
+================================= */
 const overlay = el("div", { id: "sfCallOverlay", className: "vc-overlay", hidden: true });
 overlay.innerHTML = `
   <div class="vc-header">
@@ -54,13 +63,14 @@ overlay.innerHTML = `
       <button type="button" class="sound-pill-mini" id="vcToggleChatBtn">💬 Chat</button>
     </div>
   </div>
+  <div id="vcPermAlert" class="vc-perm-alert" hidden></div>
   <div class="vc-body">
     <div class="vc-grid" id="vcGrid"></div>
     <aside class="vc-chat" id="vcChatPanel">
       <div class="vc-chat-head"><b>Room Chat</b></div>
       <div class="vc-msgs" id="vcMsgs"></div>
       <div class="sf-row vc-send-row">
-        <input type="text" id="vcChatInput" placeholder="Message room..." maxlength="500" autocomplete="off">
+        <input type="text" id="vcChatInput" placeholder="Message call..." maxlength="500" autocomplete="off">
         <button type="button" class="sound-pill-mini" id="vcChatSend">Send</button>
       </div>
     </aside>
@@ -74,8 +84,121 @@ overlay.innerHTML = `
 `;
 document.body.append(overlay);
 
+/* =================================
+   INCOMING CALL POPUP MODAL
+================================= */
+const incomingModal = el("div", { id: "sfIncomingCall", className: "vc-incoming-modal", hidden: true });
+incomingModal.innerHTML = `
+  <div class="vc-incoming-card">
+    <div class="vc-ring-avatar" id="vcIncAvatar">🙂</div>
+    <p class="eyebrow" id="vcIncKind">INCOMING VOICE CALL</p>
+    <h3 id="vcIncName">Friend</h3>
+    <p class="sf-muted">is calling you on StudyFlow…</p>
+    <div class="vc-inc-actions">
+      <button type="button" class="vc-inc-btn decline" id="vcIncDecline">✕ Decline</button>
+      <button type="button" class="vc-inc-btn accept" id="vcIncAccept">📞 Answer</button>
+    </div>
+  </div>
+`;
+document.body.append(incomingModal);
+
+let pendingIncoming = null;
+
 const $ = (id) => document.getElementById(id);
 const setStatus = (t) => { if ($("vcStatus")) $("vcStatus").textContent = t; };
+const showPermAlert = (msg) => {
+  const elAlert = $("vcPermAlert");
+  if (!elAlert) return;
+  if (!msg) { elAlert.hidden = true; elAlert.textContent = ""; return; }
+  elAlert.hidden = false;
+  elAlert.textContent = msg;
+};
+
+/* SOFT WEB AUDIO RINGTONE */
+function startRingtone() {
+  stopRingtone();
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    ringAudioCtx = new AudioCtx();
+    const beep = () => {
+      if (!ringAudioCtx || ringAudioCtx.state === "closed") return;
+      const now = ringAudioCtx.currentTime;
+      [523.25, 659.25].forEach((freq, i) => {
+        const osc = ringAudioCtx.createOscillator();
+        const g = ringAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.001, now + i * 0.18);
+        g.gain.exponentialRampToValueAtTime(0.11, now + i * 0.18 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.35);
+        osc.connect(g);
+        g.connect(ringAudioCtx.destination);
+        osc.start(now + i * 0.18);
+        osc.stop(now + i * 0.18 + 0.4);
+      });
+    };
+    beep();
+    ringTimer = setInterval(beep, 2200);
+  } catch {}
+}
+
+function stopRingtone() {
+  clearInterval(ringTimer);
+  ringTimer = null;
+  if (ringAudioCtx) {
+    try { ringAudioCtx.close(); } catch {}
+    ringAudioCtx = null;
+  }
+}
+
+function showIncomingPopup(invite) {
+  if (activeCode) return; // Already in a call
+  pendingIncoming = invite;
+  $("vcIncAvatar").textContent = invite.fromIcon || "🙂";
+  $("vcIncName").textContent = invite.fromName || "Friend";
+  $("vcIncKind").textContent = invite.callType === "voice" ? "📞 INCOMING VOICE CALL" : "📹 INCOMING VIDEO CALL";
+  $("vcIncAccept").textContent = invite.callType === "voice" ? "📞 Answer Voice" : "📹 Answer Video";
+  incomingModal.hidden = false;
+  startRingtone();
+
+  if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(`${invite.fromName} is calling you`, {
+        body: invite.callType === "voice" ? "Incoming StudyFlow Voice Call" : "Incoming StudyFlow Video Call",
+        icon: "./icon-192.png"
+      });
+    } catch {}
+  }
+}
+
+function hideIncomingPopup() {
+  pendingIncoming = null;
+  incomingModal.hidden = true;
+  stopRingtone();
+}
+
+$("vcIncDecline")?.addEventListener("click", async () => {
+  const inv = pendingIncoming;
+  hideIncomingPopup();
+  if (inv?.id) {
+    updateDoc(doc(db, "callInvites", inv.id), { status: "declined", updatedAt: Date.now() }).catch(() => {});
+  }
+});
+
+$("vcIncAccept")?.addEventListener("click", async () => {
+  const inv = pendingIncoming;
+  hideIncomingPopup();
+  if (!inv) return;
+  await updateDoc(doc(db, "callInvites", inv.id), { status: "accepted", updatedAt: Date.now() }).catch(() => {});
+  activeInviteId = inv.id;
+  joinVideoRoom(inv.roomCode, `Call with ${inv.fromName || "Friend"}`, {
+    isNew: false,
+    isPublic: false,
+    callType: inv.callType || "video",
+    allowedUsers: [inv.from, inv.to].filter(Boolean)
+  });
+});
 
 async function loadIdentity() {
   if (!user) return;
@@ -89,11 +212,12 @@ async function loadIdentity() {
 function makeTile(uid, label, icon, isLocal = false) {
   let existing = document.querySelector(`.vc-tile[data-uid="${CSS.escape(uid)}"]`);
   if (existing) return existing;
-  const tile = el("div", { className: "vc-tile" + (isLocal ? " is-local" : "") });
+  const tile = el("div", { className: "vc-tile" + (isLocal ? " is-local" : "") + (activeCallType === "voice" ? " is-voice" : "") });
   tile.dataset.uid = uid;
   const video = el("video", { autoplay: true, playsInline: true, muted: isLocal });
   const fallback = el("div", { className: "vc-tile-fallback" });
-  fallback.append(el("span", { className: "vc-avatar", textContent: icon || "🙂" }));
+  const av = el("span", { className: "vc-avatar", textContent: icon || "🙂" });
+  fallback.append(av);
   const badge = el("div", { className: "vc-tile-badge", textContent: isLocal ? `${label} (You)` : label });
   tile.append(video, fallback, badge);
   $("vcGrid")?.append(tile);
@@ -156,14 +280,15 @@ function getPeerRecord(remoteUid, remoteName = "Student", remoteIcon = "🙂") {
     const stream = ev.streams?.[0];
     if (stream && videoEl.srcObject !== stream) {
       videoEl.srcObject = stream;
-      tile.classList.add("has-video");
+      const hasLiveVideo = stream.getVideoTracks().some((t) => t.enabled);
+      tile.classList.toggle("has-video", hasLiveVideo);
     }
   };
   pc.onicecandidate = (ev) => {
     if (ev.candidate) sendSignal(remoteUid, "ice", ev.candidate.toJSON());
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "connected") setStatus("Live • Connected");
+    if (pc.connectionState === "connected") setStatus(activeCallType === "voice" ? "Voice Call • Connected" : "Live • Connected");
     if (pc.connectionState === "failed" || pc.connectionState === "closed") {
       closePeer(remoteUid);
     }
@@ -209,11 +334,23 @@ async function handleSignal(sigId, data) {
   } catch (e) {
     console.warn("[VideoCall] signal error:", e);
   }
-  // Clean up handled signal doc
   deleteDoc(doc(db, "videoRooms", activeCode, "signals", sigId)).catch(() => {});
 }
 
-async function acquireMedia() {
+async function acquireMedia(callType = "video") {
+  if (callType === "voice") {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      isMuted = false;
+      isCamOff = true;
+      return "Voice ready (mic active)";
+    } catch {
+      localStream = null;
+      isMuted = true;
+      isCamOff = true;
+      return "Listen-only mode (mic blocked)";
+    }
+  }
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     isMuted = false;
@@ -237,49 +374,74 @@ async function acquireMedia() {
 function syncControlLabels() {
   $("vcMicBtn").textContent = isMuted ? "🔇 Mic Off" : "🎤 Mic On";
   $("vcMicBtn").classList.toggle("is-off", isMuted);
-  $("vcCamBtn").textContent = isCamOff ? "🚫 Cam Off" : "📷 Cam On";
+  $("vcCamBtn").textContent = isCamOff ? "📷 Cam Off" : "📷 Cam On";
   $("vcCamBtn").classList.toggle("is-off", isCamOff);
   $("vcShareBtn").textContent = isSharing ? "⏹ Stop Share" : "🖥 Share Screen";
   $("vcShareBtn").classList.toggle("is-active", isSharing);
 }
 
-async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPublic = false, allowedUsers = null } = {}) {
+async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPublic = false, callType = "video", allowedUsers = null } = {}) {
   if (!user) {
-    alert("Please sign in first to join a video call.");
+    alert("Please sign in first to join a call.");
     return;
   }
-  await leaveCall();
+  await leaveCall(false);
   await loadIdentity();
   activeCode = code;
+  activeCallType = callType === "voice" ? "voice" : "video";
+  showPermAlert("");
 
   try {
     const roomRef = doc(db, "videoRooms", code);
-    const snap = await getDoc(roomRef).catch(() => null);
-    if (!snap?.exists() || isNew) {
+    let exists = false;
+    let existingData = null;
+    try {
+      const snap = await getDoc(roomRef);
+      exists = snap.exists();
+      existingData = snap.data() || null;
+    } catch (ge) {
+      if (ge?.code === "permission-denied") {
+        showPermAlert("⚠ Firestore permissions denied for calls/chat. Re-publish firestore.rules in Firebase Console.");
+      }
+      throw ge;
+    }
+
+    if (!exists) {
       const payload = {
         name: String(title || "Study Room").slice(0, 40),
         host: user.uid,
         isPublic: Boolean(isPublic),
+        callType: activeCallType,
         createdAt: Date.now()
       };
-      if (Array.isArray(allowedUsers)) payload.allowedUsers = allowedUsers;
-      await setDoc(roomRef, payload, { merge: true });
+      if (Array.isArray(allowedUsers) && allowedUsers.length) {
+        payload.allowedUsers = [...new Set([user.uid, ...allowedUsers])];
+      }
+      await setDoc(roomRef, payload);
       title = payload.name;
     } else {
-      title = snap.data().name || title;
+      title = existingData?.name || title;
+      if (existingData?.callType !== activeCallType && code.startsWith("f_")) {
+        await updateDoc(roomRef, { callType: activeCallType }).catch(() => {});
+      }
     }
   } catch (e) {
     console.warn("[VideoCall] room doc error:", e);
+    if (e?.code === "permission-denied") {
+      showPermAlert("⚠ Live call/chat needs the latest firestore.rules published in Firebase Console (Database → Rules).");
+    }
   }
 
   overlay.hidden = false;
   $("vcRoomTitle").textContent = title;
-  $("vcRoomCodePill").textContent = code.startsWith("f_") ? "1-ON-1 CALL" : code;
+  $("vcRoomCodePill").textContent = code.startsWith("f_")
+    ? (activeCallType === "voice" ? "VOICE CALL" : "VIDEO CALL")
+    : code;
   $("vcGrid").replaceChildren();
   $("vcMsgs").replaceChildren();
-  setStatus("Requesting mic & camera...");
+  setStatus(activeCallType === "voice" ? "Requesting microphone..." : "Requesting mic & camera...");
 
-  const mediaNote = await acquireMedia();
+  const mediaNote = await acquireMedia(activeCallType);
   const localTile = makeTile(user.uid, myName, myIcon, true);
   if (localStream) {
     const vid = localTile.querySelector("video");
@@ -292,7 +454,7 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
   await updatePeerState();
   heartbeat = setInterval(updatePeerState, 20000);
 
-  // Listen for peers (deterministic offerer: lexicographically lower UID creates offer!)
+  // Peers listener
   unsubs.push(
     onSnapshot(collection(db, "videoRooms", code, "peers"), (snap) => {
       const now = Date.now();
@@ -306,7 +468,6 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
         rec.tileEl.classList.toggle("has-video", !p.camOff || p.screen);
         const badge = rec.tileEl.querySelector(".vc-tile-badge");
         if (badge) badge.textContent = `${p.name || "Student"}${p.muted ? " 🔇" : ""}${p.screen ? " (Screen)" : ""}`;
-        if (!peers.has(d.id)) return;
         if (user.uid < d.id && rec.pc.signalingState === "stable" && !rec.remoteDescSet && !rec.offering) {
           rec.offering = true;
           rec.pc.createOffer()
@@ -318,11 +479,14 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
         if (!activeIds.has(rid)) closePeer(rid);
       });
       const count = activeIds.size;
-      setStatus(count > 1 ? `Live • ${count} in room` : `Waiting for others (${mediaNote})`);
-    }, () => setStatus("Reconnecting..."))
+      setStatus(count > 1 ? `Live • ${count} in call` : `Calling / waiting (${mediaNote})`);
+    }, (err) => {
+      if (err?.code === "permission-denied") showPermAlert("⚠ Call sync blocked: publish updated firestore.rules in Firebase Console.");
+      setStatus("Reconnecting...");
+    })
   );
 
-  // Listen for incoming WebRTC signals addressed to me
+  // WebRTC signals listener
   unsubs.push(
     onSnapshot(
       query(collection(db, "videoRooms", code, "signals"), where("to", "==", user.uid)),
@@ -335,13 +499,17 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
     )
   );
 
-  // Listen for in-room live chat
+  // In-room live chat listener
   unsubs.push(
     onSnapshot(
       query(collection(db, "videoRooms", code, "messages"), orderBy("at"), limitToLast(60)),
       (snap) => {
         const box = $("vcMsgs");
         if (!box) return;
+        if (snap.empty) {
+          box.replaceChildren(el("p", { className: "sf-muted", textContent: "No call messages yet." }));
+          return;
+        }
         box.replaceChildren(
           ...snap.docs.map((d) => {
             const m = d.data();
@@ -354,16 +522,28 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
         );
         box.scrollTop = box.scrollHeight;
       },
-      () => {}
+      (err) => {
+        const box = $("vcMsgs");
+        if (!box) return;
+        if (err?.code === "permission-denied") {
+          box.replaceChildren(el("p", { className: "sf-muted", textContent: "⚠ In-call chat blocked by Firestore rules. Admin: re-publish firestore.rules in Firebase Console." }));
+        }
+      }
     )
   );
 }
 
-async function leaveCall() {
+async function leaveCall(updateInvite = true) {
   unsubs.forEach((u) => u());
   unsubs = [];
+  outgoingInviteUnsub?.();
+  outgoingInviteUnsub = null;
   clearInterval(heartbeat);
   heartbeat = null;
+  if (updateInvite && activeInviteId) {
+    updateDoc(doc(db, "callInvites", activeInviteId), { status: "ended", updatedAt: Date.now() }).catch(() => {});
+    activeInviteId = null;
+  }
   if (activeCode && user) {
     deleteDoc(doc(db, "videoRooms", activeCode, "peers", user.uid)).catch(() => {});
   }
@@ -387,9 +567,32 @@ $("vcMicBtn")?.addEventListener("click", () => {
   updatePeerState();
 });
 
-$("vcCamBtn")?.addEventListener("click", () => {
+$("vcCamBtn")?.addEventListener("click", async () => {
   const tracks = localStream?.getVideoTracks() || [];
-  if (!tracks.length) return;
+  if (!tracks.length) {
+    // Allow upgrading a Voice call → Video call dynamically!
+    try {
+      const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const vt = camStream.getVideoTracks()[0];
+      if (!localStream) localStream = camStream;
+      else localStream.addTrack(vt);
+      isCamOff = false;
+      activeCallType = "video";
+      peers.forEach((rec) => rec.pc.addTrack(vt, localStream));
+      const localTile = document.querySelector(`.vc-tile[data-uid="${CSS.escape(user?.uid || "")}"]`);
+      if (localTile) {
+        const vid = localTile.querySelector("video");
+        if (vid) vid.srcObject = localStream;
+        localTile.classList.add("has-video");
+        localTile.classList.remove("is-voice");
+      }
+      syncControlLabels();
+      updatePeerState();
+    } catch {
+      alert("Could not turn on camera — check browser permissions.");
+    }
+    return;
+  }
   isCamOff = !isCamOff;
   tracks.forEach((t) => (t.enabled = !isCamOff));
   document.querySelector(`.vc-tile[data-uid="${CSS.escape(user?.uid || "")}"]`)?.classList.toggle("has-video", !isCamOff || isSharing);
@@ -435,7 +638,7 @@ $("vcShareBtn")?.addEventListener("click", async () => {
   } catch {}
 });
 
-$("vcLeaveBtn")?.addEventListener("click", leaveCall);
+$("vcLeaveBtn")?.addEventListener("click", () => leaveCall(true));
 $("vcToggleChatBtn")?.addEventListener("click", () => {
   chatOpen = !chatOpen;
   $("vcChatPanel").hidden = !chatOpen;
@@ -459,7 +662,11 @@ async function sendRoomMsg() {
     });
   } catch (e) {
     input.value = text;
-    alert("Chat failed: " + (e.code || e.message));
+    if (e?.code === "permission-denied") {
+      showPermAlert("⚠ Chat permission denied. Re-publish firestore.rules in Firebase Console.");
+    } else {
+      alert("Chat failed: " + (e.code || e.message));
+    }
   }
 }
 $("vcChatSend")?.addEventListener("click", sendRoomMsg);
@@ -467,31 +674,96 @@ $("vcChatInput")?.addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); sendRoomMsg(); }
 });
 
+/* START OUTGOING 1-ON-1 CALL WITH POPUP INVITE */
+async function startFriendCall(friendshipId, otherUid, otherName, callType = "video") {
+  if (!user || !friendshipId || !otherUid) return;
+  await loadIdentity();
+  const code = `f_${friendshipId}`;
+  try {
+    const invRef = await addDoc(collection(db, "callInvites"), {
+      from: user.uid,
+      to: otherUid,
+      friendshipId,
+      roomCode: code,
+      callType: callType === "voice" ? "voice" : "video",
+      fromName: myName,
+      fromIcon: myIcon,
+      status: "ringing",
+      at: Date.now()
+    });
+    activeInviteId = invRef.id;
+    outgoingInviteUnsub?.();
+    outgoingInviteUnsub = onSnapshot(invRef, (snap) => {
+      const d = snap.data();
+      if (!d) return;
+      if (d.status === "declined") {
+        window.sfNotify?.showToast?.("Call Declined", `${otherName || "Friend"} declined your call.`);
+        leaveCall(false);
+      } else if (d.status === "accepted") {
+        setStatus("Answered • Connecting...");
+      }
+    });
+    setTimeout(() => {
+      if (activeInviteId === invRef.id && peers.size === 0) {
+        updateDoc(invRef, { status: "missed", updatedAt: Date.now() }).catch(() => {});
+      }
+    }, 45000);
+  } catch (e) {
+    console.warn("[VideoCall] invite failed:", e);
+  }
+  return joinVideoRoom(code, `${callType === "voice" ? "Voice" : "Video"} Call • ${otherName || "Friend"}`, {
+    isNew: false,
+    isPublic: false,
+    callType,
+    allowedUsers: [user.uid, otherUid]
+  });
+}
+
 window.addEventListener("beforeunload", () => {
   if (activeCode && user) {
     deleteDoc(doc(db, "videoRooms", activeCode, "peers", user.uid)).catch(() => {});
   }
+  if (activeInviteId) {
+    updateDoc(doc(db, "callInvites", activeInviteId), { status: "ended", updatedAt: Date.now() }).catch(() => {});
+  }
 });
 
 onAuthStateChanged(getAuth(getApp()), (u) => {
+  inviteUnsub?.();
+  inviteUnsub = null;
+  hideIncomingPopup();
   user = u;
-  if (!u && activeCode) leaveCall();
+  if (!u) {
+    if (activeCode) leaveCall(false);
+    return;
+  }
+
+  // Listen for incoming voice & video call invites!
+  inviteUnsub = onSnapshot(
+    query(collection(db, "callInvites"), where("to", "==", u.uid), where("status", "==", "ringing")),
+    (snap) => {
+      const fresh = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((inv) => Date.now() - Number(inv.at || 0) < 60000)
+        .sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
+      if (fresh.length) {
+        if (!pendingIncoming || pendingIncoming.id !== fresh[0].id) showIncomingPopup(fresh[0]);
+      } else if (pendingIncoming) {
+        hideIncomingPopup();
+      }
+    },
+    () => {}
+  );
 });
 
 window.sfVideoCall = {
-  createRoom: (name, isPublic = false) => {
+  createRoom: (name, isPublic = false, callType = "video") => {
     const code = crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
-    return joinVideoRoom(code, name || "Study Room", { isNew: true, isPublic });
+    return joinVideoRoom(code, name || "Study Room", { isNew: true, isPublic, callType });
   },
   joinRoom: (code, name = "Study Room", opts = {}) =>
     joinVideoRoom(String(code || "").trim().toUpperCase(), name, opts),
-  startFriendCall: (friendshipId, otherUid, otherName) => {
-    const code = `f_${friendshipId}`;
-    return joinVideoRoom(code, `Call with ${otherName || "Friend"}`, {
-      isNew: false,
-      isPublic: false,
-      allowedUsers: [user?.uid, otherUid].filter(Boolean)
-    });
-  },
-  leave: leaveCall
+  startFriendCall,
+  startVoiceCall: (friendshipId, otherUid, otherName) => startFriendCall(friendshipId, otherUid, otherName, "voice"),
+  leave: () => leaveCall(true)
 };

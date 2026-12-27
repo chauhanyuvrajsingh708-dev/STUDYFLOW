@@ -17,13 +17,63 @@ import {
 const db = getFirestore(getApp());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-const SEEN_KEY = "sf_notif_seen_at";
-const getSeen = () => Number(localStorage.getItem(SEEN_KEY) || 0);
-const markAllRead = () => {
-  localStorage.setItem(SEEN_KEY, String(Date.now()));
+const READ_KEY = "sf_notif_read_ids";
+const DISMISSED_KEY = "sf_notif_dismissed_ids";
+
+function loadIdSet(key) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(key) || "[]");
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+function saveIdSet(key, set) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set].slice(-400)));
+  } catch {}
+}
+
+let readIds = loadIdSet(READ_KEY);
+let dismissedIds = loadIdSet(DISMISSED_KEY);
+
+function markOneRead(id) {
+  if (!id) return;
+  readIds.add(String(id));
+  saveIdSet(READ_KEY, readIds);
+  chatAlerts = chatAlerts.map((c) => (String(c.id) === String(id) ? { ...c, unread: false } : c));
+  drawAll();
+}
+
+function dismissOne(id) {
+  if (!id) return;
+  dismissedIds.add(String(id));
+  readIds.add(String(id));
+  saveIdSet(DISMISSED_KEY, dismissedIds);
+  saveIdSet(READ_KEY, readIds);
+  chatAlerts = chatAlerts.filter((c) => String(c.id) !== String(id));
+  drawAll();
+}
+
+function markAllRead() {
+  buildUnifiedItems().forEach((item) => readIds.add(String(item.id)));
+  saveIdSet(READ_KEY, readIds);
   chatAlerts = chatAlerts.map((c) => ({ ...c, unread: false }));
   drawAll();
-};
+  showToast("✓ All Caught Up", "Every notification marked as read.");
+}
+
+function clearAllNotifications() {
+  buildUnifiedItems().forEach((item) => {
+    dismissedIds.add(String(item.id));
+    readIds.add(String(item.id));
+  });
+  saveIdSet(DISMISSED_KEY, dismissedIds);
+  saveIdSet(READ_KEY, readIds);
+  chatAlerts = [];
+  drawAll();
+  showToast("🗑 Cleared", "All notifications cleared.");
+}
 
 const formatTime = (ms) => {
   if (!ms) return "";
@@ -43,7 +93,7 @@ let isAdmin = false;
 let adminProfile = { name: "Developer", icon: "🛠️" };
 let news = [];
 let requests = [];
-let chatAlerts = []; // [{ id, title, text, at, unread, friendshipId, otherUid, otherName, page }]
+let chatAlerts = [];
 let seenMsgIds = new Set();
 let stops = [];
 let chatStops = new Map();
@@ -57,10 +107,7 @@ document.body.append(toastWrap);
 
 function showToast(title, body, onClick = null) {
   const t = el("div", { className: "sf-toast" });
-  t.append(
-    el("strong", { textContent: title }),
-    el("span", { textContent: body })
-  );
+  t.append(el("strong", { textContent: title }), el("span", { textContent: body }));
   if (onClick) {
     t.style.cursor = "pointer";
     t.onclick = () => { t.remove(); onClick(); };
@@ -70,13 +117,13 @@ function showToast(title, body, onClick = null) {
   setTimeout(() => {
     t.classList.remove("show");
     setTimeout(() => t.remove(), 300);
-  }, 5000);
+  }, 4200);
 }
 
 /* BROWSER / BACKGROUND NOTIFICATIONS */
 function getPermStatus() {
   if (!("Notification" in window)) return "unsupported";
-  return Notification.permission; // "granted" | "denied" | "default"
+  return Notification.permission;
 }
 
 async function fireSystemNotification(title, body, hash = "#notifications") {
@@ -121,8 +168,8 @@ function updatePermUI() {
 }
 
 function pushChatAlert({ id, title, text, at, friendshipId, otherUid, otherName, page: targetPage }) {
-  const key = id || `${title}|${at}`;
-  if (seenMsgIds.has(key)) return;
+  const key = `chat_${id || `${title}|${at}`}`;
+  if (seenMsgIds.has(key) || dismissedIds.has(key)) return;
   seenMsgIds.add(key);
 
   const alertObj = {
@@ -131,16 +178,17 @@ function pushChatAlert({ id, title, text, at, friendshipId, otherUid, otherName,
     title,
     text,
     at: at || Date.now(),
-    unread: true,
+    unread: !readIds.has(key),
     friendshipId: friendshipId || null,
     otherUid: otherUid || null,
     otherName: otherName || title,
     page: targetPage || "friends"
   };
-  chatAlerts = [alertObj, ...chatAlerts].slice(0, 30);
+  chatAlerts = [alertObj, ...chatAlerts].slice(0, 35);
   drawAll();
 
   const openFn = () => {
+    markOneRead(key);
     if (friendshipId && window.sfFriends?.openChatById) {
       window.sfFriends.openChatById(friendshipId, otherName || title, otherUid);
     } else {
@@ -171,13 +219,16 @@ if (page) {
   hWrap.append(
     el("p", { className: "eyebrow", textContent: "STAY UPDATED" }),
     el("h1", { textContent: "Notifications" }),
-    el("p", { textContent: "Developer updates, chat messages, friend requests, and study reminders — all in one box." })
+    el("p", { textContent: "Tap any message to mark it read, remove individual alerts, or clear everything at once." })
   );
-  const markBtn = el("button", { type: "button", className: "sound-pill-mini", id: "ntMarkRead", textContent: "Mark all read" });
+  const headBtns = el("div", { className: "sf-row", style: "margin-top:0" });
+  const markBtn = el("button", { type: "button", className: "sound-pill-mini", id: "ntMarkRead", textContent: "✓ Mark all read" });
   markBtn.onclick = markAllRead;
-  head.append(hWrap, markBtn);
+  const clearBtn = el("button", { type: "button", className: "sound-pill-mini nt-danger-btn", id: "ntClearAll", textContent: "🗑 Clear all" });
+  clearBtn.onclick = clearAllNotifications;
+  headBtns.append(markBtn, clearBtn);
+  head.append(hWrap, headBtns);
 
-  // Background Notification Permissions Card
   const permCard = el("div", { className: "sf-card nt-perm-card" });
   const permInfo = el("div");
   permInfo.append(
@@ -193,7 +244,7 @@ if (page) {
       const res = await Notification.requestPermission();
       updatePermUI();
       if (res === "granted") {
-        fireSystemNotification("StudyFlow Alerts Enabled!", "You'll now get chat, friend request & developer updates.", "#notifications");
+        fireSystemNotification("StudyFlow Alerts Enabled!", "You'll now get chat, call & developer updates.", "#notifications");
       }
     } catch {}
   };
@@ -214,6 +265,7 @@ if (page) {
   const filterBar = el("div", { className: "sf-row sf-filter-row", id: "ntFilters" });
   [
     ["all", "All"],
+    ["unread", "Unread"],
     ["chat", "Chats"],
     ["dev", "Developer"],
     ["friends", "Friends"],
@@ -267,18 +319,11 @@ popSendBtn.onclick = async () => {
   const text = popInput.value.trim();
   if (!text) return;
   popSendBtn.disabled = true;
-  try {
-    await sendAnnouncement(text);
-    popInput.value = "";
-  } catch (e) {
-    alert("Not sent: " + (e.code || e.message));
-  } finally {
-    popSendBtn.disabled = false;
-  }
+  try { await sendAnnouncement(text); popInput.value = ""; }
+  catch (e) { alert("Not sent: " + (e.code || e.message)); }
+  finally { popSendBtn.disabled = false; }
 };
-popInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { e.preventDefault(); popSendBtn.click(); }
-});
+popInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); popSendBtn.click(); } });
 
 async function loadAdminIdentity() {
   if (!user) return;
@@ -293,11 +338,9 @@ async function loadAdminIdentity() {
       name: String(p.name || u.username || user.displayName || "Developer").slice(0, 40),
       icon: String(p.icon || "🛠️").slice(0, 16)
     };
-  } catch {
-    adminProfile = { name: "Developer", icon: "🛠️" };
-  }
+  } catch { adminProfile = { name: "Developer", icon: "🛠️" }; }
   const meta = document.getElementById("ntAdminMeta");
-  if (meta) meta.textContent = `Posting as ${adminProfile.icon} ${adminProfile.name} (your name appears with the notification).`;
+  if (meta) meta.textContent = `Posting as ${adminProfile.icon} ${adminProfile.name}.`;
 }
 
 async function sendAnnouncement(text) {
@@ -315,21 +358,20 @@ function getPendingTasksCount() {
   try {
     const list = JSON.parse(localStorage.getItem("sf_tasks")) || [];
     return list.filter((t) => !t.done).length;
-  } catch {
-    return 0;
-  }
+  } catch { return 0; }
 }
 
 function buildUnifiedItems() {
-  const seenAt = getSeen();
   const list = [];
 
-  // Incoming chat message notifications
   chatAlerts.forEach((c) => {
+    const id = String(c.id);
+    if (dismissedIds.has(id)) return;
     list.push({
+      id,
       kind: "chat",
       at: c.at,
-      unread: Boolean(c.unread),
+      unread: c.unread && !readIds.has(id),
       icon: "💬",
       title: c.title,
       badge: "Chat",
@@ -338,12 +380,14 @@ function buildUnifiedItems() {
     });
   });
 
-  // Developer notifications (with developer name + icon)
   news.forEach((n) => {
+    const id = `dev_${n.id}`;
+    if (dismissedIds.has(id)) return;
     list.push({
+      id,
       kind: "dev",
       at: Number(n.at || 0),
-      unread: Number(n.at || 0) > seenAt,
+      unread: !readIds.has(id),
       icon: n.authorIcon || "🛠️",
       title: n.authorName || "StudyFlow Team",
       badge: "Developer",
@@ -352,32 +396,37 @@ function buildUnifiedItems() {
     });
   });
 
-  // Friend requests
   requests.forEach((req) => {
+    const id = `req_${req.id}`;
+    if (dismissedIds.has(id)) return;
     list.push({
+      id,
       kind: "friends",
       at: Number(req.at || Date.now()),
-      unread: true,
+      unread: !readIds.has(id),
       icon: "👥",
       title: `Friend request from ${req.fromName}`,
-      badge: "Friend Request",
+      badge: "Request",
       text: `@${req.fromName} wants to study together with you.`,
       req
     });
   });
 
-  // Pending tasks reminder
   const pending = getPendingTasksCount();
   if (pending > 0) {
-    list.push({
-      kind: "tasks",
-      at: 0,
-      unread: false,
-      icon: "📝",
-      title: `${pending} pending task${pending === 1 ? "" : "s"}`,
-      badge: "Planner",
-      text: "Tap to open Today's Planner and check them off."
-    });
+    const id = `tasks_${new Date().toISOString().slice(0, 10)}_${pending}`;
+    if (!dismissedIds.has(id)) {
+      list.push({
+        id,
+        kind: "tasks",
+        at: 0,
+        unread: !readIds.has(id),
+        icon: "📝",
+        title: `${pending} pending task${pending === 1 ? "" : "s"}`,
+        badge: "Planner",
+        text: "Tap to open Today's Planner and check them off."
+      });
+    }
   }
 
   return list.sort((a, b) => {
@@ -387,18 +436,20 @@ function buildUnifiedItems() {
 }
 
 function renderNotifCard(item, compact = false) {
-  const card = el("div", { className: `nt-item nt-${item.kind}` + (item.unread ? " unread" : "") + (compact ? " compact" : "") });
+  const card = el("div", {
+    className: `nt-item nt-${item.kind}` + (item.unread ? " unread" : " is-read") + (compact ? " compact" : "")
+  });
   const top = el("div", { className: "nt-item-top" });
   const who = el("div", { className: "nt-author" });
   who.append(el("span", { className: "nt-icon", textContent: item.icon }));
 
   if (item.authorUid && window.openUserProfile) {
     const authorBtn = el("button", { type: "button", className: "nt-author-btn", textContent: item.title });
-    authorBtn.onclick = () => { box.hidden = true; window.openUserProfile(item.authorUid, item.title); };
+    authorBtn.onclick = (e) => { e.stopPropagation(); markOneRead(item.id); box.hidden = true; window.openUserProfile(item.authorUid, item.title); };
     who.append(authorBtn);
   } else if (item.req && window.openUserProfile) {
     const authorBtn = el("button", { type: "button", className: "nt-author-btn", textContent: item.title });
-    authorBtn.onclick = () => { box.hidden = true; window.openUserProfile(item.req.from, item.req.fromName); };
+    authorBtn.onclick = (e) => { e.stopPropagation(); markOneRead(item.id); box.hidden = true; window.openUserProfile(item.req.from, item.req.fromName); };
     who.append(authorBtn);
   } else {
     who.append(el("strong", { textContent: item.title }));
@@ -407,39 +458,50 @@ function renderNotifCard(item, compact = false) {
   const meta = el("div", { className: "nt-meta" });
   meta.append(el("span", { className: `nt-tag nt-tag-${item.kind}`, textContent: item.badge }));
   if (item.at > 0) meta.append(el("small", { className: "sf-muted", textContent: formatTime(item.at) }));
+
+  // Individual Read + Remove buttons!
+  const itemCtrls = el("div", { className: "nt-item-ctrls" });
+  if (item.unread) {
+    const readBtn = el("button", { type: "button", className: "nt-ctrl-btn", textContent: "✓", title: "Mark as read" });
+    readBtn.onclick = (e) => { e.stopPropagation(); markOneRead(item.id); };
+    itemCtrls.append(readBtn);
+  }
+  const delBtn = el("button", { type: "button", className: "nt-ctrl-btn nt-del-btn", textContent: "×", title: "Remove notification" });
+  delBtn.onclick = (e) => { e.stopPropagation(); dismissOne(item.id); };
+  itemCtrls.append(delBtn);
+  meta.append(itemCtrls);
+
   top.append(who, meta);
   card.append(top, el("p", { className: "nt-text", textContent: item.text }));
+
+  card.style.cursor = "pointer";
+  card.onclick = () => {
+    markOneRead(item.id);
+    if (item.kind === "chat" && item.chat) {
+      box.hidden = true;
+      if (item.chat.friendshipId && window.sfFriends?.openChatById) {
+        window.sfFriends.openChatById(item.chat.friendshipId, item.chat.otherName, item.chat.otherUid);
+      } else window.sfApp?.navigate(item.chat.page || "friends");
+    } else if (item.kind === "tasks") {
+      box.hidden = true;
+      window.sfApp?.navigate("planner");
+    }
+  };
 
   if (item.kind === "friends" && item.req) {
     const actions = el("div", { className: "sf-row nt-actions" });
     const acceptBtn = el("button", { type: "button", className: "sound-pill-mini nt-accept", textContent: "Accept" });
     const declineBtn = el("button", { type: "button", className: "sound-pill-mini", textContent: "Decline" });
-    acceptBtn.onclick = () => window.sfFriends?.acceptRequest(item.req.id);
-    declineBtn.onclick = () => window.sfFriends?.declineOrRemove(item.req.id, item.req.fromName, true);
+    acceptBtn.onclick = (e) => { e.stopPropagation(); markOneRead(item.id); window.sfFriends?.acceptRequest(item.req.id); };
+    declineBtn.onclick = (e) => { e.stopPropagation(); dismissOne(item.id); window.sfFriends?.declineOrRemove(item.req.id, item.req.fromName, true); };
     actions.append(acceptBtn, declineBtn);
     card.append(actions);
-  } else if (item.kind === "chat" && item.chat) {
-    card.style.cursor = "pointer";
-    card.onclick = () => {
-      item.chat.unread = false;
-      box.hidden = true;
-      drawAll();
-      if (item.chat.friendshipId && window.sfFriends?.openChatById) {
-        window.sfFriends.openChatById(item.chat.friendshipId, item.chat.otherName, item.chat.otherUid);
-      } else {
-        window.sfApp?.navigate(item.chat.page || "friends");
-      }
-    };
-  } else if (item.kind === "tasks") {
-    card.style.cursor = "pointer";
-    card.onclick = () => { box.hidden = true; window.sfApp?.navigate("planner"); };
   }
   return card;
 }
 
 function updateBadges() {
-  const unreadChats = chatAlerts.filter((c) => c.unread).length;
-  const unread = unreadChats + requests.length + news.filter((n) => Number(n.at || 0) > getSeen()).length;
+  const unread = buildUnifiedItems().filter((i) => i.unread).length;
   bell.textContent = unread ? `🔔 ${unread}` : "🔔";
   ["navNotifBadge", "topbarNotifBadge"].forEach((id) => {
     const b = document.getElementById(id);
@@ -452,13 +514,19 @@ function updateBadges() {
 function drawPopup() {
   const items = buildUnifiedItems();
   const head = el("div", { className: "nt-pop-head" });
-  const viewAll = el("button", { type: "button", className: "nt-link-btn", textContent: "View all →" });
+  const headActs = el("div", { style: "display:flex;gap:8px;align-items:center" });
+  const mrBtn = el("button", { type: "button", className: "nt-link-btn", textContent: "Read all" });
+  mrBtn.onclick = (e) => { e.stopPropagation(); markAllRead(); };
+  const clBtn = el("button", { type: "button", className: "nt-link-btn", textContent: "Clear" });
+  clBtn.onclick = (e) => { e.stopPropagation(); clearAllNotifications(); };
+  const viewAll = el("button", { type: "button", className: "nt-link-btn", textContent: "All →" });
   viewAll.onclick = () => { box.hidden = true; window.sfApp?.navigate("notifications"); };
-  head.append(el("b", { textContent: "Notifications" }), viewAll);
+  headActs.append(mrBtn, clBtn, viewAll);
+  head.append(el("b", { textContent: "Notifications" }), headActs);
 
   const listWrap = el("div", { className: "nt-pop-list" });
-  if (!items.length) listWrap.append(el("p", { className: "sf-muted", textContent: "Nothing new right now." }));
-  else items.slice(0, 7).forEach((item) => listWrap.append(renderNotifCard(item, true)));
+  if (!items.length) listWrap.append(el("p", { className: "sf-muted", textContent: "All clear! No notifications." }));
+  else items.slice(0, 8).forEach((item) => listWrap.append(renderNotifCard(item, true)));
 
   box.replaceChildren(head, ...(isAdmin ? [popSend] : []), listWrap);
 }
@@ -469,9 +537,11 @@ function drawPage() {
   const feed = document.getElementById("ntPageFeed");
   if (!feed) return;
   const all = buildUnifiedItems();
-  const filtered = pageFilter === "all" ? all : all.filter((i) => i.kind === pageFilter);
+  const filtered = pageFilter === "all" ? all
+    : pageFilter === "unread" ? all.filter((i) => i.unread)
+    : all.filter((i) => i.kind === pageFilter);
   if (!filtered.length) {
-    feed.replaceChildren(el("div", { className: "sf-card sf-empty", textContent: "No notifications in this category yet." }));
+    feed.replaceChildren(el("div", { className: "sf-card sf-empty", textContent: pageFilter === "unread" ? "No unread notifications! 🎉" : "No notifications in this category." }));
     return;
   }
   feed.replaceChildren(...filtered.map((item) => renderNotifCard(item, false)));
@@ -488,8 +558,6 @@ bell.onclick = () => {
   if (!box.hidden) {
     const aiBox = document.getElementById("aiBox");
     if (aiBox) aiBox.hidden = true;
-    localStorage.setItem(SEEN_KEY, String(Date.now()));
-    chatAlerts = chatAlerts.map((c) => ({ ...c, unread: false }));
   }
   drawAll();
 };
@@ -498,7 +566,6 @@ document.addEventListener("click", (e) => {
   if (!box.hidden && !wrap.contains(e.target)) box.hidden = true;
 });
 
-// Watch developer announcements
 onSnapshot(
   query(collection(db, "announcements"), orderBy("at", "desc"), limit(25)),
   (s) => {
@@ -538,10 +605,11 @@ function syncChatListeners(acceptedFriendships, myUid) {
           if (m.from === myUid) return;
           const msgAt = Number(m.at || 0);
           if (msgAt < appStartedAt - 5000) return;
+          const preview = m.text || (m.type === "image" ? "📷 Photo" : m.type === "video" ? "🎬 Video" : m.type === "audio" ? "🎤 Voice note" : `📄 ${m.fileName || "Document"}`);
           pushChatAlert({
             id: chg.doc.id,
             title: otherName || "Friend",
-            text: m.text || "",
+            text: preview,
             at: msgAt,
             friendshipId: f.id,
             otherUid,
@@ -591,10 +659,8 @@ window.addEventListener("sf:profile-updated", () => { if (isAdmin) loadAdminIden
 window.addEventListener("sf:page-change", (e) => {
   if (e.detail?.page === "notifications") {
     updatePermUI();
-    localStorage.setItem(SEEN_KEY, String(Date.now()));
-    chatAlerts = chatAlerts.map((c) => ({ ...c, unread: false }));
     drawAll();
   }
 });
 
-window.sfNotify = { refresh: drawAll, pushChatAlert, showToast };
+window.sfNotify = { refresh: drawAll, pushChatAlert, showToast, markAllRead, clearAllNotifications };

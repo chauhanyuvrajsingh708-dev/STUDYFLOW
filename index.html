@@ -18,10 +18,31 @@
   <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=8">
+ <link rel="stylesheet" href="style.css?v=10">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
+  <!-- ANIMATED BRAND PRELOADER -->
+  <div id="sfPreloader" class="sf-preloader" aria-hidden="true">
+    <div class="sf-pre-inner">
+      <div class="sf-pre-logo">
+        <span class="sf-pre-ring"></span>
+        <svg viewBox="0 0 64 64" class="sf-pre-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sfPreGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="52" height="52" rx="16" fill="url(#sfPreGrad)" fill-opacity="0.18" stroke="url(#sfPreGrad)" stroke-width="2.5"/>
+          <path d="M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2L32 14Z" fill="url(#sfPreGrad)"/>
+        </svg>
+      </div>
+      <div class="sf-pre-word">✦ StudyFlow<span>.</span></div>
+      <div class="sf-pre-track"><div class="sf-pre-bar"></div></div>
+    </div>
+  </div>
+
   <!-- ANIMATED MULTI-THEME BACKGROUND -->
   <div class="animated-bg" aria-hidden="true">
     <canvas id="bgCanvas"></canvas>
@@ -172,21 +193,24 @@
       <p class="nav-label">WORKSPACE</p>
 
       <nav id="mainNav">
+        <a href="#profile" data-page-link="profile" class="nav-profile-top">☺ My Profile</a>
+        <span class="nav-group-label">STUDY</span>
         <a class="active" href="#dashboard" data-page-link="dashboard">⌂ Dashboard</a>
-        <a href="#planner" data-page-link="planner">▦ My Planner</a>
-        <a href="#subjects" data-page-link="subjects">▤ Subjects & Syllabus</a>
-        <a href="#revise" data-page-link="revise">🔁 Revise & Cards</a>
+        <a href="#planner" data-page-link="planner">▦ Planner</a>
+        <a href="#subjects" data-page-link="subjects">▤ Subjects & Cards</a>
+        <a href="#revise" data-page-link="revise">🔁 Revise & Sheets</a>
         <a href="#focus" data-page-link="focus">◷ Focus Room</a>
+        <span class="nav-group-label">AI & PROGRESS</span>
+        <a href="#guide" data-page-link="guide">🧭 Guide & Plans</a>
         <a href="#analytics" data-page-link="analytics">▥ Analytics</a>
         <a href="#calendar" data-page-link="calendar">▦ Calendar</a>
-        <a href="#guide" data-page-link="guide">🧭 Study Guide</a>
+        <a href="#notes" data-page-link="notes">✎ Notes</a>
+        <span class="nav-group-label">COMMUNITY</span>
         <a href="#friends" data-page-link="friends">👥 Friends</a>
         <a href="#leaderboard" data-page-link="leaderboard">🏆 Leaderboard</a>
-        <a href="#notifications" data-page-link="notifications">🔔 Notifications <span id="navNotifBadge" class="nav-badge" hidden>0</span></a>
+        <a href="#notifications" data-page-link="notifications">🔔 Alerts <span id="navNotifBadge" class="nav-badge" hidden>0</span></a>
         <a href="#reviews" data-page-link="reviews">⭐ Reviews</a>
-        <a href="#profile" data-page-link="profile">☺ Profile</a>
-        <a href="#notes" data-page-link="notes">✎ My Notes</a>
-        <a href="#ai-assistant" id="aiNavLink">✦ AI Study Assistant</a>
+        <a href="#ai-assistant" id="aiNavLink" class="nav-ai-pill">✦ Ask Study AI</a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -285,16 +309,18 @@
         </div>
       </button>
 
-      <div class="quick-nav-grid" id="dashboardQuickNav">
-        <button type="button" class="quick-nav-card" data-go-page="planner"><span>▦</span><strong>My Planner</strong><small>Daily tasks & priorities</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="revise"><span>🔁</span><strong>Revise & Cards</strong><small>Flashcards, SRS & quiz</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="guide"><span>🧭</span><strong>Study Guide</strong><small>Personal mentor & plans</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="focus"><span>◷</span><strong>Focus Room</strong><small>Timer, sounds & video</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="friends"><span>👥</span><strong>Friends</strong><small>Chat & video calls</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="leaderboard"><span>🏆</span><strong>Leaderboard</strong><small>Weekly XP & rankings</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="reviews"><span>⭐</span><strong>Reviews</strong><small>Rate & review StudyFlow</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="notifications"><span>🔔</span><strong>Notifications</strong><small>Chats & dev updates</small></button>
-        <button type="button" class="quick-nav-card" data-go-page="profile"><span>☺</span><strong>My Profile</strong><small>Edit bio, name & avatar</small></button>
+      <div class="quick-nav-grid quick-nav-clean" id="dashboardQuickNav">
+        <button type="button" class="quick-nav-card" data-go-page="planner"><span>▦</span><strong>Today's Planner</strong><small>Tasks & daily goals</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="revise"><span>🔁</span><strong>Revise & Sheets</strong><small>Cards, formulas & quiz</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="guide"><span>🧭</span><strong>Guide & Plans AI</strong><small>Mentor & datesheets</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="focus"><span>◷</span><strong>Focus Room</strong><small>Timer, sounds & calls</small></button>
+      </div>
+      <div class="quick-secondary-row">
+        <button type="button" class="sound-pill" data-go-page="subjects">▤ Subjects & Syllabus</button>
+        <button type="button" class="sound-pill" data-go-page="friends">👥 Friends & Chat</button>
+        <button type="button" class="sound-pill" data-go-page="leaderboard">🏆 Leaderboard</button>
+        <button type="button" class="sound-pill" data-go-page="reviews">⭐ Reviews</button>
+        <button type="button" class="sound-pill" data-go-page="profile">☺ My Profile</button>
       </div>
       </section>
 
@@ -404,11 +430,20 @@
               <div class="sound-pills" id="soundPills">
                 <button type="button" class="sound-pill active" data-sound="none">🔇 Off</button>
                 <button type="button" class="sound-pill" data-sound="rain">🌧 Rain</button>
-                <button type="button" class="sound-pill" data-sound="brown">🌊 Deep Focus</button>
+                <button type="button" class="sound-pill" data-sound="brown">🌊 Brown Noise</button>
+                <button type="button" class="sound-pill" data-sound="pink">🌸 Pink Noise</button>
                 <button type="button" class="sound-pill" data-sound="white">🌬 White Noise</button>
-                <button type="button" class="sound-pill" data-sound="pink">🌸 Pink</button>
-                <button type="button" class="sound-pill" data-sound="ocean">🏖 Ocean</button>
-                <button type="button" class="sound-pill" data-sound="wind">🍃 Wind</button>
+                <button type="button" class="sound-pill" data-sound="ocean">🏖 Ocean Waves</button>
+                <button type="button" class="sound-pill" data-sound="wind">🍃 Forest Wind</button>
+                <button type="button" class="sound-pill" data-sound="fireplace">🔥 Fireplace</button>
+                <button type="button" class="sound-pill" data-sound="cafe">☕ Soft Cafe</button>
+                <button type="button" class="sound-pill" data-sound="library">📚 Library</button>
+                <button type="button" class="sound-pill" data-sound="binaural40">🧠 40Hz Gamma</button>
+                <button type="button" class="sound-pill" data-sound="alpha10">😌 10Hz Alpha</button>
+                <button type="button" class="sound-pill" data-sound="beta16">⚡ 16Hz Beta</button>
+                <button type="button" class="sound-pill" data-sound="theta6">🌙 6Hz Theta</button>
+                <button type="button" class="sound-pill" data-sound="pad">🎵 Study Pad</button>
+                <button type="button" class="sound-pill" data-sound="chimes">🎐 Bowl Chimes</button>
                 <button type="button" class="sound-pill" data-sound="fan">🌀 Fan</button>
                 <button type="button" class="sound-pill" data-sound="custom">🎚 Custom Hz</button>
               </div>
@@ -489,7 +524,7 @@
 
         <div class="analytics-panel">
           <h2>Weekly Productivity</h2>
-          <p>Your task completion throughout the week.</p>
+          <p id="weeklySummaryText">Your task completion throughout the week.</p>
           <div id="weeklyChart" class="weekly-chart"></div>
         </div>
 
@@ -770,17 +805,18 @@
       document.documentElement.classList.add("studyflow-native");
     }
   </script>
-  <script type="module" src="xp.js?v=1"></script>
-  <script type="module" src="script.js?v=11"></script>
-  <script type="module" src="flashcards.js?v=2"></script>
-  <script type="module" src="videocall.js?v=1"></script>
+  <script type="module" src="formatter.js?v=1"></script>
+  <script type="module" src="xp.js?v=2"></script>
+  <script type="module" src="script.js?v=12"></script>
+  <script type="module" src="flashcards.js?v=3"></script>
+  <script type="module" src="videocall.js?v=2"></script>
   <script type="module" src="features.js?v=3"></script>
-  <script type="module" src="friends.js?v=4"></script>
-  <script type="module" src="social.js?v=4"></script>
+  <script type="module" src="friends.js?v=5"></script>
+  <script type="module" src="social.js?v=5"></script>
   <script type="module" src="room.js?v=3"></script>
-  <script type="module" src="notify.js?v=3"></script>
-  <script type="module" src="guide.js?v=1"></script>
-  <script type="module" src="reviews.js?v=1"></script>
-  <script type="module" src="ai.js?v=7"></script>
+  <script type="module" src="notify.js?v=4"></script>
+  <script type="module" src="guide.js?v=2"></script>
+  <script type="module" src="reviews.js?v=2"></script>
+  <script type="module" src="ai.js?v=8"></script>
 </body>
 </html>

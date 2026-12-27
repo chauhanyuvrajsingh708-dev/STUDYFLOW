@@ -595,7 +595,11 @@ function recordTaskCompletion(task) {
 function seedHistoryFromActiveTasks() {
   let changed = false;
   tasks.forEach((t) => {
-    if (!t.done || !t.completedAt) return;
+    if (!t.done) return;
+    if (!t.completedAt) {
+      t.completedAt = t.dueDate ? new Date(t.dueDate + "T12:00:00").getTime() : (Number(t.createdAt) || Date.now());
+      changed = true;
+    }
     const dayKey = getCalendarDateKey(new Date(t.completedAt));
     const wk = getWeekKey(t.completedAt);
     if (!completedDays.includes(dayKey)) { completedDays.push(dayKey); changed = true; }
@@ -612,8 +616,8 @@ function seedHistoryFromActiveTasks() {
     }
     if (!t.counted) {
       t.counted = true;
-      dailyCompletions[dayKey] = Number(dailyCompletions[dayKey] || 0) + 1;
-      weeklyHistory[wk] = Number(weeklyHistory[wk] || 0) + 1;
+      dailyCompletions[dayKey] = Math.max(Number(dailyCompletions[dayKey] || 0) + 1, 1);
+      weeklyHistory[wk] = Math.max(Number(weeklyHistory[wk] || 0) + 1, 1);
       changed = true;
     }
   });
@@ -1205,7 +1209,7 @@ function renderSubjectStats() {
   }).join("") || "<p>Add tasks to see subject progress.</p>";
 }
 
-/* WEEKLY PRODUCTIVITY CHART */
+/* WEEKLY PRODUCTIVITY CHART (INCLUDES ALL STORED + ARCHIVED + ACTIVE TASKS!) */
 
 function renderWeeklyChart() {
   const chart = document.getElementById("weeklyChart");
@@ -1213,22 +1217,38 @@ function renderWeeklyChart() {
 
   const today = new Date();
   const weekData = [];
+  let weeklyTotalDone = 0;
+
+  // Deduplicate completed tasks across both active list & permanent archive by task ID
+  const uniqueByDay = new Map();
+  const addDayEntry = (dayKey, id) => {
+    if (!uniqueByDay.has(dayKey)) uniqueByDay.set(dayKey, new Set());
+    uniqueByDay.get(dayKey).add(String(id));
+  };
+  tasks.forEach((t) => {
+    if (!t.done) return;
+    const ts = t.completedAt || (t.dueDate ? new Date(t.dueDate + "T12:00:00").getTime() : t.createdAt);
+    if (!ts) return;
+    const d = new Date(ts);
+    if (!Number.isNaN(d.getTime())) addDayEntry(getCalendarDateKey(d), t.id);
+  });
+  calendarArchive.forEach((a) => {
+    const ts = a.completedAt || (a.dueDate ? new Date(a.dueDate + "T12:00:00").getTime() : null);
+    if (!ts) return;
+    const d = new Date(ts);
+    if (!Number.isNaN(d.getTime())) addDayEntry(getCalendarDateKey(d), a.id);
+  });
 
   for (let i = 6; i >= 0; i--) {
     const date = new Date(today);
     date.setHours(0, 0, 0, 0);
     date.setDate(today.getDate() - i);
-
-    const nextDate = new Date(date);
-    nextDate.setDate(date.getDate() + 1);
     const dayKey = getCalendarDateKey(date);
 
-    const fromActive = tasks.filter((task) => {
-      if (!task.done || !task.completedAt) return false;
-      const completedDate = new Date(task.completedAt);
-      return completedDate >= date && completedDate < nextDate;
-    }).length;
-    const count = Math.max(Number(dailyCompletions[dayKey] || 0), fromActive);
+    const uniqueCount = uniqueByDay.get(dayKey)?.size || 0;
+    const storedCount = Number(dailyCompletions[dayKey] || 0);
+    const count = Math.max(uniqueCount, storedCount);
+    weeklyTotalDone += count;
 
     weekData.push({
       day: date.toLocaleDateString("en-US", { weekday: "short" }),
@@ -1236,12 +1256,19 @@ function renderWeeklyChart() {
     });
   }
 
-  const maxCount = Math.max(...weekData.map(item => item.count), 1);
+  const best = weekData.reduce((a, b) => (b.count > a.count ? b : a), { day: "—", count: 0 });
+  const sumEl = document.getElementById("weeklySummaryText");
+  if (sumEl) {
+    sumEl.textContent = `${weeklyTotalDone} task${weeklyTotalDone === 1 ? "" : "s"} stored in the last 7 days` +
+      (best.count > 0 ? ` · Best day: ${best.day} (${best.count} done)` : " · Complete a task to light up your chart!");
+  }
 
-  chart.innerHTML = weekData.map(item => `
+  const maxCount = Math.max(...weekData.map((item) => item.count), 1);
+
+  chart.innerHTML = weekData.map((item) => `
     <div class="chart-bar">
       <div class="chart-bar-fill"
-           style="height: ${(item.count / maxCount) * 100}%">
+           style="height: ${item.count > 0 ? Math.max(10, (item.count / maxCount) * 100) : 0}%">
       </div>
       <span>${item.day}</span>
       <small>${item.count}</small>
@@ -1339,6 +1366,7 @@ function renderTasks() {
       }
       saveTasks();
       renderTasks();
+      scheduleCloudSave(true);
       window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, !task.done);
     });
 
@@ -2039,16 +2067,25 @@ updateTimer();
 
 let audioCtx = null;
 let noiseNode = null;
+let extraNodes = [];
+let soundInterval = null;
 let gainNode = null;
 const soundPills = document.querySelectorAll(".sound-pill");
 const soundVolume = document.getElementById("soundVolume");
 
 function stopAmbientSound() {
+  clearInterval(soundInterval);
+  soundInterval = null;
   if (noiseNode) {
     try { noiseNode.stop(); } catch {}
-    noiseNode.disconnect();
+    try { noiseNode.disconnect(); } catch {}
     noiseNode = null;
   }
+  extraNodes.forEach((n) => {
+    try { n.stop?.(); } catch {}
+    try { n.disconnect?.(); } catch {}
+  });
+  extraNodes = [];
 }
 
 function playAmbientSound(type) {
@@ -2065,13 +2102,85 @@ function playAmbientSound(type) {
 
   if (type === "custom") {
     noiseNode = audioCtx.createOscillator();
-    noiseNode.frequency.value = Number(document.getElementById("freqInput").value) || 432;
+    noiseNode.frequency.value = Number(document.getElementById("freqInput")?.value) || 432;
     noiseNode.connect(gainNode);
     noiseNode.start();
     return;
   }
 
-  const bufferSize = audioCtx.sampleRate * 2;
+  // Stereo binaural beats (headphones recommended!)
+  const binauralMap = { binaural40: [200, 240], alpha10: [200, 210], beta16: [200, 216], theta6: [180, 186] };
+  if (binauralMap[type]) {
+    const [fL, fR] = binauralMap[type];
+    const oscL = audioCtx.createOscillator();
+    const oscR = audioCtx.createOscillator();
+    const panL = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+    const panR = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+    const toneGain = audioCtx.createGain();
+    toneGain.gain.value = 0.25;
+    oscL.type = "sine"; oscR.type = "sine";
+    oscL.frequency.value = fL; oscR.frequency.value = fR;
+    toneGain.connect(gainNode);
+    if (panL && panR) {
+      panL.pan.value = -1; panR.pan.value = 1;
+      oscL.connect(panL); panL.connect(toneGain);
+      oscR.connect(panR); panR.connect(toneGain);
+      extraNodes.push(oscL, oscR, panL, panR, toneGain);
+    } else {
+      oscL.connect(toneGain); oscR.connect(toneGain);
+      extraNodes.push(oscL, oscR, toneGain);
+    }
+    oscL.start(); oscR.start();
+    return;
+  }
+
+  // Soft warm ambient chord drone for deep reading
+  if (type === "pad") {
+    const freqs = [130.81, 164.81, 196.0, 246.94]; // Cmaj7
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 420;
+    const padGain = audioCtx.createGain();
+    padGain.gain.value = 0.08;
+    filter.connect(padGain);
+    padGain.connect(gainNode);
+    freqs.forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      o.type = i % 2 === 0 ? "triangle" : "sine";
+      o.frequency.value = f;
+      o.connect(filter);
+      o.start();
+      extraNodes.push(o);
+    });
+    extraNodes.push(filter, padGain);
+    return;
+  }
+
+  // Gentle singing-bowl interval chimes
+  if (type === "chimes") {
+    const ringBowl = () => {
+      if (!audioCtx || !gainNode) return;
+      const now = audioCtx.currentTime;
+      [396, 528, 792].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.14 / (i + 1), now + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 6.5);
+        o.connect(g);
+        g.connect(gainNode);
+        o.start(now);
+        o.stop(now + 6.6);
+      });
+    };
+    ringBowl();
+    soundInterval = setInterval(ringBowl, 14000);
+    return;
+  }
+
+  const bufferSize = audioCtx.sampleRate * 3;
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
   const data = buffer.getChannelData(0);
 
@@ -2089,10 +2198,21 @@ function playAmbientSound(type) {
     } else if (type === "pink" || type === "wind") {
       lastOut = 0.97 * lastOut + 0.03 * white;
       data[i] = type === "pink" ? lastOut * 2.5 + white * 0.08
-        : lastOut * 5 * (0.6 + 0.4 * Math.sin((2 * Math.PI * i) / bufferSize));
+        : lastOut * 5 * (0.55 + 0.45 * Math.sin((2 * Math.PI * i) / bufferSize));
     } else if (type === "ocean") {
       lastOut = (lastOut + 0.02 * white) / 1.02;
-      data[i] = lastOut * 5 * Math.sin((Math.PI * i) / bufferSize) ** 2;
+      data[i] = lastOut * 5.2 * Math.sin((Math.PI * i) / bufferSize) ** 2;
+    } else if (type === "fireplace") {
+      lastOut = (lastOut + 0.03 * white) / 1.03;
+      const crackle = Math.random() < 0.0018 ? (Math.random() * 2 - 1) * 0.95 : 0;
+      data[i] = lastOut * 2.4 + crackle;
+    } else if (type === "cafe") {
+      lastOut = 0.94 * lastOut + 0.06 * white;
+      const murmur = 0.65 + 0.35 * Math.sin((2 * Math.PI * 0.7 * i) / audioCtx.sampleRate) * Math.sin((2 * Math.PI * 1.9 * i) / audioCtx.sampleRate);
+      data[i] = lastOut * 1.8 * murmur;
+    } else if (type === "library") {
+      lastOut = 0.985 * lastOut + 0.015 * white;
+      data[i] = lastOut * 1.15;
     } else if (type === "fan") {
       lastOut = (lastOut + 0.05 * white) / 1.05;
       data[i] = lastOut * 1.5 + 0.08 * Math.sin((2 * Math.PI * 110 * i) / audioCtx.sampleRate);
@@ -2309,10 +2429,43 @@ window.sfApp = {
     if (userEmail && label) userEmail.textContent = label;
   },
   navigate: (page) => setActivePage(page),
+  addTasksBatch: (list) => {
+    if (!Array.isArray(list) || !list.length) return 0;
+    let added = 0;
+    list.forEach((item) => {
+      if (!item?.name) return;
+      tasks.push({
+        id: Date.now() + Math.random(),
+        name: String(item.name).slice(0, 120),
+        subject: String(item.subject || "General").slice(0, 40),
+        done: false,
+        createdAt: Date.now(),
+        completedAt: null,
+        priority: ["low", "medium", "high"].includes(item.priority) ? item.priority : "medium",
+        dueDate: /^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate || "")) ? item.dueDate : ""
+      });
+      added++;
+    });
+    if (added) { saveTasks(); renderTasks(); scheduleCloudSave(true); }
+    return added;
+  },
   openProfileSetup: () => openProfileSetupModal?.(),
   getTheme: () => theme,
   setTheme: (next) => applyTheme?.(next)
 };
+
+// Dismiss animated preloader smoothly once UI initializes (with hard fallback)
+(() => {
+  const hidePreloader = () => {
+    const pre = document.getElementById("sfPreloader");
+    if (!pre || pre.classList.contains("is-hidden")) return;
+    pre.classList.add("is-hidden");
+    setTimeout(() => pre.remove(), 550);
+  };
+  if (document.readyState === "complete") setTimeout(hidePreloader, 350);
+  else window.addEventListener("load", () => setTimeout(hidePreloader, 350), { once: true });
+  setTimeout(hidePreloader, 2200);
+})();
 
 /* =================================
    7. CLEAR OLD SERVICE WORKER CACHE + APP INSTALL

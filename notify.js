@@ -1,6 +1,6 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-import { getFirestore, collection, query, where, orderBy, limit, onSnapshot }
+import { getFirestore, collection, doc, getDoc, addDoc, query, where, orderBy, limit, onSnapshot }
   from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const db = getFirestore(getApp());
@@ -9,12 +9,28 @@ const wrap = el("div", { id: "ntWrap" });
 const bell = el("button", { className: "sound-pill-mini", textContent: "🔔" });
 const box = el("div", { id: "ntBox", hidden: true });
 wrap.append(bell, box);
-document.querySelector("header.topbar").append(wrap);
-document.head.append(el("style", { textContent: `#ntWrap{position:relative;z-index:50}
-#ntBox{position:absolute;right:0;top:110%;width:min(300px,80vw);max-height:360px;overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px}
+document.body.append(wrap);
+document.head.append(el("style", { textContent: `#ntWrap{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999}
+#ntBox{position:absolute;right:0;bottom:110%;width:min(300px,80vw);max-height:360px;overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px}
 #ntBox p{margin:8px 0;color:var(--text);overflow-wrap:anywhere}` }));
 
-let news = [], requests = [], stops = [];
+let news = [], requests = [], stops = [], isAdmin = false;
+
+// Send box, shown only to admins
+const send = el("div", { className: "sf-row" });
+const input = el("input", { placeholder: "Message for everyone", maxLength: 200 });
+const sendBtn = el("button", { className: "sound-pill-mini", textContent: "Send" });
+send.append(input, sendBtn);
+sendBtn.onclick = async () => {
+  const text = input.value.trim();
+  if (!text) return;
+  sendBtn.disabled = true;
+  try {
+    await addDoc(collection(db, "announcements"), { text, at: Date.now() });
+    input.value = "";
+  } catch (e) { alert("Not sent: " + e.code); }
+  sendBtn.disabled = false;
+};
 const seen = () => Number(localStorage.getItem("sf_seen") || 0);
 
 function items() {
@@ -32,7 +48,7 @@ function draw() {
   const unread = requests.length + news.filter((n) => n.at > seen()).length;
   bell.textContent = unread ? `🔔 ${unread}` : "🔔";
   const list = items();
-  box.replaceChildren(el("b", { textContent: "Notifications" }),
+  box.replaceChildren(el("b", { textContent: "Notifications" }), ...(isAdmin ? [send] : []),
     ...(list.length ? list : ["Nothing new."]).map((t) => el("p", { textContent: t })));
 }
 
@@ -45,7 +61,8 @@ bell.onclick = () => {
 onSnapshot(query(collection(db, "announcements"), orderBy("at", "desc"), limit(10)),
   (s) => { news = s.docs.map((d) => d.data()); draw(); }, () => {});
 
-onAuthStateChanged(getAuth(getApp()), (user) => {
+onAuthStateChanged(getAuth(getApp()), async (user) => {
+  isAdmin = false;
   stops.forEach((s) => s());
   stops = [];
   requests = [];
@@ -55,4 +72,6 @@ onAuthStateChanged(getAuth(getApp()), (user) => {
     requests = s.docs.map((d) => d.data()).filter((f) => f.status === "pending" && f.from !== user.uid).map((f) => f.fromName);
     draw();
   }, () => {})];
+  isAdmin = !!(await getDoc(doc(db, "admins", user.uid)).catch(() => null))?.exists();
+  draw();
 });

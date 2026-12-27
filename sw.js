@@ -1,104 +1,58 @@
-const CACHE_NAME = "studyflow-v10";
+import { getApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
-const APP_ASSETS = [
-  "./",
-  "./index.html",
-  "./style.css",
-  "./script.js",
-  "./features.js",
-  "./friends.js",
-  "./room.js",
-  "./notify.js",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
-];
+const db = getFirestore(getApp());
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+const wrap = el("div", { id: "ntWrap" });
+const bell = el("button", { className: "sound-pill-mini", textContent: "🔔" });
+const box = el("div", { id: "ntBox", hidden: true });
+wrap.append(bell, box);
+document.body.append(wrap);
+document.head.append(el("style", { textContent: `#ntWrap{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999}
+#ntBox{position:absolute;right:0;bottom:110%;width:min(300px,80vw);max-height:360px;overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:12px}
+#ntBox p{margin:8px 0;color:var(--text);overflow-wrap:anywhere}` }));
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS))
-  );
-});
+let news = [], requests = [], stops = [];
+const seen = () => Number(localStorage.getItem("sf_seen") || 0);
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
-});
+function items() {
+  let tasks = [];
+  try { tasks = JSON.parse(localStorage.getItem("sf_tasks")) || []; } catch {}
+  const pending = tasks.filter((t) => !t.done).length;
+  return [
+    ...news.map((n) => `📢 ${n.text}`),
+    ...requests.map((name) => `👥 Friend request from ${name}`),
+    ...(pending ? [`📝 ${pending} task(s) pending`] : [])
+  ];
+}
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+function draw() {
+  const unread = requests.length + news.filter((n) => n.at > seen()).length;
+  bell.textContent = unread ? `🔔 ${unread}` : "🔔";
+  const list = items();
+  box.replaceChildren(el("b", { textContent: "Notifications" }),
+    ...(list.length ? list : ["Nothing new."]).map((t) => el("p", { textContent: t })));
+}
 
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+bell.onclick = () => {
+  box.hidden = !box.hidden;
+  if (!box.hidden) localStorage.setItem("sf_seen", Date.now());
+  draw();
+};
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) =>
-            cache.put(event.request, clone)
-          );
-        }
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
-});
+onSnapshot(query(collection(db, "announcements"), orderBy("at", "desc"), limit(10)),
+  (s) => { news = s.docs.map((d) => d.data()); draw(); }, () => {});
 
-self.addEventListener("push", (event) => {
-  let data = {};
-
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch {
-    data = {
-      title: "StudyFlow",
-      body: event.data?.text() || "You have a new notification."
-    };
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(data.title || "StudyFlow", {
-      body: data.body || "You have a new update.",
-      icon: "./icon-192.png",
-      badge: "./icon-192.png",
-      data: { url: data.url || "./" }
-    })
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-
-  event.waitUntil((async () => {
-    const target = new URL(
-      event.notification.data?.url || "./",
-      self.location.origin
-    );
-
-    if (target.origin !== self.location.origin) return;
-
-    const windows = await self.clients.matchAll({
-      type: "window",
-      includeUncontrolled: true
-    });
-
-    for (const client of windows) {
-      if (new URL(client.url).origin === self.location.origin) {
-        await client.navigate(target.href);
-        return client.focus();
-      }
-    }
-
-    return self.clients.openWindow(target.href);
-  })());
+onAuthStateChanged(getAuth(getApp()), (user) => {
+  stops.forEach((s) => s());
+  stops = [];
+  requests = [];
+  draw();
+  if (!user) return;
+  stops = [onSnapshot(query(collection(db, "friendships"), where("users", "array-contains", user.uid)), (s) => {
+    requests = s.docs.map((d) => d.data()).filter((f) => f.status === "pending" && f.from !== user.uid).map((f) => f.fromName);
+    draw();
+  }, () => {})];
 });

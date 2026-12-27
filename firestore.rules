@@ -1,11 +1,193 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields (owner-only private document; contains PII):
+//   - username: string (optional)
+//   - email: string (optional, PII)
+//   - tasks: list (optional)
+//   - notes: string (optional)
+//   - academicProfile: map (optional)
+//   - syllabusProgress: map (optional)
+//   - createdAt: timestamp (optional)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: usernames
+// Document ID: {username} (lowercase ^[a-z0-9_]{3,20}$)
+// Fields:
+//   - uid: string (required, matches creator Auth UID)
+//   - username: string (required, matches doc ID)
+//   - email: string (required, matches request.auth.token.email; used for username sign-in lookup)
+//
+// Collection: announcements
+// Document ID: {id} (auto-generated)
+// Fields (append-only; admin create only, public read):
+//   - text: string (required, length 1..200)
+//   - at: int (required, epoch ms)
+//   - authorUid: string (optional, must equal request.auth.uid)
+//   - authorName: string (optional, length 0..40)
+//   - authorIcon: string (optional, length 0..16)
+//
+// Collection: admins
+// Document ID: {uid} (Firebase Auth UID)
+// Fields: server/console-managed admin marker docs (self get only, no client writes)
+//
+// Collection: profiles
+// Document ID: {uid} (Firebase Auth UID)
+// Fields (public-to-signed-in profile & leaderboard; NO email, NO isAdmin; all optional for partial/merge writes):
+//   - name: string (optional, length 0..40)
+//   - username: string (optional, '' or ^[a-z0-9_]{3,20}$ owned by request.auth.uid in /usernames/{username})
+//   - icon: string (optional, length 0..16)
+//   - bio: string (optional, length 0..160)
+//   - status: string (optional, length 0..80)
+//   - classLevel: string (optional, length 0..10)
+//   - stream: string (optional, length 0..20)
+//   - board: string (optional, length 0..16)
+//   - goal: string (optional, length 0..80)
+//   - completedTasks: int (optional, 0..100000)
+//   - totalTasks: int (optional, 0..100000)
+//   - focusSessions: int (optional, 0..100000)
+//   - streak: int (optional, 0..10000)
+//   - score: int (optional, 0..2000000; if present, completedTasks, focusSessions, streak must be ints
+//            and score == completedTasks * 10 + focusSessions * 25 + streak * 15)
+//   - updatedAt: int (optional, epoch ms)
+//
+// Collection: studyRooms
+// Document ID: {code} (^[A-Z0-9]{8}$)
+// Fields:
+//   - name: string (<= 30)
+//   - createdAt: int (epoch ms)
+//
+// Collection: focusRooms
+// Document ID: {code} (^[A-F0-9]{12}$)
+// Fields:
+//   - createdAt: int, focusEnd: int, sound: string, hz: int, admins: list<uid>
+// Subcollections:
+//   - members/{uid}: member presence doc
+//   - messages/{msg}: { uid, name, text (<= 500), at }
+//
+// Collection: friendships
+// Document ID: {uidA}_{uidB} (sorted participant UIDs joined with '_')
+// Fields:
+//   - users: list<uid> (size 2), from: uid, fromName: string, toName: string,
+//     status: 'pending' | 'accepted', focusEnd: int
+// Subcollections:
+//   - messages/{msg}: { from: uid, text (<= 500), at }
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function signedIn() {
+      return isAuthenticated();
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAnnouncement(data) {
+      return hasRequiredFields(data, ['text', 'at'])
+        && hasOnlyAllowedFields(data, ['text', 'at', 'authorUid', 'authorName', 'authorIcon'])
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 200
+        && data.at is int
+        && (!('authorUid' in data) || (data.authorUid is string && data.authorUid == request.auth.uid))
+        && isValidOptionalString(data, 'authorName', 40)
+        && isValidOptionalString(data, 'authorIcon', 16);
+    }
+
+    function isValidProfileUsername(data) {
+      return !('username' in data) || (
+        data.username is string
+        && (
+          data.username == ''
+          || (
+            data.username.matches('^[a-z0-9_]{3,20}$')
+            && exists(/databases/$(database)/documents/usernames/$(data.username))
+            && get(/databases/$(database)/documents/usernames/$(data.username)).data.uid == request.auth.uid
+          )
+        )
+      );
+    }
+
+    function isValidProfile(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'username', 'icon', 'bio', 'status',
+          'classLevel', 'stream', 'board', 'goal',
+          'completedTasks', 'totalTasks', 'focusSessions', 'streak',
+          'score', 'updatedAt'
+        ])
+        && isValidOptionalString(data, 'name', 40)
+        && isValidProfileUsername(data)
+        && isValidOptionalString(data, 'icon', 16)
+        && isValidOptionalString(data, 'bio', 160)
+        && isValidOptionalString(data, 'status', 80)
+        && isValidOptionalString(data, 'classLevel', 10)
+        && isValidOptionalString(data, 'stream', 20)
+        && isValidOptionalString(data, 'board', 16)
+        && isValidOptionalString(data, 'goal', 80)
+        && isValidOptionalInt(data, 'completedTasks', 0, 100000)
+        && isValidOptionalInt(data, 'totalTasks', 0, 100000)
+        && isValidOptionalInt(data, 'focusSessions', 0, 100000)
+        && isValidOptionalInt(data, 'streak', 0, 10000)
+        && (!('updatedAt' in data) || data.updatedAt is int)
+        && (!('score' in data) || (
+          data.score is int
+          && data.score >= 0 && data.score <= 2000000
+          && 'completedTasks' in data && data.completedTasks is int
+          && 'focusSessions' in data && data.focusSessions is int
+          && 'streak' in data && data.streak is int
+          && data.score == data.completedTasks * 10 + data.focusSessions * 25 + data.streak * 15
+        ));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
 
     match /users/{userId} {
       allow read, write: if signedIn() && request.auth.uid == userId;
     }
+
     match /usernames/{username} {
       allow get: if true;
       allow list: if false;
@@ -15,21 +197,23 @@ service cloud.firestore {
         && username.matches('^[a-z0-9_]{3,20}$');
       allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
+
     match /announcements/{id} {
       allow read: if true;
-      allow create: if signedIn()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && request.resource.data.keys().hasOnly(['text', 'at'])
-        && request.resource.data.text is string && request.resource.data.text.size() <= 200
-        && request.resource.data.at is int;
+      allow create: if isAdmin() && isValidAnnouncement(request.resource.data);
+      allow update, delete: if false;
     }
+
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
     }
+
     match /profiles/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow create, update: if isOwner(uid) && isValidProfile(request.resource.data);
+      allow delete: if false;
     }
+
     match /studyRooms/{code} {
       allow get: if true;
       allow list: if request.query.limit <= 10;
@@ -38,6 +222,7 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
         && request.resource.data.createdAt is int;
     }
+
     match /focusRooms/{code} {
       function member() {
         return signedIn() && exists(/databases/$(database)/documents/focusRooms/$(code)/members/$(request.auth.uid));
@@ -58,6 +243,7 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
       }
     }
+
     match /friendships/{id} {
       allow read: if signedIn() && request.auth.uid in resource.data.users;
       allow create: if signedIn() && request.resource.data.from == request.auth.uid
@@ -78,6 +264,11 @@ service cloud.firestore {
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
       }
+    }
+
+    // Default deny any unmatched path
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

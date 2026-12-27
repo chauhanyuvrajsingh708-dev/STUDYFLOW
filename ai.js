@@ -9,15 +9,102 @@ const app = getApp();
 if (!SITE_KEY.startsWith("PASTE")) {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(SITE_KEY), isTokenAutoRefreshEnabled: true });
 }
-const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-  model: "gemini-3.8-flash",
-  systemInstruction: "You are StudyFlow's concise, friendly study assistant."
-});
-const chat = model.startChat();
+const ai = getAI(app, { backend: new GoogleAIBackend() });
+const systemInstruction = "You are StudyFlow's fast, friendly study assistant. Give short, clear, direct answers.";
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"];
+const REQUEST_TIMEOUT_MS = 12000;
+const modelCache = new Map();
+const modelThinkingOverride = new Map();
 
-window.askAI = async (text) => {
-  try { return (await chat.sendMessage(text)).response.text(); }
-  catch (e) { return "AI error: " + e.message; }
+const isLiteModel = (name) => name.includes("flash-lite");
+
+const getModel = (name, thinkingMode) => {
+  const key = `${name}|${thinkingMode}`;
+  if (!modelCache.has(key)) {
+    const generationConfig = { maxOutputTokens: 512 };
+    if (thinkingMode === "LOW") {
+      generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+    }
+    modelCache.set(
+      key,
+      getGenerativeModel(ai, { model: name, systemInstruction, generationConfig }, { timeout: REQUEST_TIMEOUT_MS })
+    );
+  }
+  return modelCache.get(key);
+};
+
+let currentModelIdx = 0;
+let history = [];
+const isOverloaded = (e) => /429|503|overloaded|resource_exhausted|unavailable|too many requests/i.test(String(e?.message || e));
+const isTimeout = (e) => /timeout|aborted|deadline/i.test(String(e?.message || e));
+const isModelMissing = (e) => /404|not found|not supported/i.test(String(e?.message || e));
+const isBadThinkingConfig = (e) => /thinking|thought_signature|thought signature/i.test(String(e?.message || e)) && /400|invalid|unknown|require/i.test(String(e?.message || e));
+
+const saveTurn = (userText, modelText) => {
+  history.push(
+    { role: "user", parts: [{ text: userText }] },
+    { role: "model", parts: [{ text: modelText }] }
+  );
+  if (history.length > 16) history = history.slice(-16);
+};
+
+window.askAI = async (text, onChunk) => {
+  let lastErr = null;
+
+  for (let i = 0; i < MODELS.length; i++) {
+    const idx = (currentModelIdx + i) % MODELS.length;
+    const name = MODELS[idx];
+    const override = modelThinkingOverride.get(name);
+    // Flash-Lite defaults to MINIMAL (fastest); switch to LOW/default only if rejected on multi-turn.
+    const modes = override ? [override] : isLiteModel(name) ? ["DEFAULT", "LOW"] : ["LOW", "DEFAULT"];
+
+    for (const thinkingMode of modes) {
+      let full = "";
+      try {
+        const snapshot = history.map((m) => ({ role: m.role, parts: m.parts.map((p) => ({ ...p })) }));
+        const chat = getModel(name, thinkingMode).startChat({ history: snapshot });
+        const result = await chat.sendMessageStream(text);
+        for await (const chunk of result.stream) {
+          const piece = chunk.text();
+          if (piece) {
+            full += piece;
+            onChunk?.(full);
+          }
+        }
+        if (!full) {
+          const finalText = (await result.response).text();
+          if (finalText) {
+            full = finalText;
+            onChunk?.(full);
+          }
+        }
+        currentModelIdx = idx;
+        if (full) saveTurn(text, full);
+        return full || "No response received. Please try again.";
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[Study AI] ${name} (thinking=${thinkingMode}) failed:`, e);
+        if (full) {
+          saveTurn(text, full);
+          return full;
+        }
+        if (isBadThinkingConfig(e)) {
+          const nextMode = thinkingMode === "LOW" ? "DEFAULT" : "LOW";
+          if (!override && modes.includes(nextMode)) {
+            modelThinkingOverride.set(name, nextMode);
+            continue;
+          }
+          break;
+        }
+        if (isModelMissing(e) || isOverloaded(e) || isTimeout(e)) break;
+        return "AI error: " + (e?.message || "Something went wrong. Please try again.");
+      }
+    }
+  }
+
+  return isOverloaded(lastErr) || isTimeout(lastErr)
+    ? "Study AI is busy right now. Please try again in a few seconds."
+    : "AI error: " + (lastErr?.message || "Something went wrong. Please try again.");
 };
 
 if (!document.getElementById("aiFab")) {
@@ -91,6 +178,10 @@ body.light #aiLog p.user{color:#fff}
   const setOpen = (open) => {
     box.hidden = !open;
     fab.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const ntBox = document.getElementById("ntBox");
+      if (ntBox) ntBox.hidden = true;
+    }
     syncViewport();
     if (open) setTimeout(() => input.focus(), 0);
   };
@@ -104,7 +195,10 @@ body.light #aiLog p.user{color:#fff}
     const reply = add("Thinking...");
     send.disabled = true;
     try {
-      reply.textContent = await window.askAI(text);
+      reply.textContent = await window.askAI(text, (partial) => {
+        reply.textContent = partial;
+        log.scrollTop = log.scrollHeight;
+      });
     } catch (e) {
       reply.textContent = "AI error: " + (e?.message || e);
     } finally {

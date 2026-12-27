@@ -20,7 +20,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=11">
+ <link rel="stylesheet" href="style.css?v=12">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -256,7 +256,10 @@
 
     <main class="main" id="dashboard">
       <header class="topbar">
-        <div class="mobile-brand">✦ StudyFlow.</div>
+        <div class="topbar-left">
+          <button id="topbarBackBtn" class="topbar-back-btn" type="button" title="Go Back" aria-label="Go Back" hidden>← Back</button>
+          <div class="mobile-brand">✦ StudyFlow.</div>
+        </div>
         <p id="userGoalBanner">Your space to focus and grow</p>
         <div class="account-actions">
           <button id="topbarNotifBtn" class="topbar-icon-btn" type="button" title="Notifications" aria-label="Open notifications">🔔 <span id="topbarNotifBadge" class="nav-badge" hidden>0</span></button>
@@ -820,11 +823,11 @@
   </script>
   <script type="module" src="formatter.js?v=1"></script>
   <script type="module" src="xp.js?v=2"></script>
-  <script type="module" src="script.js?v=13"></script>
-  <script type="module" src="flashcards.js?v=4"></script>
-  <script type="module" src="videocall.js?v=3"></script>
+  <script type="module" src="script.js?v=14"></script>
+  <script type="module" src="flashcards.js?v=5"></script>
+  <script type="module" src="videocall.js?v=4"></script>
   <script type="module" src="features.js?v=3"></script>
-  <script type="module" src="friends.js?v=6"></script>
+  <script type="module" src="friends.js?v=7"></script>
   <script type="module" src="social.js?v=5"></script>
   <script type="module" src="room.js?v=3"></script>
   <script type="module" src="notify.js?v=5"></script>

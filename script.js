@@ -1267,11 +1267,13 @@ function renderWeeklyChart() {
 
   chart.innerHTML = weekData.map((item) => `
     <div class="chart-bar">
-      <div class="chart-bar-fill"
-           style="height: ${item.count > 0 ? Math.max(10, (item.count / maxCount) * 100) : 0}%">
+      <small class="chart-bar-val">${item.count}</small>
+      <div class="chart-bar-track">
+        <div class="chart-bar-fill${item.count > 0 ? " has-data" : ""}"
+             style="height: ${item.count > 0 ? Math.max(12, Math.round((item.count / maxCount) * 100)) : 4}%">
+        </div>
       </div>
-      <span>${item.day}</span>
-      <small>${item.count}</small>
+      <span class="chart-bar-day">${item.day}</span>
     </div>
   `).join("");
 }
@@ -2339,8 +2341,58 @@ const PAGES = [
   "notes"
 ];
 
-function setActivePage(pageName, updateHash = true) {
+let currentActivePage = "dashboard";
+const navStack = [];
+
+function syncBackButton() {
+  const b = document.getElementById("topbarBackBtn");
+  if (!b) return;
+  b.hidden = currentActivePage === "dashboard" && navStack.length === 0;
+}
+
+function goBackInApp() {
+  if (document.body.classList.contains("sf-drawer-open")) {
+    document.body.classList.remove("sf-drawer-open");
+    const bd = document.getElementById("mobileNavBackdrop");
+    if (bd) bd.hidden = true;
+    return true;
+  }
+  const vc = document.getElementById("sfCallOverlay");
+  if (vc && !vc.hidden) { window.sfVideoCall?.leave?.(); return true; }
+  const aiBox = document.getElementById("aiBox");
+  if (aiBox && !aiBox.hidden) { aiBox.hidden = true; return true; }
+  const openModal = [...document.querySelectorAll(".sf-modal")].find((m) => !m.hidden);
+  if (openModal) { openModal.hidden = true; return true; }
+  const ntBox = document.getElementById("ntBox");
+  if (ntBox && !ntBox.hidden) { ntBox.hidden = true; return true; }
+  const frChat = document.getElementById("frChat");
+  if (currentActivePage === "friends" && frChat && !frChat.hidden) {
+    document.getElementById("frCloseChat")?.click();
+    return true;
+  }
+  if (navStack.length > 0) {
+    const prev = navStack.pop();
+    setActivePage(prev, { pushHistory: false, recordStack: false });
+    return true;
+  }
+  if (currentActivePage !== "dashboard") {
+    setActivePage("dashboard", { pushHistory: false, recordStack: false });
+    return true;
+  }
+  return false;
+}
+
+function setActivePage(pageName, opts = true) {
+  const updateHash = typeof opts === "boolean" ? opts : (opts?.pushHistory !== false);
+  const recordStack = typeof opts === "boolean" ? opts : (opts?.recordStack !== false);
   const target = PAGES.includes(pageName) ? pageName : "dashboard";
+
+  if (recordStack && target !== currentActivePage) {
+    navStack.push(currentActivePage);
+    if (navStack.length > 30) navStack.shift();
+  }
+  currentActivePage = target;
+
   document.querySelectorAll(".sf-page").forEach((el) => {
     el.hidden = el.dataset.page !== target;
   });
@@ -2353,14 +2405,39 @@ function setActivePage(pageName, updateHash = true) {
   document.body.classList.remove("sf-drawer-open");
   const bd = document.getElementById("mobileNavBackdrop");
   if (bd) bd.hidden = true;
+
   if (updateHash && location.hash !== `#${target}`) {
-    history.replaceState(null, "", `#${target}`);
+    history.pushState({ sfPage: target }, "", `#${target}`);
   }
+  syncBackButton();
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (target === "calendar") renderCalendar();
   if (target === "analytics") updateStats();
   window.dispatchEvent(new CustomEvent("sf:page-change", { detail: { page: target } }));
 }
+
+document.getElementById("topbarBackBtn")?.addEventListener("click", () => {
+  goBackInApp();
+});
+
+// Prevent mobile / browser Back button from closing the whole app!
+window.addEventListener("popstate", (e) => {
+  const nextPage = e.state?.sfPage || location.hash.replace(/^#/, "");
+  if (document.body.classList.contains("sf-drawer-open") ||
+      (document.getElementById("sfCallOverlay") && !document.getElementById("sfCallOverlay").hidden) ||
+      (document.getElementById("aiBox") && !document.getElementById("aiBox").hidden) ||
+      [...document.querySelectorAll(".sf-modal")].some((m) => !m.hidden)) {
+    goBackInApp();
+    history.pushState({ sfPage: currentActivePage }, "", `#${currentActivePage}`);
+    return;
+  }
+  if (PAGES.includes(nextPage) && nextPage !== currentActivePage) {
+    setActivePage(nextPage, { pushHistory: false, recordStack: false });
+  } else if (currentActivePage !== "dashboard") {
+    setActivePage("dashboard", { pushHistory: false, recordStack: false });
+    history.pushState({ sfPage: "dashboard" }, "", "#dashboard");
+  }
+});
 
 document.querySelectorAll("nav a[data-page-link]").forEach((link) => {
   link.addEventListener("click", (e) => {
@@ -2474,20 +2551,14 @@ window.sfApp = {
   });
   backdrop?.addEventListener("click", closeDrawer);
 
+  // Seed base history entry so pressing mobile Back never exits immediately!
+  history.replaceState({ sfPage: currentActivePage }, "", `#${currentActivePage}`);
+
   // Capacitor Android hardware Back button support
   const capApp = window.Capacitor?.Plugins?.App;
   if (capApp?.addListener) {
     capApp.addListener("backButton", () => {
-      if (document.body.classList.contains("sf-drawer-open")) return closeDrawer();
-      const vc = document.getElementById("sfCallOverlay");
-      if (vc && !vc.hidden) { window.sfVideoCall?.leave?.(); return; }
-      const aiBox = document.getElementById("aiBox");
-      if (aiBox && !aiBox.hidden) { aiBox.hidden = true; return; }
-      const openModal = [...document.querySelectorAll(".sf-modal")].find((m) => !m.hidden);
-      if (openModal) { openModal.hidden = true; return; }
-      const current = (location.hash || "#dashboard").replace(/^#/, "");
-      if (current && current !== "dashboard") setActivePage("dashboard");
-      else capApp.exitApp?.();
+      if (!goBackInApp()) capApp.exitApp?.();
     });
   }
 })();

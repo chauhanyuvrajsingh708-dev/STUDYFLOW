@@ -83,11 +83,11 @@ if (container) {
           <b id="frTimer" class="fr-timer-pill"></b>
         </div>
         <div class="sf-row fr-chat-actions">
+          <button type="button" class="sound-pill-mini" id="frCloseChat">← Back</button>
           <button type="button" class="sound-pill-mini" id="frChatProfile">Profile</button>
           <button type="button" class="sound-pill-mini" id="frFocus">Focus 25m</button>
           <button type="button" class="sound-pill-mini" id="frVoiceCall" title="Start Voice Call">📞 Voice</button>
           <button type="button" class="sound-pill-mini" id="frVideo" title="Start Video Call">📹 Video</button>
-          <button type="button" class="sound-pill-mini" id="frCloseChat">Close</button>
         </div>
       </div>
       <div id="frMsgs" class="fr-msgs"></div>
@@ -237,7 +237,25 @@ async function declineOrRemove(id, label = "this user", skipConfirm = false) {
   } catch (e) { say("Failed: " + (e.code || e.message)); }
 }
 
-function renderMessageNode(m) {
+function formatChatDateHeading(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const now = new Date();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(d, now)) return "Today";
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (sameDay(d, y)) return "Yesterday";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function formatChatTime(ms) {
+  if (!ms) return "";
+  return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+}
+
+const EDIT_WINDOW_MS = 5 * 60 * 1000;
+
+function renderMessageNode(msgId, m) {
   const mine = m.from === user.uid;
   const bubble = el("div", { className: mine ? "fr-msg mine" : "fr-msg" });
   const senderPrefix = !mine ? `${openFriendName}: ` : "";
@@ -270,8 +288,48 @@ function renderMessageNode(m) {
     bubble.append(link);
     if (m.text) bubble.append(el("div", { textContent: m.text, style: "margin-top:4px" }));
   } else {
-    bubble.textContent = `${senderPrefix}${m.text || ""}`;
+    bubble.append(el("div", { textContent: `${senderPrefix}${m.text || ""}` }));
   }
+
+  // Date & Time + 5-min Edit / Delete controls for own messages!
+  const meta = el("div", { className: "fr-msg-meta" });
+  const dateLbl = formatChatDateHeading(m.at);
+  const timeLbl = formatChatTime(m.at);
+  meta.append(el("span", { textContent: `${dateLbl ? dateLbl + ", " : ""}${timeLbl}${m.editedAt ? " · edited" : ""}` }));
+
+  const canModify = mine && openId && msgId && Date.now() - Number(m.at || 0) <= EDIT_WINDOW_MS;
+  if (canModify) {
+    const editBtn = el("button", { type: "button", className: "fr-msg-act", textContent: "✎ Edit", title: "Edit message (within 5 min)" });
+    editBtn.onclick = async () => {
+      const updated = prompt("Edit message (within 5 mins of sending):", m.text || "");
+      if (updated === null) return;
+      const trimmed = updated.trim().slice(0, 500);
+      if (!trimmed && !m.fileUrl) return;
+      try {
+        await updateDoc(doc(db, "friendships", openId, "messages", msgId), {
+          text: trimmed,
+          editedAt: Date.now()
+        });
+      } catch (e) {
+        alert(e?.code === "permission-denied"
+          ? "Edit window expired (5 mins) or firestore.rules not yet published."
+          : "Edit failed: " + (e.code || e.message));
+      }
+    };
+    const delBtn = el("button", { type: "button", className: "fr-msg-act del", textContent: "🗑 Delete", title: "Delete message (within 5 min)" });
+    delBtn.onclick = async () => {
+      if (!confirm("Delete this message for both of you?")) return;
+      try {
+        await deleteDoc(doc(db, "friendships", openId, "messages", msgId));
+      } catch (e) {
+        alert(e?.code === "permission-denied"
+          ? "Delete window expired (5 mins) or firestore.rules not yet published."
+          : "Delete failed: " + (e.code || e.message));
+      }
+    };
+    meta.append(editBtn, delBtn);
+  }
+  bubble.append(meta);
   return bubble;
 }
 
@@ -294,7 +352,18 @@ function openChatById(id, name, otherUid = null) {
         box.replaceChildren(el("p", { className: "sf-muted", textContent: "No messages yet. Say hi or share a note! 👋" }));
         return;
       }
-      box.replaceChildren(...snap.docs.map((d) => renderMessageNode(d.data())));
+      const nodes = [];
+      let lastDay = "";
+      snap.docs.forEach((d) => {
+        const m = d.data();
+        const dayLabel = formatChatDateHeading(m.at);
+        if (dayLabel && dayLabel !== lastDay) {
+          nodes.push(el("div", { className: "fr-date-sep", textContent: dayLabel }));
+          lastDay = dayLabel;
+        }
+        nodes.push(renderMessageNode(d.id, m));
+      });
+      box.replaceChildren(...nodes);
       box.scrollTop = box.scrollHeight;
     },
     () => say("Chat failed to load.")

@@ -5,7 +5,8 @@ import { BIOLOGY_FLASHCARDS } from "./flashcards-biology.js?v=1";
 import { ENGLISH_FLASHCARDS } from "./flashcards-english.js?v=2";
 import { EXTRA_CARDS_BY_DECK, DEDICATED_NEET_DECKS } from "./flashcards-expansion.js?v=1";
 import { CLARITY_DECKS } from "./flashcards-clarity.js?v=1";
-import { EXAM_GOALS, FORMULA_SHEETS, REVISION_NOTES, detectUserGoalKey, downloadSheetAsHtml } from "./revisionsheets.js?v=2";
+import { DEEP_FLASHCARDS } from "./flashcards-deep.js?v=1";
+import { EXAM_GOALS, FORMULA_SHEETS, REVISION_NOTES, detectUserGoalKey, downloadSheetAsHtml } from "./revisionsheets.js?v=3";
 import { renderRichText, renderFormula } from "./formatter.js?v=1";
 
 function buildAllDecks() {
@@ -44,7 +45,7 @@ function buildAllDecks() {
     }
   }
 
-  for (const nd of [...DEDICATED_NEET_DECKS, ...CLARITY_DECKS]) {
+  for (const nd of [...DEDICATED_NEET_DECKS, ...CLARITY_DECKS, ...DEEP_FLASHCARDS]) {
     base.push({ ...nd, cards: [...nd.cards] });
   }
   return base;

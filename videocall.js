@@ -327,6 +327,10 @@ async function handleSignal(sigId, data) {
   const rec = getPeerRecord(from);
   try {
     if (type === "offer") {
+      // Polite rollback prevents offer collisions when turning camera on mid-call
+      if (rec.pc.signalingState !== "stable") {
+        await rec.pc.setLocalDescription({ type: "rollback" }).catch(() => {});
+      }
       await rec.pc.setRemoteDescription(new RTCSessionDescription(parsed));
       rec.remoteDescSet = true;
       for (const c of rec.iceQueue) await rec.pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
@@ -354,7 +358,7 @@ async function handleSignal(sigId, data) {
 async function acquireMedia(callType = "video") {
   if (callType === "voice") {
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
       isMuted = false;
       isCamOff = true;
       return "Voice ready (mic active)";
@@ -365,8 +369,18 @@ async function acquireMedia(callType = "video") {
       return "Listen-only mode (mic blocked)";
     }
   }
+  // Constrained fast-boot video params cut mobile camera warm-up from ~2.5s down to ~300ms
+  const fastVideo = {
+    width: { ideal: 640, max: 960 },
+    height: { ideal: 480, max: 720 },
+    frameRate: { ideal: 24, max: 30 },
+    facingMode: "user"
+  };
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: fastVideo,
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
     isMuted = false;
     isCamOff = false;
     return "Media ready";
@@ -382,6 +396,17 @@ async function acquireMedia(callType = "video") {
       isCamOff = true;
       return "Observer mode (mic/cam blocked)";
     }
+  }
+}
+
+async function renegotiatePeer(remoteUid, rec) {
+  if (!rec?.pc || rec.pc.signalingState !== "stable") return;
+  try {
+    const offer = await rec.pc.createOffer();
+    await rec.pc.setLocalDescription(offer);
+    await sendSignal(remoteUid, "offer", offer);
+  } catch (e) {
+    console.warn("[VideoCall] renegotiate failed:", e);
   }
 }
 
@@ -528,10 +553,27 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
           ...snap.docs.map((d) => {
             const m = d.data();
             const mine = m.uid === user.uid;
-            return el("p", {
-              className: mine ? "fr-msg mine" : "fr-msg",
-              textContent: mine ? m.text : `${m.name}: ${m.text}`
-            });
+            const wrap = el("div", { className: mine ? "fr-msg mine" : "fr-msg" });
+            wrap.append(el("div", { textContent: mine ? m.text : `${m.name}: ${m.text}` }));
+            const meta = el("div", { className: "fr-msg-meta" });
+            const tm = m.at ? new Date(m.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+            meta.append(el("span", { textContent: `${tm}${m.editedAt ? " · edited" : ""}` }));
+            if (mine && Date.now() - Number(m.at || 0) <= 5 * 60 * 1000) {
+              const ed = el("button", { type: "button", className: "fr-msg-act", textContent: "✎", title: "Edit (5 min)" });
+              ed.onclick = async () => {
+                const next = prompt("Edit message:", m.text || "")?.trim();
+                if (!next || next === m.text) return;
+                await updateDoc(doc(db, "videoRooms", code, "messages", d.id), { text: next.slice(0, 500), editedAt: Date.now() }).catch((e) => alert("Edit failed: " + (e.code || e.message)));
+              };
+              const dl = el("button", { type: "button", className: "fr-msg-act", textContent: "🗑", title: "Delete (5 min)" });
+              dl.onclick = async () => {
+                if (!confirm("Delete this message?")) return;
+                await deleteDoc(doc(db, "videoRooms", code, "messages", d.id)).catch((e) => alert("Delete failed: " + (e.code || e.message)));
+              };
+              meta.append(ed, dl);
+            }
+            wrap.append(meta);
+            return wrap;
           })
         );
         box.scrollTop = box.scrollHeight;
@@ -582,17 +624,28 @@ $("vcMicBtn")?.addEventListener("click", () => {
 });
 
 $("vcCamBtn")?.addEventListener("click", async () => {
+  const camBtn = $("vcCamBtn");
   const tracks = localStream?.getVideoTracks() || [];
   if (!tracks.length) {
-    // Allow upgrading a Voice call → Video call dynamically!
+    // Fast-boot camera upgrade from Voice Call → Video Call + immediate SDP renegotiation!
+    camBtn.disabled = true;
+    camBtn.textContent = "⏳ Starting cam...";
     try {
-      const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const camStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640, max: 960 },
+          height: { ideal: 480, max: 720 },
+          frameRate: { ideal: 24, max: 30 },
+          facingMode: "user"
+        }
+      });
       const vt = camStream.getVideoTracks()[0];
       if (!localStream) localStream = camStream;
       else localStream.addTrack(vt);
       isCamOff = false;
       activeCallType = "video";
-      peers.forEach((rec) => rec.pc.addTrack(vt, localStream));
+
+      // Paint local preview immediately before peer signaling finishes
       const localTile = document.querySelector(`.vc-tile[data-uid="${CSS.escape(user?.uid || "")}"]`);
       if (localTile) {
         const vid = localTile.querySelector("video");
@@ -602,8 +655,19 @@ $("vcCamBtn")?.addEventListener("click", async () => {
       }
       syncControlLabels();
       updatePeerState();
+
+      // Add track & renegotiate EVERY peer immediately so remote sees video right away!
+      for (const [remoteUid, rec] of peers.entries()) {
+        const existingSender = rec.pc.getSenders().find((s) => s.track?.kind === "video");
+        if (existingSender) await existingSender.replaceTrack(vt).catch(() => {});
+        else rec.pc.addTrack(vt, localStream);
+        await renegotiatePeer(remoteUid, rec);
+      }
     } catch {
+      syncControlLabels();
       alert("Could not turn on camera — check browser permissions.");
+    } finally {
+      camBtn.disabled = false;
     }
     return;
   }

@@ -377,3 +377,128 @@ ${body}</body></html>`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
+
+
+// ================= PER-CHAPTER EXPANDED FORMULA & REVISION SHEETS =================
+FORMULA_SHEETS.push(
+  {
+    id: "phy-11-shm-detail",
+    subject: "Physics",
+    classLevel: "11",
+    chapter: "Oscillations (SHM) — Complete Formula Sheet",
+    goals: ["jee", "neet", "boards-11-12"],
+    tag: "Class 11 • Chapter Sheet",
+    items: [
+      { label: "Displacement, Velocity & Accel", expr: "$$x = A\\sin(\\omega t + \\phi), \\quad v = \\omega\\sqrt{A^2 - x^2}, \\quad a = -\\omega^2 x$$" },
+      { label: "Kinetic & Potential Energy", expr: "$$K = \\frac{1}{2}m\\omega^2(A^2 - x^2), \\quad U = \\frac{1}{2}m\\omega^2 x^2, \\quad E = \\frac{1}{2}m\\omega^2 A^2$$" },
+      { label: "Pendulums & Springs", expr: "Simple: $2\\pi\\sqrt{\\frac{l}{g}}$ · Physical: $2\\pi\\sqrt{\\frac{I}{mgd}}$ · Spring series: $\\frac{1}{k_{eq}}=\\sum\\frac{1}{k_i}$" }
+    ]
+  },
+  {
+    id: "phy-12-semiconductors",
+    subject: "Physics",
+    classLevel: "12",
+    chapter: "Semiconductors & Logic Gates — Complete Sheet",
+    goals: ["jee", "neet", "boards-11-12"],
+    tag: "Class 12 • Chapter Sheet",
+    items: [
+      { label: "Mass Action & Conductivity", expr: "$$n_e n_h = n_i^2, \\quad \\sigma = e(n_e\\mu_e + n_h\\mu_h)$$" },
+      { label: "Rectifier Output Freq", expr: "Half-wave: $f_{out} = f_{in}$ · Full-wave: $f_{out} = 2f_{in}$" },
+      { label: "De Morgan's Laws", expr: "$$\\overline{A\\cdot B} = \\bar{A} + \\bar{B}, \\quad \\overline{A+B} = \\bar{A}\\cdot\\bar{B}$$" }
+    ]
+  },
+  {
+    id: "chem-11-hydrocarbons",
+    subject: "Chemistry",
+    classLevel: "11",
+    chapter: "Hydrocarbons & GOC — Complete Sheet",
+    goals: ["jee", "neet", "boards-11-12"],
+    tag: "Class 11 • Chapter Sheet",
+    items: [
+      { label: "Hückel Aromaticity", expr: "Planar, cyclic, conjugated & $(4n+2)\\pi\\;e^-$ (n = 0, 1, 2…)" },
+      { label: "Carbocation Stability", expr: "Benzyl ≈ Allyl > $3^\\circ > 2^\\circ > 1^\\circ > CH_3^+$" },
+      { label: "Ozonolysis Shortcut", expr: "Break $C=C$ and put $=O$ on both carbons → aldehydes/ketones!" }
+    ]
+  },
+  {
+    id: "maths-12-matrices-det",
+    subject: "Mathematics",
+    classLevel: "12",
+    chapter: "Matrices & Determinants — Complete Sheet",
+    goals: ["jee", "boards-11-12"],
+    tag: "Class 12 • Chapter Sheet",
+    items: [
+      { label: "Adjoint & Scalar Rules", expr: "$$|kA| = k^n|A|, \\quad |\\text{adj }A| = |A|^{n-1}, \\quad \\text{adj}(\\text{adj }A) = |A|^{n-2}A$$" },
+      { label: "Reversal Laws", expr: "$$(AB)^T = B^TA^T, \\quad (AB)^{-1} = B^{-1}A^{-1}, \\quad |A^{-1}| = \\frac{1}{|A|}$$" },
+      { label: "Orthogonal & Skew-Sym", expr: "Orthogonal: $AA^T = I,\\; |A|=\\pm 1$ · Odd-order skew: $|A|=0$" }
+    ]
+  },
+  {
+    id: "bio-12-genetics-sheet",
+    subject: "Biology",
+    classLevel: "12",
+    chapter: "Genetics & Molecular Basis — Complete Sheet",
+    goals: ["neet", "boards-11-12"],
+    tag: "Class 12 • Chapter Sheet",
+    items: [
+      { label: "DNA Length & Packaging", expr: "$$L = 6.6\\times 10^9 \\times 0.34\\text{ nm} \\approx 2.2\\text{ m}$$" },
+      { label: "Chargaff's Rule", expr: "$$[A]=[T],\\quad [G]=[C],\\quad \\frac{A+G}{T+C} = 1$$" },
+      { label: "Genetic Disorders", expr: "Down: 47 (+21) · Turner: 45 (XO) · Klinefelter: 47 (XXY) · Haemophilia: X-linked recessive" }
+    ]
+  }
+);
+
+REVISION_NOTES.push(
+  {
+    id: "rn-phy-11-mechanics",
+    subject: "Physics",
+    classLevel: "11",
+    chapter: "Kinematics, NLM & Rotation Quick Sheet",
+    goals: ["jee", "neet", "boards-11-12"],
+    bullets: [
+      "**Range equality**: complementary launch angles $\\theta$ and $(90^\\circ - \\theta)$ give the exact SAME horizontal range!",
+      "**Pseudo force**: in a frame accelerating at $\\vec{a}$, apply $-m\\vec{a}$ on the object in the opposite direction.",
+      "**Impulse** equals change in momentum ($J = \\Delta p$) = area under the **F–t graph**.",
+      "**Rolling check**: $v_{cm} = \\omega R$ holds for pure rolling; bottom contact point has zero instantaneous velocity!"
+    ]
+  },
+  {
+    id: "rn-chem-12-organic-tests",
+    subject: "Chemistry",
+    classLevel: "12",
+    chapter: "Organic Lab Tests & Conversions Quick Sheet",
+    goals: ["jee", "neet", "boards-11-12"],
+    bullets: [
+      "**Lucas test** (conc. HCl + ZnCl₂): **3°** instant · **2°** ~5 min · **1°** none at room temp.",
+      "**Tollens' vs Fehling's**: aliphatic aldehydes pass both; **benzaldehyde** passes Tollens', FAILS Fehling's!",
+      "**Iodoform** (I₂/NaOH): yellow CHI₃ ppt for $CH_3CO-$ or $CH_3CH(OH)-$ groups.",
+      "**Carbylamine test**: foul smell ONLY for **1° amines** (both aliphatic & aromatic)."
+    ]
+  },
+  {
+    id: "rn-bio-11-plant-phys",
+    subject: "Biology",
+    classLevel: "11",
+    chapter: "Plant Physiology (C3/C4, Respiration, PGRs)",
+    goals: ["neet", "boards-11-12"],
+    bullets: [
+      "**Splitting of water** occurs at **PS II** (lumen side), needs $Mn^{2+}$ and $Cl^-$.",
+      "**Glycolysis** happens in cytoplasm (common to aerobic & anaerobic); **Krebs** in mitochondrial matrix.",
+      "**RQ**: Carbs `1` · Proteins `0.9` · Fats `0.7` · Anaerobic `∞`.",
+      "**Ethylene** = only gaseous PGR (fruit ripening); **ABA** = stress hormone (closes stomata!)."
+    ]
+  },
+  {
+    id: "rn-eng-writing-sheet",
+    subject: "English",
+    classLevel: "12",
+    chapter: "English Full-Marks Writing Checklist",
+    goals: ["boards-9-10", "boards-11-12"],
+    bullets: [
+      "**Notice**: ALWAYS draw a clean rectangular box; stay within ~50 words; include Date, Time, Venue, Contact.",
+      "**Job Application**: formal cover letter + neatly aligned **Bio-Data / Resume** block (Qualifications in a table!).",
+      "**Article**: catchy title + *By [Name]* + 3–4 paragraphs (Hook → Causes/Analysis → Actionable Solution).",
+      "**Literature long answers**: author/poet name + 2 textual quotes/incidents + closing universal message."
+    ]
+  }
+);

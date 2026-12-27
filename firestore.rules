@@ -91,13 +91,15 @@ rules_version = '2';
 //   - messages/{msg}:
 //       - from: string (required, matches sender Auth UID; must be in parent friendship users with status == 'accepted')
 //       - at: int (required, >= 0, epoch ms)
+//       - editedAt: int (optional, >= 0, epoch ms; updated by sender on edit)
 //       - text: string (optional, length 0..500)
 //       - type: string (optional, 'text' | 'image' | 'video' | 'file' | 'audio')
 //       - fileName: string (optional, length 0..120)
 //       - mimeType: string (optional, length 0..120)
 //       - fileSize: int (optional, 0..25000000)
 //       - fileUrl: string (optional, length 0..450000; '' or matches https:// or data:image|audio|video|application/pdf|text/, excluding data:text/html)
-//       (requires non-empty text or non-empty fileUrl)
+//       (requires non-empty text or non-empty fileUrl;
+//        sender may update only text/editedAt or delete within 5 min + 30s clock-skew grace while friendship exists)
 //
 // Collection: callInvites
 // Document ID: {inviteId}
@@ -139,7 +141,8 @@ rules_version = '2';
 // Subcollections:
 //   - peers/{uid}: { name (<= 40), icon (<= 16), muted: bool, camOff: bool, screen: bool, seen: int >= 0 }
 //   - signals/{sigId}: { from: uid, to: uid, type: 'offer' | 'answer' | 'ice', payload (<= 20000), at: int >= 0 }
-//   - messages/{msgId}: { uid: uid, name (<= 40), text (1..500), at: int >= 0 }
+//   - messages/{msgId}: { uid: uid, name (<= 40), text (1..500), at: int >= 0, editedAt?: int >= 0 }
+//     (sender may update only text/editedAt or delete within 5 min + 30s clock-skew grace while room is accessible)
 //
 // ===============================================================
 
@@ -180,6 +183,11 @@ service cloud.firestore {
 
     function isValidOptionalInt(data, field, minVal, maxVal) {
       return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isWithinMessageActionWindow(at) {
+      // 5 minutes (300000 ms) + 30s grace window for minor client clock drift
+      return at is int && request.time.toMillis() - at <= 330000;
     }
 
     function isValidUid(val) {
@@ -346,10 +354,11 @@ service cloud.firestore {
     function isValidFriendMessage(data) {
       return hasRequiredFields(data, ['from', 'at'])
         && hasOnlyAllowedFields(data, [
-          'from', 'text', 'at', 'type', 'fileName', 'mimeType', 'fileSize', 'fileUrl'
+          'from', 'text', 'at', 'editedAt', 'type', 'fileName', 'mimeType', 'fileSize', 'fileUrl'
         ])
         && data.from is string && data.from == request.auth.uid
         && data.at is int && data.at >= 0
+        && (!('editedAt' in data) || (data.editedAt is int && data.editedAt >= 0))
         && isValidOptionalString(data, 'text', 500)
         && (!('type' in data) || (
           data.type is string && data.type in ['text', 'image', 'video', 'file', 'audio']
@@ -439,11 +448,12 @@ service cloud.firestore {
 
     function isValidVideoMessage(data) {
       return hasRequiredFields(data, ['uid', 'name', 'text', 'at'])
-        && hasOnlyAllowedFields(data, ['uid', 'name', 'text', 'at'])
+        && hasOnlyAllowedFields(data, ['uid', 'name', 'text', 'at', 'editedAt'])
         && data.uid is string && data.uid == request.auth.uid
         && data.name is string && data.name.size() <= 40
         && data.text is string && data.text.size() > 0 && data.text.size() <= 500
-        && data.at is int && data.at >= 0;
+        && data.at is int && data.at >= 0
+        && (!('editedAt' in data) || (data.editedAt is int && data.editedAt >= 0));
     }
 
     // ===============================================================
@@ -532,6 +542,22 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/friendships/$(id)).data.users
           && get(/databases/$(database)/documents/friendships/$(id)).data.status == 'accepted'
           && isValidFriendMessage(request.resource.data);
+        allow update: if signedIn()
+          && exists(/databases/$(database)/documents/friendships/$(id))
+          && request.auth.uid in get(/databases/$(database)/documents/friendships/$(id)).data.users
+          && get(/databases/$(database)/documents/friendships/$(id)).data.status == 'accepted'
+          && resource.data.from == request.auth.uid
+          && isWithinMessageActionWindow(resource.data.at)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && 'editedAt' in request.resource.data
+          && request.resource.data.editedAt is int
+          && request.resource.data.editedAt >= 0
+          && isValidFriendMessage(request.resource.data);
+        allow delete: if signedIn()
+          && exists(/databases/$(database)/documents/friendships/$(id))
+          && request.auth.uid in get(/databases/$(database)/documents/friendships/$(id)).data.users
+          && resource.data.from == request.auth.uid
+          && isWithinMessageActionWindow(resource.data.at);
       }
     }
 
@@ -607,7 +633,17 @@ service cloud.firestore {
         allow read: if canAccessVideoRoom(code);
         allow create: if canAccessVideoRoom(code)
           && isValidVideoMessage(request.resource.data);
-        allow update, delete: if false;
+        allow update: if canAccessVideoRoom(code)
+          && resource.data.uid == request.auth.uid
+          && isWithinMessageActionWindow(resource.data.at)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && 'editedAt' in request.resource.data
+          && request.resource.data.editedAt is int
+          && request.resource.data.editedAt >= 0
+          && isValidVideoMessage(request.resource.data);
+        allow delete: if canAccessVideoRoom(code)
+          && resource.data.uid == request.auth.uid
+          && isWithinMessageActionWindow(resource.data.at);
       }
     }
 

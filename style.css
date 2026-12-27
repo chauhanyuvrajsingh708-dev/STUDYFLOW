@@ -3932,3 +3932,7 @@ body.light .timer-controls button:first-child {
 /* Study Rooms card follows the theme */
 #focus #studyRooms{background:var(--card);border:1px solid var(--border);color:var(--text)}
 #focus #studyRooms h2,#focus #studyRooms p,#focus #studyRooms label{color:var(--text)}
+
+/* keep login, welcome and setup cards centred */
+.auth-screen > *, .welcome-overlay > *, .sf-modal > * { margin: auto; }
+.auth-screen, .welcome-overlay, .sf-modal { overflow-y: auto; }

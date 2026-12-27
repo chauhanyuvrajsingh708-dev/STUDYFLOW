@@ -11,6 +11,13 @@ import {
   query,
   limit
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import {
+  GRADE_TIERS,
+  totalXpForLevel,
+  getLevelInfo,
+  getXPBreakdown,
+  getStreakTier
+} from "./xp.js?v=1";
 
 const db = getFirestore(getApp());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -70,9 +77,17 @@ if (profileSection) {
         <div class="profile-avatar-lg" id="profAvatarPreview">🙂</div>
         <h2 id="profNamePreview">Student</h2>
         <p class="sf-muted" id="profHandlePreview">@username</p>
+        <div class="xp-inline-badges" id="profLevelBadges">
+          <span class="xp-grade-pill" id="profGradeBadge">D</span>
+          <span class="xp-level-pill" id="profLevelPill">Lv. 1 · Spark Novice</span>
+        </div>
+        <div class="xp-mini-progress">
+          <div class="progress-track"><div id="profXpBar"></div></div>
+          <small id="profXpText">0 / 50 XP to Lv. 2</small>
+        </div>
         <p id="profBioPreview" class="prof-bio-preview">Add a short bio so friends know what you're preparing for.</p>
         <div class="profile-stat-mini-grid">
-          <div><strong id="profScore">0</strong><small>Score</small></div>
+          <div><strong id="profScore">0</strong><small>XP</small></div>
           <div><strong id="profTasks">0</strong><small>Done</small></div>
           <div><strong id="profSessions">0</strong><small>Focus</small></div>
           <div><strong id="profStreak">0d</strong><small>Streak</small></div>
@@ -142,6 +157,23 @@ function updateProfilePreview() {
   if (nmEl) nmEl.textContent = name;
   if (hEl) hEl.textContent = uname ? `@${uname}` : "No username yet";
   if (bEl) bEl.textContent = bio || "Add a short bio so friends know what you're preparing for.";
+
+  const lvInfo = getLevelInfo(st.score);
+  const pg = document.getElementById("profGradeBadge");
+  const pl = document.getElementById("profLevelPill");
+  const pxb = document.getElementById("profXpBar");
+  const pxt = document.getElementById("profXpText");
+  if (pg) {
+    pg.textContent = lvInfo.grade;
+    pg.style.setProperty("--grade-color", lvInfo.color);
+    pg.style.setProperty("--grade-glow", lvInfo.glow);
+  }
+  if (pl) pl.textContent = `Lv. ${lvInfo.level} · ${lvInfo.icon} ${lvInfo.title}`;
+  if (pxb) {
+    pxb.style.width = `${lvInfo.progressPct}%`;
+    pxb.style.background = `linear-gradient(90deg, ${lvInfo.color}, var(--accent))`;
+  }
+  if (pxt) pxt.textContent = `${lvInfo.xpIntoLevel} / ${lvInfo.nextLevelCost} XP to Lv. ${lvInfo.level + 1}`;
 
   if (document.getElementById("profScore")) document.getElementById("profScore").textContent = String(st.score);
   if (document.getElementById("profTasks")) document.getElementById("profTasks").textContent = String(st.completedTasks);
@@ -245,32 +277,89 @@ document.getElementById("profPreviewBtn")?.addEventListener("click", () => user 
 });
 
 /* =================================
-   LEADERBOARD PAGE (#leaderboard)
+   LEADERBOARD + XP, LEVELS & GRADES PAGE (#leaderboard)
 ================================= */
 const lbSection = document.getElementById("leaderboard");
 if (lbSection) {
   lbSection.innerHTML = `
     <div class="section-header">
       <div>
-        <p class="eyebrow">GLOBAL RANKINGS</p>
-        <h1>🏆 Leaderboard</h1>
-        <p>Every StudyFlow student ranked by completed tasks, focus sessions, and streak. Tap any user to view their profile.</p>
+        <p class="eyebrow">XP, LEVELS & GLOBAL RANKINGS</p>
+        <h1>🏆 Leaderboard & Ranks</h1>
+        <p>Earn XP from daily tasks, focus sessions & study streaks. Climb from Grade D to StudyFlow Legend (SS).</p>
       </div>
-      <button type="button" class="sound-pill-mini" id="lbRefreshBtn">↻ Refresh</button>
+      <div class="sf-row" style="margin-top:0">
+        <button type="button" class="sound-pill-mini" id="lbLadderToggleBtn">🎖 Grade Ladder</button>
+        <button type="button" class="sound-pill-mini" id="lbRefreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- PERSONAL XP & LEVEL HERO CARD -->
+    <div class="xp-hero-card" id="xpHeroCard">
+      <div class="xp-ring-wrap">
+        <svg class="xp-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="xp-ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="xp-ring-fg" id="xpRingFg" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+        </svg>
+        <div class="xp-ring-core">
+          <span class="xp-core-grade" id="xpHeroGrade">D</span>
+          <small id="xpHeroLevel">LV. 1</small>
+        </div>
+      </div>
+
+      <div class="xp-hero-main">
+        <div class="xp-hero-title-row">
+          <div>
+            <span class="xp-eyebrow-pill" id="xpHeroRankTitle">🌱 Spark Novice</span>
+            <h2 id="xpHeroTotal">0 XP</h2>
+          </div>
+          <div class="xp-hero-meta-badges">
+            <span class="xp-meta-badge" id="xpHeroGlobalRank">Rank #—</span>
+            <span class="xp-meta-badge xp-streak-badge" id="xpHeroStreakBadge">🔥 0d Streak</span>
+          </div>
+        </div>
+
+        <div class="xp-bar-header">
+          <span id="xpHeroBarLeft">0 / 50 XP to Level 2</span>
+          <strong id="xpHeroPct">0%</strong>
+        </div>
+        <div class="xp-progress-track">
+          <div class="xp-progress-fill" id="xpHeroBarFill"></div>
+        </div>
+
+        <div class="xp-breakdown-chips" id="xpBreakdownChips">
+          <div class="xp-chip-box"><span>✓ Tasks XP</span><strong id="xpFromTasks">0</strong><small>+10 / task</small></div>
+          <div class="xp-chip-box"><span>⏱ Focus XP</span><strong id="xpFromFocus">0</strong><small>+25 / session</small></div>
+          <div class="xp-chip-box"><span>🔥 Streak XP</span><strong id="xpFromStreak">0</strong><small>+15 / day</small></div>
+          <div class="xp-chip-box highlight"><span>☀ Today</span><strong id="xpTodayEarned">+0 XP</strong><small id="xpTodayTasks">0 tasks done</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPANDABLE GRADE & LEVEL LADDER -->
+    <div class="sf-card xp-ladder-card" id="xpLadderCard" hidden>
+      <div class="xp-ladder-head">
+        <div>
+          <h3>🎖 Levels & Grades Ladder</h3>
+          <p class="sf-muted">Every level boosts your rank prestige. Complete daily tasks & protect your streak to ascend faster!</p>
+        </div>
+        <button type="button" class="sound-pill-mini" id="lbLadderCloseBtn">Hide</button>
+      </div>
+      <div class="xp-ladder-grid" id="xpLadderGrid"></div>
     </div>
 
     <div class="sf-card lb-formula-card">
-      <span>Score Formula:</span>
-      <strong>10 pts</strong> / completed task · <strong>25 pts</strong> / focus session · <strong>15 pts</strong> / streak day
+      <span>⚡ XP System:</span>
+      <strong>+10 XP</strong> / completed daily task · <strong>+25 XP</strong> / focus session · <strong>+15 XP</strong> / streak day
     </div>
 
     <div id="lbPodium" class="lb-podium"></div>
 
     <div class="sf-card">
       <div class="sf-row lb-toolbar">
-        <input type="text" id="lbSearch" placeholder="Search students by name or @username...">
+        <input type="text" id="lbSearch" placeholder="Search students by name, @username, or grade...">
         <div class="sf-row" id="lbSortBtns">
-          <button type="button" class="sound-pill active" data-lb-sort="score">Score</button>
+          <button type="button" class="sound-pill active" data-lb-sort="score">XP / Level</button>
           <button type="button" class="sound-pill" data-lb-sort="completedTasks">Tasks</button>
           <button type="button" class="sound-pill" data-lb-sort="focusSessions">Focus</button>
           <button type="button" class="sound-pill" data-lb-sort="streak">Streak</button>
@@ -281,6 +370,104 @@ if (lbSection) {
   `;
 }
 
+function renderXPHeroCard() {
+  const hero = document.getElementById("xpHeroCard");
+  if (!hero) return;
+
+  const stats = window.sfApp?.getStats?.() || {};
+  const breakdown = getXPBreakdown(stats);
+  const info = getLevelInfo(breakdown.totalXP);
+  const streakTier = getStreakTier(breakdown.streak);
+  const todayDone = Number(stats.todayCompletedTasks || 0);
+
+  hero.style.setProperty("--grade-color", info.color);
+  hero.style.setProperty("--grade-glow", info.glow);
+
+  const ringFg = document.getElementById("xpRingFg");
+  if (ringFg) {
+    const circumference = 2 * Math.PI * 52;
+    const offset = circumference * (1 - info.progressPct / 100);
+    ringFg.style.strokeDashoffset = String(offset.toFixed(2));
+    ringFg.style.stroke = info.color;
+  }
+
+  if (document.getElementById("xpHeroGrade")) document.getElementById("xpHeroGrade").textContent = info.grade;
+  if (document.getElementById("xpHeroLevel")) document.getElementById("xpHeroLevel").textContent = `LV. ${info.level}`;
+  if (document.getElementById("xpHeroRankTitle")) document.getElementById("xpHeroRankTitle").textContent = `${info.icon} ${info.title}`;
+  if (document.getElementById("xpHeroTotal")) document.getElementById("xpHeroTotal").textContent = `${info.xp.toLocaleString()} XP`;
+  if (document.getElementById("xpHeroBarLeft")) {
+    const nextHint = info.nextTier
+      ? `${info.xpIntoLevel} / ${info.nextLevelCost} XP to Lv. ${info.level + 1} · Next grade: ${info.nextTier.grade} at Lv. ${info.nextTier.minLevel}`
+      : `${info.xpIntoLevel} / ${info.nextLevelCost} XP to Lv. ${info.level + 1} · Max Grade Achieved!`;
+    document.getElementById("xpHeroBarLeft").textContent = nextHint;
+  }
+  if (document.getElementById("xpHeroPct")) document.getElementById("xpHeroPct").textContent = `${info.progressPct}%`;
+  const barFill = document.getElementById("xpHeroBarFill");
+  if (barFill) {
+    barFill.style.width = `${info.progressPct}%`;
+    barFill.style.background = `linear-gradient(90deg, ${info.color}, var(--accent))`;
+  }
+
+  const streakBadge = document.getElementById("xpHeroStreakBadge");
+  if (streakBadge) {
+    streakBadge.textContent = `${streakTier.icon} ${breakdown.streak}d · ${streakTier.label}`;
+    streakBadge.style.borderColor = streakTier.color;
+  }
+
+  const rankEl = document.getElementById("xpHeroGlobalRank");
+  if (rankEl) {
+    if (user && leaderboardRows.length > 0) {
+      const sorted = [...leaderboardRows].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+      const idx = sorted.findIndex((r) => r.uid === user.uid);
+      rankEl.textContent = idx >= 0 ? `Global #${idx + 1} / ${sorted.length}` : "Unranked";
+    } else {
+      rankEl.textContent = user ? "Global #—" : "Sign in to rank";
+    }
+  }
+
+  if (document.getElementById("xpFromTasks")) document.getElementById("xpFromTasks").textContent = `+${breakdown.taskXP}`;
+  if (document.getElementById("xpFromFocus")) document.getElementById("xpFromFocus").textContent = `+${breakdown.focusXP}`;
+  if (document.getElementById("xpFromStreak")) document.getElementById("xpFromStreak").textContent = `+${breakdown.streakXP}`;
+  if (document.getElementById("xpTodayEarned")) document.getElementById("xpTodayEarned").textContent = `+${todayDone * 10} XP`;
+  if (document.getElementById("xpTodayTasks")) document.getElementById("xpTodayTasks").textContent = `${todayDone} task${todayDone === 1 ? "" : "s"} done`;
+
+  // Render Grade Ladder
+  const ladderGrid = document.getElementById("xpLadderGrid");
+  if (ladderGrid) {
+    ladderGrid.replaceChildren(
+      ...GRADE_TIERS.map((tier) => {
+        const isCurrent = info.grade === tier.grade;
+        const unlocked = info.level >= tier.minLevel;
+        const card = el("div", {
+          className: "xp-tier-card" + (isCurrent ? " is-current" : unlocked ? " is-unlocked" : "")
+        });
+        card.style.setProperty("--grade-color", tier.color);
+        card.style.setProperty("--grade-glow", tier.glow);
+        const minXp = totalXpForLevel(tier.minLevel);
+        const lvlRange = tier.maxLevel >= 900 ? `Lv. ${tier.minLevel}+` : `Lv. ${tier.minLevel}–${tier.maxLevel}`;
+        card.innerHTML = `
+          <div class="xp-tier-badge">${tier.grade}</div>
+          <div class="xp-tier-info">
+            <strong>${tier.icon} ${tier.title}</strong>
+            <small>${lvlRange} · ${minXp.toLocaleString()} XP</small>
+          </div>
+          <span class="xp-tier-status">${isCurrent ? "YOU" : unlocked ? "✓" : "🔒"}</span>
+        `;
+        return card;
+      })
+    );
+  }
+}
+
+document.getElementById("lbLadderToggleBtn")?.addEventListener("click", () => {
+  const card = document.getElementById("xpLadderCard");
+  if (card) card.hidden = !card.hidden;
+});
+document.getElementById("lbLadderCloseBtn")?.addEventListener("click", () => {
+  const card = document.getElementById("xpLadderCard");
+  if (card) card.hidden = true;
+});
+
 function getSortedUsers() {
   const term = (document.getElementById("lbSearch")?.value || "").trim().toLowerCase();
   const sorted = [...leaderboardRows].sort((a, b) => {
@@ -289,18 +476,21 @@ function getSortedUsers() {
     return Number(b.score || 0) - Number(a.score || 0);
   });
   return sorted
-    .map((p, idx) => ({ ...p, rank: idx + 1 }))
+    .map((p, idx) => ({ ...p, rank: idx + 1, lv: getLevelInfo(p.score || 0) }))
     .filter((p) => {
       if (!term) return true;
       return (
         String(p.name || "").toLowerCase().includes(term) ||
         String(p.username || "").toLowerCase().includes(term) ||
-        String(p.classLevel || "").toLowerCase().includes(term)
+        String(p.classLevel || "").toLowerCase().includes(term) ||
+        String(p.lv.grade || "").toLowerCase().includes(term) ||
+        String(p.lv.title || "").toLowerCase().includes(term)
       );
     });
 }
 
 function renderLeaderboard() {
+  renderXPHeroCard();
   const podium = document.getElementById("lbPodium");
   const list = document.getElementById("lbList");
   if (!podium || !list) return;
@@ -315,18 +505,27 @@ function renderLeaderboard() {
   const medals = ["🥇", "🥈", "🥉"];
   podium.replaceChildren(
     ...allSorted.slice(0, 3).map((p, idx) => {
+      const lv = getLevelInfo(p.score || 0);
       const card = el("button", { type: "button", className: `lb-podium-card rank-${idx + 1}` });
+      card.style.setProperty("--grade-color", lv.color);
+      card.style.setProperty("--grade-glow", lv.glow);
       card.onclick = () => openUserProfile(p.uid, p.name || p.username);
       const val =
-        lbSort === "score" ? `${p.score || 0} pts` :
+        lbSort === "score" ? `${p.score || 0} XP` :
         lbSort === "completedTasks" ? `${p.completedTasks || 0} tasks` :
         lbSort === "focusSessions" ? `${p.focusSessions || 0} sessions` :
         `${p.streak || 0}d streak`;
+      const gradeWrap = el("div", { className: "xp-inline-badges" });
+      const gPill = el("span", { className: "xp-grade-pill sm", textContent: lv.grade });
+      gPill.style.setProperty("--grade-color", lv.color);
+      gPill.style.setProperty("--grade-glow", lv.glow);
+      gradeWrap.append(gPill, el("span", { className: "xp-level-pill sm", textContent: `Lv. ${lv.level}` }));
       card.append(
         el("span", { className: "lb-medal", textContent: medals[idx] }),
         el("span", { className: "lb-pod-avatar", textContent: p.icon || "🙂" }),
         el("strong", { textContent: p.name || p.username || "Student" }),
         el("small", { className: "sf-muted", textContent: p.username ? `@${p.username}` : "" }),
+        gradeWrap,
         el("span", { className: "lb-pod-val", textContent: val })
       );
       return card;
@@ -342,6 +541,7 @@ function renderLeaderboard() {
   list.replaceChildren(
     ...rows.map((p) => {
       const isMe = p.uid === user.uid;
+      const lv = p.lv;
       const row = el("button", { type: "button", className: "lb-row" + (isMe ? " is-me" : "") });
       row.onclick = () => openUserProfile(p.uid, p.name || p.username);
 
@@ -352,17 +552,32 @@ function renderLeaderboard() {
         el("span", { className: "sf-avatar-sm", textContent: p.icon || "🙂" })
       );
       const info = el("div", { className: "lb-info" });
-      const titleLine = el("strong", { textContent: `${p.name || p.username || "Student"}${isMe ? " (You)" : ""}` });
+      const titleLine = el("div", { className: "lb-name-line" });
+      const gradeBadge = el("span", { className: "xp-grade-pill xs", textContent: lv.grade });
+      gradeBadge.style.setProperty("--grade-color", lv.color);
+      gradeBadge.style.setProperty("--grade-glow", lv.glow);
+      titleLine.append(
+        el("strong", { textContent: `${p.name || p.username || "Student"}${isMe ? " (You)" : ""}` }),
+        gradeBadge,
+        el("span", { className: "xp-level-pill xs", textContent: `Lv. ${lv.level}` })
+      );
       const subParts = [];
       if (p.username) subParts.push(`@${p.username}`);
+      subParts.push(lv.title);
       if (p.classLevel) subParts.push(`Class ${p.classLevel}`);
       if (p.board) subParts.push(p.board);
-      info.append(titleLine, el("small", { className: "sf-muted", textContent: subParts.join(" · ") || "StudyFlow Student" }));
+      info.append(titleLine, el("small", { className: "sf-muted", textContent: subParts.join(" · ") }));
       left.append(info);
 
       const right = el("div", { className: "lb-stats" });
+      const miniTrack = el("div", { className: "lb-mini-xp-track" });
+      const miniFill = el("div");
+      miniFill.style.width = `${lv.progressPct}%`;
+      miniFill.style.background = lv.color;
+      miniTrack.append(miniFill);
       right.append(
-        el("span", { className: "lb-score", textContent: `${p.score || 0} pts` }),
+        el("span", { className: "lb-score", textContent: `${(p.score || 0).toLocaleString()} XP` }),
+        miniTrack,
         el("small", { className: "sf-muted", textContent: `✓ ${p.completedTasks || 0} · ⏱ ${p.focusSessions || 0} · 🔥 ${p.streak || 0}d` })
       );
 
@@ -419,11 +634,19 @@ modal.innerHTML = `
       <div class="profile-avatar-lg" id="ppAvatar">🙂</div>
       <h2 id="ppName">Student</h2>
       <p class="sf-muted" id="ppHandle"></p>
+      <div class="xp-inline-badges">
+        <span class="xp-grade-pill" id="ppGradeBadge">D</span>
+        <span class="xp-level-pill" id="ppLevelPill">Lv. 1 · Spark Novice</span>
+      </div>
+      <div class="xp-mini-progress">
+        <div class="progress-track"><div id="ppXpBar"></div></div>
+        <small id="ppXpText">0 / 50 XP to Lv. 2</small>
+      </div>
       <p class="pp-status" id="ppStatus" hidden></p>
       <p class="pp-bio" id="ppBio"></p>
       <div class="profile-badges" id="ppBadges"></div>
       <div class="profile-stat-mini-grid">
-        <div><strong id="ppScore">0</strong><small>Score</small></div>
+        <div><strong id="ppScore">0</strong><small>XP</small></div>
         <div><strong id="ppTasks">0</strong><small>Tasks</small></div>
         <div><strong id="ppSessions">0</strong><small>Focus</small></div>
         <div><strong id="ppStreak">0d</strong><small>Streak</small></div>
@@ -489,6 +712,23 @@ async function openUserProfile(uid, fallbackName = "Student") {
   ].filter(Boolean).forEach((text) => {
     badges.append(el("span", { className: "profile-pill", textContent: text }));
   });
+
+  const lv = getLevelInfo(score);
+  const ppg = document.getElementById("ppGradeBadge");
+  const ppl = document.getElementById("ppLevelPill");
+  const ppb = document.getElementById("ppXpBar");
+  const ppt = document.getElementById("ppXpText");
+  if (ppg) {
+    ppg.textContent = lv.grade;
+    ppg.style.setProperty("--grade-color", lv.color);
+    ppg.style.setProperty("--grade-glow", lv.glow);
+  }
+  if (ppl) ppl.textContent = `Lv. ${lv.level} · ${lv.icon} ${lv.title}`;
+  if (ppb) {
+    ppb.style.width = `${lv.progressPct}%`;
+    ppb.style.background = `linear-gradient(90deg, ${lv.color}, var(--accent))`;
+  }
+  if (ppt) ppt.textContent = `${lv.xpIntoLevel} / ${lv.nextLevelCost} XP to Lv. ${lv.level + 1}`;
 
   document.getElementById("ppScore").textContent = String(score);
   document.getElementById("ppTasks").textContent = String(completedTasks);
@@ -579,6 +819,7 @@ onAuthStateChanged(getAuth(getApp()), async (u) => {
 
 window.addEventListener("sf:stats-updated", () => {
   updateProfilePreview();
+  renderXPHeroCard();
   scheduleProfileSync();
 });
 

@@ -13,10 +13,11 @@
   window.addEventListener("unhandledrejection", (e) => alert("Promise Error: " + e.reason));
 </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <link rel="manifest" href="./manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=5">
+ <link rel="stylesheet" href="style.css?v=6">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -253,6 +254,20 @@
           </div>
         </div>
       </div>
+
+      <button type="button" class="dash-xp-banner" id="dashXpBanner" data-go-page="leaderboard">
+        <div class="dash-xp-crest" id="dashXpGrade">D</div>
+        <div class="dash-xp-info">
+          <div class="dash-xp-top">
+            <strong id="dashXpTitle">Lv. 1 · Spark Novice</strong>
+            <span id="dashXpAmount">0 XP</span>
+          </div>
+          <div class="progress-track dash-xp-track">
+            <div id="dashXpBar"></div>
+          </div>
+          <small id="dashXpSub">Complete daily tasks (+10 XP) & keep your streak (+15 XP/day) to level up →</small>
+        </div>
+      </button>
 
       <div class="quick-nav-grid" id="dashboardQuickNav">
         <button type="button" class="quick-nav-card" data-go-page="planner"><span>▦</span><strong>My Planner</strong><small>Daily tasks & priorities</small></button>
@@ -712,10 +727,12 @@
       document.documentElement.classList.add("studyflow-native");
     }
   </script>
-  <script type="module" src="script.js?v=8"></script>
+  <script type="module" src="xp.js?v=1"></script>
+  <script type="module" src="script.js?v=9"></script>
+  <script type="module" src="flashcards.js?v=1"></script>
   <script type="module" src="features.js?v=2"></script>
-  <script type="module" src="friends.js?v=2"></script>
-  <script type="module" src="social.js?v=1"></script>
+  <script type="module" src="friends.js?v=3"></script>
+  <script type="module" src="social.js?v=2"></script>
   <script type="module" src="room.js?v=2"></script>
   <script type="module" src="notify.js?v=2"></script>
   <script type="module" src="ai.js?v=5"></script>

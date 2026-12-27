@@ -406,7 +406,10 @@ function renderDiscover() {
       const subParts = [];
       if (p.username) subParts.push(`@${p.username}`);
       if (p.classLevel) subParts.push(`Class ${p.classLevel}`);
-      if (typeof p.score === "number") subParts.push(`${p.score} pts`);
+      if (typeof p.score === "number") {
+        const lv = window.sfXP?.getLevelInfo?.(p.score);
+        subParts.push(lv ? `Lv. ${lv.level} (${lv.grade}) · ${p.score} XP` : `${p.score} XP`);
+      }
       textWrap.append(nameBtn, el("small", { className: "sf-muted", textContent: subParts.join(" · ") || "StudyFlow student" }));
       info.append(textWrap);
 

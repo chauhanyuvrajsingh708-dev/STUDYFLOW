@@ -243,6 +243,7 @@ const DEFAULT_PROFILE = {
 
 let academicProfile = { ...DEFAULT_PROFILE, ...loadData("sf_profile", {}) };
 let syllabusProgress = loadData("sf_syllabus_progress", {});
+let flashcardProgress = loadData("sf_flashcard_mastery", {});
 let tasks = loadData("sf_tasks", []);
 let calendarDate = new Date();
 let selectedCalendarDate = new Date();
@@ -349,6 +350,7 @@ function scheduleCloudSave() {
         notes: notesInput ? notesInput.value : "",
         academicProfile,
         syllabusProgress,
+        flashcardProgress,
         totalFocusSessions,
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -543,6 +545,11 @@ onAuthStateChanged(auth, async (user) => {
         syllabusProgress = cloudData.syllabusProgress;
         localStorage.setItem("sf_syllabus_progress", JSON.stringify(syllabusProgress));
       }
+      if (cloudData.flashcardProgress && typeof cloudData.flashcardProgress === "object") {
+        flashcardProgress = { ...flashcardProgress, ...cloudData.flashcardProgress };
+        localStorage.setItem("sf_flashcard_mastery", JSON.stringify(flashcardProgress));
+        window.sfFlashcards?.mergeCloudMastery?.(cloudData.flashcardProgress);
+      }
       if (typeof cloudData.totalFocusSessions === "number" && cloudData.totalFocusSessions >= 0) {
         totalFocusSessions = Math.max(totalFocusSessions, cloudData.totalFocusSessions, sessionsToday);
         localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
@@ -557,6 +564,7 @@ onAuthStateChanged(auth, async (user) => {
 
     renderTasks();
     renderSubjectsUI();
+    window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, true);
     emitStatsUpdated();
     if (savedLabel) savedLabel.textContent = "☁ Cloud Synced";
 
@@ -684,7 +692,41 @@ function computeScore() {
   return completed * 10 + totalFocusSessions * 25 + streak * 15;
 }
 
+function computeTodayTasksDone() {
+  const todayKey = getCalendarDateKey(new Date());
+  return tasks.filter((t) => {
+    if (!t.done || !t.completedAt) return false;
+    const d = new Date(t.completedAt);
+    return !Number.isNaN(d.getTime()) && getCalendarDateKey(d) === todayKey;
+  }).length;
+}
+
+function updateDashboardXPBanner() {
+  const banner = document.getElementById("dashXpBanner");
+  if (!banner || !window.sfXP) return;
+  const completed = tasks.filter((t) => t.done).length;
+  const streak = computeStudyStreak();
+  const xpTotal = window.sfXP.calculateXP({ completedTasks: completed, focusSessions: totalFocusSessions, streak });
+  const info = window.sfXP.getLevelInfo(xpTotal);
+  const todayTasks = computeTodayTasksDone();
+  const gEl = document.getElementById("dashXpGrade");
+  const tEl = document.getElementById("dashXpTitle");
+  const aEl = document.getElementById("dashXpAmount");
+  const bEl = document.getElementById("dashXpBar");
+  const sEl = document.getElementById("dashXpSub");
+  banner.style.setProperty("--grade-color", info.color);
+  banner.style.setProperty("--grade-glow", info.glow);
+  if (gEl) gEl.textContent = info.grade;
+  if (tEl) tEl.textContent = `Lv. ${info.level} · ${info.icon} ${info.title}`;
+  if (aEl) aEl.textContent = `${info.xp.toLocaleString()} XP`;
+  if (bEl) bEl.style.width = `${info.progressPct}%`;
+  if (sEl) {
+    sEl.textContent = `${info.xpToNextLevel} XP to Lv. ${info.level + 1} · Today: ${todayTasks} task${todayTasks === 1 ? "" : "s"} (+${todayTasks * 10} XP) · Streak: ${streak}d 🔥`;
+  }
+}
+
 function emitStatsUpdated() {
+  updateDashboardXPBanner();
   window.dispatchEvent(new CustomEvent("sf:stats-updated", { detail: window.sfApp?.getStats?.() }));
 }
 
@@ -833,6 +875,7 @@ function renderTasks() {
       task.completedAt = task.done ? Date.now() : null;
       saveTasks();
       renderTasks();
+      window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, !task.done);
     });
 
     const info = document.createElement("div");
@@ -1097,6 +1140,7 @@ function renderSubjectsUI() {
 
     const card = document.createElement("div");
     card.className = "subject-card";
+    const hasFc = ["Physics", "Chemistry", "Mathematics", "English"].includes(subject);
     card.innerHTML = `
       <div>
         <div class="subject-card-top">
@@ -1114,9 +1158,19 @@ function renderSubjectsUI() {
         <div class="progress-track">
           <div class="syllabus-bar-fill" style="width: ${percent}%"></div>
         </div>
-        <div class="open-syllabus-hint">Open Full Syllabus →</div>
+        <div class="subject-card-actions-row">
+          <span class="open-syllabus-hint">Open Full Syllabus →</span>
+          ${hasFc ? `<button type="button" class="subject-fc-btn" data-open-fc="${subject}">🃏 Flashcards</button>` : ""}
+        </div>
       </div>
     `;
+    const fcBtn = card.querySelector("[data-open-fc]");
+    if (fcBtn) {
+      fcBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.sfFlashcards?.openSubject?.(subject);
+      });
+    }
     card.addEventListener("click", () => openSyllabusModal(subject));
     subjectGrid.appendChild(card);
   });
@@ -1308,6 +1362,31 @@ function renderSyllabusChapters() {
 
     label.append(cb, nameSpan);
 
+    const rowActions = document.createElement("div");
+    rowActions.className = "chapter-row-actions";
+
+    const deckCount = window.sfFlashcards?.getDeckCardCount?.(
+      activeSyllabusSubject,
+      ch.title,
+      academicProfile.classLevel
+    ) || 0;
+    if (deckCount > 0) {
+      const cardsBtn = document.createElement("button");
+      cardsBtn.type = "button";
+      cardsBtn.className = "chapter-cards-btn";
+      cardsBtn.textContent = `🃏 ${deckCount}`;
+      cardsBtn.title = `Open ${ch.title} flashcards`;
+      cardsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.sfFlashcards?.openDeck?.(
+          activeSyllabusSubject,
+          ch.title,
+          academicProfile.classLevel
+        );
+      });
+      rowActions.appendChild(cardsBtn);
+    }
+
     const plannerBtn = document.createElement("button");
     plannerBtn.type = "button";
     plannerBtn.className = "add-to-planner-btn";
@@ -1333,7 +1412,8 @@ function renderSyllabusChapters() {
       }, 1500);
     });
 
-    row.append(label, plannerBtn);
+    rowActions.appendChild(plannerBtn);
+    row.append(label, rowActions);
     syllabusChapterList.appendChild(row);
   });
 }
@@ -1411,6 +1491,7 @@ document.getElementById("startTimer")?.addEventListener("click", () => {
         if (sessionCountBadge) sessionCountBadge.textContent = `🔥 ${sessionsToday} Sessions Today`;
         scheduleCloudSave();
         emitStatsUpdated();
+        window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, false);
       }
       alert("Your focus session is complete! Great work.");
     }
@@ -1669,6 +1750,7 @@ window.sfApp = {
   getStats: () => ({
     totalTasks: tasks.length,
     completedTasks: tasks.filter((t) => t.done).length,
+    todayCompletedTasks: computeTodayTasksDone(),
     focusSessions: totalFocusSessions,
     streak: computeStudyStreak(),
     score: computeScore(),
@@ -1677,6 +1759,12 @@ window.sfApp = {
     board: String(academicProfile.board || ""),
     goal: String(academicProfile.userGoal || selectedGoal || "")
   }),
+  saveFlashcardProgress: (nextObj) => {
+    if (!nextObj || typeof nextObj !== "object") return;
+    flashcardProgress = { ...nextObj };
+    localStorage.setItem("sf_flashcard_mastery", JSON.stringify(flashcardProgress));
+    scheduleCloudSave();
+  },
   getUser: () => currentUser,
   setTopbarName: (label) => {
     if (userEmail && label) userEmail.textContent = label;

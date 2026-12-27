@@ -16,6 +16,7 @@ const EXCLUDE_FILES = new Set([
   "firebase.json",
   ".firebaserc",
   "firestore.rules",
+  "storage.rules",
   "cloudflare.config.ts",
   "_headers",
   ".assetsignore",

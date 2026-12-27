@@ -17,7 +17,7 @@ import {
   limitToLast,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
+import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
 import { getLevelInfo } from "./xp.js?v=2";
 
 const app = getApp();
@@ -484,10 +484,32 @@ function fileToDataUrl(file) {
   });
 }
 
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
+
+function uploadWithProgress(refPath, file, mimeType) {
+  return new Promise((resolve, reject) => {
+    const task = uploadBytesResumable(refPath, file, { contentType: mimeType });
+    task.on(
+      "state_changed",
+      (snap) => {
+        const pct = snap.totalBytes ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+        const mbDone = (snap.bytesTransferred / (1024 * 1024)).toFixed(1);
+        const mbTot = (snap.totalBytes / (1024 * 1024)).toFixed(1);
+        setUploadStatus(`Uploading ${file.name} — ${pct}% (${mbDone}/${mbTot} MB)`);
+      },
+      (err) => reject(err),
+      async () => {
+        try { resolve(await getDownloadURL(task.snapshot.ref)); }
+        catch (e) { reject(e); }
+      }
+    );
+  });
+}
+
 async function sendMediaFile(file) {
   if (!openId || !user || !file) return;
-  if (file.size > 20 * 1024 * 1024) {
-    alert("Max file size is 20 MB.");
+  if (file.size > MAX_UPLOAD_BYTES) {
+    alert(`Max file size is 20 MB. "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
     return;
   }
 
@@ -500,14 +522,20 @@ async function sendMediaFile(file) {
   let fileUrl = "";
   let mimeType = file.type || "application/octet-stream";
 
-  // Try Firebase Storage first (supports large videos, PDFs, Office docs & photos cleanly)
+  // Block dangerous HTML/SVG inline uploads
+  if (/^(text\/html|image\/svg\+xml)$/i.test(mimeType) || /\.(html?|svg)$/i.test(file.name)) {
+    setUploadStatus("");
+    alert("HTML and SVG files are blocked for security. Upload a PDF, photo, video, audio, or document instead.");
+    return;
+  }
+
+  // Upload up to 20 MB via Firebase Storage with live progress bar
   try {
     const safeName = String(file.name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
     const refPath = storageRef(storage, `chats/${openId}/${Date.now()}_${safeName}`);
-    await uploadBytes(refPath, file, { contentType: mimeType });
-    fileUrl = await getDownloadURL(refPath);
+    fileUrl = await uploadWithProgress(refPath, file, mimeType);
   } catch (stErr) {
-    // Graceful inline fallback for photos & small PDFs/text/audio if Storage isn't enabled yet!
+    // Graceful inline fallback only for small photos/audio/PDFs if Storage isn't enabled yet
     try {
       if (isImg) {
         fileUrl = await compressImageForChat(file);
@@ -516,7 +544,7 @@ async function sendMediaFile(file) {
         fileUrl = await fileToDataUrl(file);
       } else {
         setUploadStatus("");
-        alert(`Couldn't upload "${file.name}". Enable Firebase Storage rules for videos/large documents, or share a smaller image/PDF (<300 KB).`);
+        alert(`Couldn't upload "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB). Enable Firebase Storage & publish storage.rules in Firebase Console (Storage → Rules) for files up to 20 MB.`);
         return;
       }
     } catch {

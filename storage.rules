@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// StudyFlow Cloud Storage Security Rules
+// Allows accepted friends to share photos, videos, audio & documents up to 20 MB each.
+// Blocks HTML/SVG/JS uploads to prevent stored XSS, and denies all other paths.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAcceptedFriend(friendshipId) {
+      let path = /databases/(default)/documents/friendships/$(friendshipId);
+      return isSignedIn()
+        && friendshipId.matches('^[A-Za-z0-9_-]{3,78}$')
+        && firestore.exists(path)
+        && firestore.get(path).data.status == 'accepted'
+        && request.auth.uid in firestore.get(path).data.users;
+    }
+
+    function isSafeContentType(ct) {
+      return ct is string
+        && ct != 'text/html'
+        && ct != 'image/svg+xml'
+        && !ct.matches('(?i).*(html|svg|javascript|ecmascript|x-msdownload|x-sh).*')
+        && (
+          ct.matches('^(image|video|audio)/.+')
+          || ct == 'application/pdf'
+          || ct == 'application/zip'
+          || ct == 'application/x-zip-compressed'
+          || ct == 'application/octet-stream'
+          || ct == 'text/plain'
+          || ct == 'text/csv'
+          || ct == 'text/markdown'
+          || ct.matches('^application/(vnd\\.openxmlformats-officedocument\\.|vnd\\.ms-|msword).*')
+        );
+    }
+
+    match /chats/{friendshipId}/{fileName} {
+      allow read: if isAcceptedFriend(friendshipId);
+      allow create: if isAcceptedFriend(friendshipId)
+        && fileName.size() > 0 && fileName.size() <= 140
+        && request.resource.size > 0
+        && request.resource.size <= 20 * 1024 * 1024
+        && isSafeContentType(request.resource.contentType);
+      allow update: if false;
+      allow delete: if isAcceptedFriend(friendshipId);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

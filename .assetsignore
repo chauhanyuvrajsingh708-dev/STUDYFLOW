@@ -5,6 +5,7 @@
 /.assetsignore
 /cloudflare.config.ts
 /firestore.rules
+/storage.rules
 /firebase.json
 /.firebaserc
 /package.json

@@ -3,7 +3,7 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-ai.js";
 
 // reCAPTCHA Enterprise SITE key: this one is public and safe to commit
-const SITE_KEY = "PASTE_RECAPTCHA_SITE_KEY";
+const SITE_KEY = "6LcmFVIuAAAAAJvJTE46V_4bpOc9mARyDaOr51q2";
 
 const app = getApp();
 if (!SITE_KEY.startsWith("PASTE")) {

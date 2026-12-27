@@ -10,7 +10,7 @@ if (!SITE_KEY.startsWith("PASTE")) {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(SITE_KEY), isTokenAutoRefreshEnabled: true });
 }
 const ai = getAI(app, { backend: new GoogleAIBackend() });
-const systemInstruction = "You are StudyFlow's fast, friendly study assistant. Give short, clear, direct answers.";
+const systemInstruction = "You are StudyFlow's fast, friendly study assistant. Give short, clear, direct answers in plain text. Never use LaTeX ($, $$, \\frac, \\times, \\text) or markdown symbols (**, ##, backticks). Write formulas cleanly using Unicode symbols like ×, ÷, =, ², ³, √, and → (example: 6.022 × 10²³ and Moles = Given weight / Molar mass).";
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"];
 const REQUEST_TIMEOUT_MS = 12000;
 const modelCache = new Map();
@@ -187,6 +187,133 @@ body.light #aiLog p.user{color:#fff}
   };
   window.openStudyAI = () => setOpen(true);
 
+  const SUPERSCRIPTS = {
+    "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+    "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+    "+": "⁺", "-": "⁻", "=": "⁼", "(": "⁽", ")": "⁾",
+    "n": "ⁿ", "i": "ⁱ"
+  };
+  const SUBSCRIPTS = {
+    "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+    "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+    "+": "₊", "-": "₋", "=": "₌", "(": "₍", ")": "₎",
+    "a": "ₐ", "e": "ₑ", "o": "ₒ", "x": "ₓ"
+  };
+  const LATEX_SYMBOLS = [
+    [/\\times\b/g, "×"], [/\\cdot\b/g, "·"], [/\\div\b/g, "÷"],
+    [/\\pm\b/g, "±"], [/\\mp\b/g, "∓"], [/\\approx\b/g, "≈"],
+    [/\\neq?\b/g, "≠"], [/\\leq?\b/g, "≤"], [/\\geq?\b/g, "≥"],
+    [/\\propto\b/g, "∝"], [/\\equiv\b/g, "≡"], [/\\infty\b/g, "∞"],
+    [/\\(?:rightarrow|to)\b/g, "→"], [/\\leftarrow\b/g, "←"],
+    [/\\Rightarrow\b/g, "⇒"], [/\\Leftrightarrow\b/g, "⇔"],
+    [/\\pi\b/g, "π"], [/\\theta\b/g, "θ"], [/\\alpha\b/g, "α"],
+    [/\\beta\b/g, "β"], [/\\gamma\b/g, "γ"], [/\\delta\b/g, "δ"],
+    [/\\Delta\b/g, "Δ"], [/\\lambda\b/g, "λ"], [/\\mu\b/g, "μ"],
+    [/\\sigma\b/g, "σ"], [/\\Sigma\b/g, "Σ"], [/\\omega\b/g, "ω"],
+    [/\\Omega\b/g, "Ω"], [/\\phi\b/g, "φ"], [/\\epsilon\b/g, "ε"],
+    [/\\rho\b/g, "ρ"], [/\\degree\b/g, "°"], [/\^\\circ\b|\^\{\\circ\}/g, "°"],
+    [/\\sum\b/g, "∑"], [/\\int\b/g, "∫"], [/\\partial\b/g, "∂"],
+    [/\\in\b/g, "∈"], [/\\notin\b/g, "∉"], [/\\subset\b/g, "⊂"],
+    [/\\cup\b/g, "∪"], [/\\cap\b/g, "∩"]
+  ];
+
+  const toScript = (str, map, fallbackPrefix) => {
+    const chars = [...str.trim()];
+    if (chars.length > 0 && chars.every((c) => map[c])) {
+      return chars.map((c) => map[c]).join("");
+    }
+    return str.length > 1 ? `${fallbackPrefix}(${str})` : `${fallbackPrefix}${str}`;
+  };
+
+  const cleanLatex = (s) => {
+    let out = s
+      .replace(/\\(?:left|right)\b/g, "")
+      .replace(/\\(?:,|;|!|quad\b|qquad\b)/g, " ");
+
+    // Unwrap \text{...}, \mathrm{...}, \mathbf{...}, etc.
+    for (let i = 0; i < 4; i++) {
+      const next = out.replace(/\\(?:text|mathrm|mathbf|mathit|textbf|textit|vec|hat|bar|overline)\{([^{}]*)\}/g, "$1");
+      if (next === out) break;
+      out = next;
+    }
+
+    // Convert \frac{a}{b} -> a / b (with parentheses only when needed)
+    for (let i = 0; i < 4; i++) {
+      const next = out.replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, num, den) => {
+        const n = num.trim();
+        const d = den.trim();
+        const wrapN = /[+-]/.test(n) ? `(${n})` : n;
+        const wrapD = /[+-]/.test(d) ? `(${d})` : d;
+        return `${wrapN} / ${wrapD}`;
+      });
+      if (next === out) break;
+      out = next;
+    }
+
+    out = out.replace(/\\sqrt\{([^{}]*)\}/g, (_, inner) => {
+      const v = inner.trim();
+      return v.length <= 2 && /^[a-zA-Z0-9]+$/.test(v) ? `√${v}` : `√(${v})`;
+    });
+
+    for (const [re, rep] of LATEX_SYMBOLS) out = out.replace(re, rep);
+
+    out = out
+      .replace(/\^\{([^{}]+)\}/g, (_, exp) => toScript(exp, SUPERSCRIPTS, "^"))
+      .replace(/\^([0-9ni+-])/g, (_, exp) => SUPERSCRIPTS[exp] || `^${exp}`)
+      .replace(/_\{([^{}]+)\}/g, (_, sub) => toScript(sub, SUBSCRIPTS, "_"))
+      .replace(/(?<=[A-Za-z0-9)])_([0-9aeox+-])/g, (_, sub) => SUBSCRIPTS[sub] || `_${sub}`)
+      .replace(/[ \t]{2,}/g, " ");
+
+    return out.trim();
+  };
+
+  const cleanAIText = (raw) => {
+    let out = String(raw || "")
+      // Display math blocks $$...$$ and \[...\]
+      .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => cleanLatex(m))
+      .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => cleanLatex(m))
+      // Inline math \(...\)
+      .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => cleanLatex(m))
+      // Inline $...$ (skip plain currency like $50 or $5 and $10)
+      .replace(/\$([^\s$][^$\n]*?[^\s$]|[^\s$])\$/g, (full, m) => {
+        if (/^[\d.,\s]+$/.test(m) || /\b(?:and|or|to)\b/i.test(m) && !/[\\^_=+*/]/.test(m)) {
+          return full;
+        }
+        return /[\\^_=+*/<>a-zA-Z]/.test(m) ? cleanLatex(m) : full;
+      })
+      // Clean markdown headings and code ticks
+      .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+      .replace(/`([^`\n]+)`/g, "$1")
+      // Replace markdown bullet "* " with clean bullet "• "
+      .replace(/^[ \t]*\*[ \t]+/gm, "• ");
+
+    // Handle any bare LaTeX commands outside $ delimiters
+    if (/\\[a-zA-Z]+/.test(out) || /\^\{/.test(out)) {
+      out = out.split("\n").map((line) => (/\\[a-zA-Z]+|\^\{/.test(line) ? cleanLatex(line) : line)).join("\n");
+    }
+    return out;
+  };
+
+  // XSS-safe rich text renderer: converts **bold** into <strong> using DOM nodes only.
+  const renderAIReply = (target, rawText) => {
+    const cleaned = cleanAIText(rawText);
+    const nodes = [];
+    const re = /\*\*([^*\n]+?)\*\*/g;
+    let last = 0;
+    let match;
+    while ((match = re.exec(cleaned)) !== null) {
+      if (match.index > last) {
+        nodes.push(document.createTextNode(cleaned.slice(last, match.index)));
+      }
+      nodes.push(el("strong", { textContent: match[1] }));
+      last = match.index + match[0].length;
+    }
+    if (last < cleaned.length) {
+      nodes.push(document.createTextNode(cleaned.slice(last)));
+    }
+    target.replaceChildren(...(nodes.length ? nodes : [document.createTextNode(cleaned)]));
+  };
+
   async function ask() {
     const text = input.value.trim();
     if (!text || send.disabled) return;
@@ -195,10 +322,11 @@ body.light #aiLog p.user{color:#fff}
     const reply = add("Thinking...");
     send.disabled = true;
     try {
-      reply.textContent = await window.askAI(text, (partial) => {
-        reply.textContent = partial;
+      const finalReply = await window.askAI(text, (partial) => {
+        renderAIReply(reply, partial);
         log.scrollTop = log.scrollHeight;
       });
+      renderAIReply(reply, finalReply);
     } catch (e) {
       reply.textContent = "AI error: " + (e?.message || e);
     } finally {

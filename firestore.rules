@@ -17,7 +17,14 @@ service cloud.firestore {
     }
     match /announcements/{id} {
       allow read: if true;
-      allow write: if false;
+      allow create: if signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['text', 'at'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 200
+        && request.resource.data.at is int;
+    }
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
     }
     match /profiles/{uid} {
       allow read: if signedIn();

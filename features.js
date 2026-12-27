@@ -36,26 +36,35 @@ $("musicBtn").addEventListener("click", () => {
   $("musicPlayer").replaceChildren(frame);
 });
 
-// Study rooms: video runs on Jitsi Meet; public rooms are listed in Firestore
-const open_ = (code) => window.open(`https://meet.jit.si/StudyFlow-${code}`, "_blank", "noopener");
+// Study rooms: built-in WebRTC video meetings right inside StudyFlow (no external redirects!)
+const openRoom = (code, name = "Study Room") => {
+  if (window.sfVideoCall?.joinRoom) window.sfVideoCall.joinRoom(code, name);
+  else alert("Video room module is still loading. Please try again.");
+};
 
 $("createRoom").addEventListener("click", async () => {
-  const code = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const code = crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
   const name = $("roomName").value.trim() || "Study Room";
-  open_(code);
-  $("roomStatus").textContent = `Room code: ${code} (share it with friends)`;
-  if (!$("roomPublic").checked) return;
-  try {
-    await setDoc(doc(db, "studyRooms", code), { name, createdAt: Date.now() });
-    loadRooms();
-  } catch {
-    $("roomStatus").textContent += ". Public listing failed: sign in and check Firestore rules.";
+  const isPublic = Boolean($("roomPublic").checked);
+  $("roomStatus").textContent = `Room code: ${code} (share it with friends — opens right here!)`;
+  if (isPublic) {
+    try {
+      await setDoc(doc(db, "studyRooms", code), { name: name.slice(0, 30), createdAt: Date.now() });
+      loadRooms();
+    } catch {
+      $("roomStatus").textContent += ". Public listing failed: sign in and check Firestore rules.";
+    }
+  }
+  if (window.sfVideoCall?.joinRoom) {
+    window.sfVideoCall.joinRoom(code, name, { isNew: true, isPublic });
+  } else {
+    openRoom(code, name);
   }
 });
 
 $("joinRoom").addEventListener("click", () => {
   const code = $("roomCode").value.trim().toUpperCase();
-  if (/^[A-Z0-9]{8}$/.test(code)) open_(code);
+  if (/^[A-Z0-9]{8}$/.test(code)) openRoom(code);
   else $("roomStatus").textContent = "Enter the 8-character code.";
 });
 
@@ -65,9 +74,10 @@ async function loadRooms() {
     const recent = snap.docs.filter((d) => Date.now() - d.data().createdAt < 3 * 3600e3);
     $("publicRooms").replaceChildren(...recent.map((d) => {
       const b = document.createElement("button");
+      b.type = "button";
       b.className = "sound-pill-mini";
       b.textContent = "Join " + d.data().name;
-      b.onclick = () => open_(d.id);
+      b.onclick = () => openRoom(d.id, d.data().name);
       return b;
     }));
   } catch {}

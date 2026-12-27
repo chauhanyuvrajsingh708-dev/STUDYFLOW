@@ -12,7 +12,7 @@ panel.innerHTML = `<h2>Private Focus Room</h2><p id="prStatus">Sign in to use pr
   <div class="sf-row" id="prLobby"><button class="sound-pill-mini" id="prCreate">Create room</button>
     <input id="prCode" placeholder="Invite code" maxlength="12"><button class="sound-pill-mini" id="prJoin">Join</button></div>
   <div id="prRoom" hidden>
-    <div class="sf-row"><b id="prTitle"></b><button class="sound-pill-mini" id="prCopy">Copy code</button><button class="sound-pill-mini" id="prLeave">Leave</button></div>
+    <div class="sf-row"><b id="prTitle"></b><button class="sound-pill-mini" id="prCopy">Copy code</button><button class="sound-pill-mini" id="prVideoBtn">🎥 Video Call</button><button class="sound-pill-mini" id="prLeave">Leave</button></div>
     <b id="prTimer"></b><p id="prNow"></p>
     <div class="sf-row" id="prAdmin"><button class="sound-pill-mini" data-min="25">Focus 25</button><button class="sound-pill-mini" data-min="50">Focus 50</button><button class="sound-pill-mini" data-min="0">Stop</button>
       <select id="prSound" class="sound-pill-mini"></select><input id="prHz" type="number" min="40" max="1000" value="432" size="5"></div>
@@ -107,6 +107,22 @@ async function enter(id, isNew) {
     }, fail),
     onSnapshot(collection(db, "focusRooms", code, "members"), (s) => { members = s.docs.map((d) => ({ id: d.id, ...d.data() })); showMembers(); }, fail),
     onSnapshot(query(collection(db, "focusRooms", code, "messages"), orderBy("at"), limitToLast(50)), (s) => {
+      s.docChanges().forEach((chg) => {
+        if (chg.type !== "added") return;
+        const m = chg.doc.data();
+        if (m.uid !== user.uid && m.at > Date.now() - 10000) {
+          const focusHidden = document.getElementById("focus")?.hidden;
+          if (document.hidden || focusHidden) {
+            window.sfNotify?.pushChatAlert?.({
+              kind: "chat",
+              title: `${m.name || "Friend"} (Room ${code.slice(0, 4)})`,
+              text: m.text,
+              at: m.at || Date.now(),
+              page: "focus"
+            });
+          }
+        }
+      });
       $("prMsgs").replaceChildren(...s.docs.map((d) => {
         const m = d.data();
         const p = line(m.uid === user.uid ? m.text : `${m.name}: ${m.text}`);
@@ -125,6 +141,11 @@ $("prJoin").onclick = () => {
   /^[A-F0-9]{12}$/.test(id) ? enter(id) : say("Enter the 12-character code.");
 };
 $("prCopy").onclick = () => navigator.clipboard.writeText(code).then(() => say("Code copied."));
+$("prVideoBtn")?.addEventListener("click", () => {
+  if (!code) return;
+  if (window.sfVideoCall?.joinRoom) window.sfVideoCall.joinRoom(code, `Private Room ${code.slice(0, 6)}`);
+  else say("Video call module is still loading.");
+});
 $("prLeave").onclick = async () => { const me = ref("members", user.uid); reset(); await deleteDoc(me); say("You left the room."); };
 panel.querySelectorAll("[data-min]").forEach((b) => b.onclick = () =>
   updateDoc(ref(), { focusEnd: +b.dataset.min ? Date.now() + b.dataset.min * 60000 : 0 }));

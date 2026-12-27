@@ -1,4 +1,4 @@
-const CACHE_NAME = "studyflow-v10";
+const CACHE_NAME = "studyflow-v11";
 
 const APP_ASSETS = [
   "./",

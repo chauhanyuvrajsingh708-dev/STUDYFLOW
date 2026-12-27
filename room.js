@@ -137,7 +137,7 @@ $("pfSave").onclick = async () => {
   icon = $("pfIcon").value.trim() || "🙂";
   bio = $("pfBio").value.trim();
   try {
-    await setDoc(doc(db, "profiles", user.uid), { name, icon, bio });
+    await setDoc(doc(db, "profiles", user.uid), { name, icon, bio }, { merge: true });
     if (code) await announce();
     say("Profile saved.");
   } catch (e) { oops(e); }
@@ -159,12 +159,11 @@ setInterval(() => {
 
 // Tabs: one area at a time instead of one long page
 const video = document.getElementById("studyRooms");
-const friends = document.getElementById("friendsPanel");
 const timer = document.createElement("div");
-timer.append(...[...focus.children].filter((c) => ![panel, friends, video].includes(c) && !c.matches(".section-header")));
+timer.append(...[...focus.children].filter((c) => ![panel, video].includes(c) && !c.matches(".section-header")));
 const bar = Object.assign(document.createElement("div"), { className: "sf-row" });
-focus.append(bar, timer, panel, friends, video);
-const tabs = [["⏱ Timer & Sounds", timer], ["🔒 Private Room", panel], ["👥 Friends", friends], ["🎥 Video", video]];
+focus.append(bar, timer, panel, video);
+const tabs = [["⏱ Timer & Sounds", timer], ["🔒 Private Room", panel], ["🎥 Video", video]];
 const show = (el) => tabs.forEach(([, v], i) => { v.hidden = v !== el; bar.children[i].classList.toggle("active", v === el); });
 tabs.forEach(([label, el]) => bar.append(Object.assign(document.createElement("button"), { className: "sound-pill", textContent: label, onclick: () => show(el) })));
 show(timer);

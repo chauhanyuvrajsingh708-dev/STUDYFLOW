@@ -349,9 +349,11 @@ function scheduleCloudSave() {
         notes: notesInput ? notesInput.value : "",
         academicProfile,
         syllabusProgress,
+        totalFocusSessions,
         updatedAt: serverTimestamp()
       }, { merge: true });
       if (savedLabel) savedLabel.textContent = "☁ Cloud Saved";
+      emitStatsUpdated();
     } catch (error) {
       console.error("Cloud save error:", error);
       if (savedLabel) savedLabel.textContent = "Cloud save failed";
@@ -541,6 +543,10 @@ onAuthStateChanged(auth, async (user) => {
         syllabusProgress = cloudData.syllabusProgress;
         localStorage.setItem("sf_syllabus_progress", JSON.stringify(syllabusProgress));
       }
+      if (typeof cloudData.totalFocusSessions === "number" && cloudData.totalFocusSessions >= 0) {
+        totalFocusSessions = Math.max(totalFocusSessions, cloudData.totalFocusSessions, sessionsToday);
+        localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
+      }
       dataLoaded = true;
     } else {
       tasks = loadData("sf_tasks", []);
@@ -551,6 +557,7 @@ onAuthStateChanged(auth, async (user) => {
 
     renderTasks();
     renderSubjectsUI();
+    emitStatsUpdated();
     if (savedLabel) savedLabel.textContent = "☁ Cloud Synced";
 
     if (!academicProfile.setupDone) {
@@ -636,9 +643,49 @@ function updateStats() {
   if (analyticsPending) analyticsPending.textContent = total - completed;
   if (analyticsRate) analyticsRate.textContent = percent + "%";
 
+  const streak = computeStudyStreak();
+  const streakEl = document.getElementById("studyStreak");
+  if (streakEl) streakEl.textContent = `${streak} Day${streak === 1 ? "" : "s"}`;
+
   renderWeeklyChart();
   renderSubjectStats();
   renderCalendar();
+  emitStatsUpdated();
+}
+
+function computeStudyStreak() {
+  const days = new Set();
+  tasks.forEach((t) => {
+    if (!t.done || !t.completedAt) return;
+    const d = new Date(t.completedAt);
+    if (Number.isNaN(d.getTime())) return;
+    days.add(getCalendarDateKey(d));
+  });
+  if (days.size === 0) return 0;
+
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  if (!days.has(getCalendarDateKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!days.has(getCalendarDateKey(cursor))) return 0;
+  }
+
+  let streak = 0;
+  while (days.has(getCalendarDateKey(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+function computeScore() {
+  const completed = tasks.filter((t) => t.done).length;
+  const streak = computeStudyStreak();
+  return completed * 10 + totalFocusSessions * 25 + streak * 15;
+}
+
+function emitStatsUpdated() {
+  window.dispatchEvent(new CustomEvent("sf:stats-updated", { detail: window.sfApp?.getStats?.() }));
 }
 
 function renderSubjectStats() {
@@ -1318,6 +1365,7 @@ let timeLeft = duration;
 let timer = null;
 let currentLabel = "FOCUS SESSION";
 let sessionsToday = Number(localStorage.getItem("sf_sessions_today") || 0);
+let totalFocusSessions = Math.max(sessionsToday, Number(localStorage.getItem("sf_total_focus_sessions") || 0));
 
 const timerDisplay = document.getElementById("timerDisplay");
 const timerLabel = document.getElementById("timerLabel");
@@ -1357,8 +1405,12 @@ document.getElementById("startTimer")?.addEventListener("click", () => {
       if (timerLabel) timerLabel.textContent = "SESSION COMPLETE!";
       if (!currentLabel.includes("BREAK")) {
         sessionsToday++;
+        totalFocusSessions++;
         localStorage.setItem("sf_sessions_today", String(sessionsToday));
+        localStorage.setItem("sf_total_focus_sessions", String(totalFocusSessions));
         if (sessionCountBadge) sessionCountBadge.textContent = `🔥 ${sessionsToday} Sessions Today`;
+        scheduleCloudSave();
+        emitStatsUpdated();
       }
       alert("Your focus session is complete! Great work.");
     }
@@ -1560,12 +1612,80 @@ if (notesInput) {
   });
 }
 
-document.querySelectorAll("nav a").forEach((link) => {
-  link.addEventListener("click", () => {
-    document.querySelectorAll("nav a").forEach((item) => item.classList.remove("active"));
-    link.classList.add("active");
+const PAGES = [
+  "dashboard",
+  "planner",
+  "subjects",
+  "focus",
+  "analytics",
+  "calendar",
+  "friends",
+  "leaderboard",
+  "notifications",
+  "profile",
+  "notes"
+];
+
+function setActivePage(pageName, updateHash = true) {
+  const target = PAGES.includes(pageName) ? pageName : "dashboard";
+  document.querySelectorAll(".sf-page").forEach((el) => {
+    el.hidden = el.dataset.page !== target;
+  });
+  document.querySelectorAll("nav a[data-page-link]").forEach((item) => {
+    item.classList.toggle("active", item.dataset.pageLink === target);
+  });
+  if (updateHash && location.hash !== `#${target}`) {
+    history.replaceState(null, "", `#${target}`);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (target === "calendar") renderCalendar();
+  if (target === "analytics") updateStats();
+  window.dispatchEvent(new CustomEvent("sf:page-change", { detail: { page: target } }));
+}
+
+document.querySelectorAll("nav a[data-page-link]").forEach((link) => {
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    setActivePage(link.dataset.pageLink);
   });
 });
+
+document.querySelectorAll("[data-go-page]").forEach((btn) => {
+  btn.addEventListener("click", () => setActivePage(btn.dataset.goPage));
+});
+
+userEmail?.addEventListener("click", () => setActivePage("profile"));
+document.getElementById("topbarNotifBtn")?.addEventListener("click", () => setActivePage("notifications"));
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace(/^#/, "");
+  if (PAGES.includes(h)) setActivePage(h, false);
+});
+
+const initialHash = location.hash.replace(/^#/, "");
+setActivePage(PAGES.includes(initialHash) ? initialHash : "dashboard", false);
+
+window.sfApp = {
+  getStats: () => ({
+    totalTasks: tasks.length,
+    completedTasks: tasks.filter((t) => t.done).length,
+    focusSessions: totalFocusSessions,
+    streak: computeStudyStreak(),
+    score: computeScore(),
+    classLevel: String(academicProfile.classLevel || ""),
+    stream: String(academicProfile.stream || ""),
+    board: String(academicProfile.board || ""),
+    goal: String(academicProfile.userGoal || selectedGoal || "")
+  }),
+  getUser: () => currentUser,
+  setTopbarName: (label) => {
+    if (userEmail && label) userEmail.textContent = label;
+  },
+  navigate: (page) => setActivePage(page),
+  openProfileSetup: () => openProfileSetupModal?.(),
+  getTheme: () => theme,
+  setTheme: (next) => applyTheme?.(next)
+};
 
 /* =================================
    7. CLEAR OLD SERVICE WORKER CACHE + APP INSTALL

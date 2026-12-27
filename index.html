@@ -16,7 +16,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <link rel="manifest" href="./manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=4">
+ <link rel="stylesheet" href="style.css?v=5">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -163,15 +163,19 @@
       <div class="brand">✦ StudyFlow<span>.</span></div>
       <p class="nav-label">WORKSPACE</p>
 
-      <nav>
-        <a class="active" href="#dashboard">⌂ Dashboard</a>
-        <a href="#planner">▦ My Planner</a>
-        <a href="#subjects">▤ Subjects & Syllabus</a>
-        <a href="#focus">◷ Focus Room</a>
-        <a href="#analytics">▥ Analytics</a>
-        <a href="#calendar">▦ Calendar</a>
-<a href="#notes">✎ My Notes</a>
-<a href="#ai-assistant" id="aiNavLink">✦ AI Study Assistant</a>
+      <nav id="mainNav">
+        <a class="active" href="#dashboard" data-page-link="dashboard">⌂ Dashboard</a>
+        <a href="#planner" data-page-link="planner">▦ My Planner</a>
+        <a href="#subjects" data-page-link="subjects">▤ Subjects & Syllabus</a>
+        <a href="#focus" data-page-link="focus">◷ Focus Room</a>
+        <a href="#analytics" data-page-link="analytics">▥ Analytics</a>
+        <a href="#calendar" data-page-link="calendar">▦ Calendar</a>
+        <a href="#friends" data-page-link="friends">👥 Friends</a>
+        <a href="#leaderboard" data-page-link="leaderboard">🏆 Leaderboard</a>
+        <a href="#notifications" data-page-link="notifications">🔔 Notifications <span id="navNotifBadge" class="nav-badge" hidden>0</span></a>
+        <a href="#profile" data-page-link="profile">☺ Profile</a>
+        <a href="#notes" data-page-link="notes">✎ My Notes</a>
+        <a href="#ai-assistant" id="aiNavLink">✦ AI Study Assistant</a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -212,13 +216,15 @@
         <div class="mobile-brand">✦ StudyFlow.</div>
         <p id="userGoalBanner">Your space to focus and grow</p>
         <div class="account-actions">
-          <span id="userEmail"></span>
+          <button id="topbarNotifBtn" class="topbar-icon-btn" type="button" title="Notifications" aria-label="Open notifications">🔔 <span id="topbarNotifBadge" class="nav-badge" hidden>0</span></button>
+          <button id="userEmail" class="topbar-profile-btn" type="button" title="View your profile"></button>
           <button id="mobileThemeBtn" type="button" title="Switch Theme">✦ Theme</button>
           <button id="logoutBtn" type="button">Logout</button>
         </div>
       </header>
 
-      <section class="hero">
+      <section class="sf-page" data-page="dashboard" id="dashboardPage">
+      <div class="hero">
         <div>
           <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
           <h1>Make today<br><span>count.</span></h1>
@@ -226,9 +232,9 @@
           <div id="todayDate">Your day starts here</div>
         </div>
         <div class="hero-art">🎯</div>
-      </section>
+      </div>
 
-      <section class="stats">
+      <div class="stats">
         <div class="stat">
           <p>Total tasks</p>
           <strong id="totalTasks">0</strong>
@@ -246,10 +252,20 @@
             <div id="progressBar"></div>
           </div>
         </div>
+      </div>
+
+      <div class="quick-nav-grid" id="dashboardQuickNav">
+        <button type="button" class="quick-nav-card" data-go-page="planner"><span>▦</span><strong>My Planner</strong><small>Daily tasks & priorities</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="focus"><span>◷</span><strong>Focus Room</strong><small>Timer, sounds & rooms</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="friends"><span>👥</span><strong>Friends</strong><small>Chat & study together</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="leaderboard"><span>🏆</span><strong>Leaderboard</strong><small>Rankings & profiles</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="notifications"><span>🔔</span><strong>Notifications</strong><small>Dev updates & requests</small></button>
+        <button type="button" class="quick-nav-card" data-go-page="profile"><span>☺</span><strong>My Profile</strong><small>Edit bio, name & avatar</small></button>
+      </div>
       </section>
 
       <!-- PLANNER -->
-      <section class="section" id="planner">
+      <section class="section sf-page" data-page="planner" id="planner" hidden>
         <div class="section-head">
           <div>
             <p class="eyebrow">GET THINGS DONE</p>
@@ -287,7 +303,7 @@
       </section>
 
       <!-- SUBJECTS & FULL SYLLABUS -->
-      <section class="section" id="subjects">
+      <section class="section sf-page" data-page="subjects" id="subjects" hidden>
         <div class="subjects-header-row">
           <div>
             <p class="eyebrow">KEEP LEARNING</p>
@@ -316,7 +332,7 @@
       </section>
 
       <!-- CUSTOMIZABLE FOCUS ROOM -->
-      <section class="section" id="focus">
+      <section class="section sf-page" data-page="focus" id="focus" hidden>
         <div class="subjects-header-row">
           <div>
             <p class="eyebrow">DEEP WORK SESSION</p>
@@ -405,7 +421,7 @@
       </section>
 
       <!-- ANALYTICS SECTION -->
-      <section id="analytics" class="section">
+      <section id="analytics" class="section sf-page" data-page="analytics" hidden>
         <div class="section-header">
           <div>
             <h1>Analytics Dashboard</h1>
@@ -457,7 +473,7 @@
 
       <!-- CALENDAR SECTION -->
 
-<section id="calendar" class="section">
+<section id="calendar" class="section sf-page" data-page="calendar" hidden>
 
   <div class="section-header">
     <div>
@@ -496,8 +512,20 @@
   </div>
 
 </section>
+      <!-- FRIENDS PAGE -->
+      <section id="friends" class="section sf-page" data-page="friends" hidden></section>
+
+      <!-- LEADERBOARD PAGE -->
+      <section id="leaderboard" class="section sf-page" data-page="leaderboard" hidden></section>
+
+      <!-- NOTIFICATIONS PAGE -->
+      <section id="notifications" class="section sf-page" data-page="notifications" hidden></section>
+
+      <!-- PROFILE PAGE -->
+      <section id="profile" class="section sf-page" data-page="profile" hidden></section>
+
       <!-- NOTES -->
-      <section class="section" id="notes">
+      <section class="section sf-page" data-page="notes" id="notes" hidden>
         <p class="eyebrow">SAVE YOUR THOUGHTS</p>
         <h2>Quick Notes</h2>
         <textarea id="notesInput" placeholder="Write your important notes here..."></textarea>
@@ -684,11 +712,12 @@
       document.documentElement.classList.add("studyflow-native");
     }
   </script>
-  <script type="module" src="script.js?v=7"></script>
-  <script type="module" src="features.js"></script>
-  <script type="module" src="friends.js"></script>
-  <script type="module" src="room.js"></script>
-  <script type="module" src="notify.js"></script>
-  <script type="module" src="ai.js?v=2"></script>
+  <script type="module" src="script.js?v=8"></script>
+  <script type="module" src="features.js?v=2"></script>
+  <script type="module" src="friends.js?v=2"></script>
+  <script type="module" src="social.js?v=1"></script>
+  <script type="module" src="room.js?v=2"></script>
+  <script type="module" src="notify.js?v=2"></script>
+  <script type="module" src="ai.js?v=5"></script>
 </body>
 </html>

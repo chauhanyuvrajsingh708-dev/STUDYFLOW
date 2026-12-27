@@ -3,16 +3,57 @@ import { CHEMISTRY_FLASHCARDS } from "./flashcards-chemistry.js?v=1";
 import { MATHS_FLASHCARDS } from "./flashcards-maths.js?v=1";
 import { BIOLOGY_FLASHCARDS } from "./flashcards-biology.js?v=1";
 import { ENGLISH_FLASHCARDS } from "./flashcards-english.js?v=2";
+import { EXTRA_CARDS_BY_DECK, DEDICATED_NEET_DECKS } from "./flashcards-expansion.js?v=1";
+import { FORMULA_SHEETS, REVISION_NOTES, downloadSheetAsHtml } from "./revisionsheets.js?v=1";
+import { renderRichText, renderFormula } from "./formatter.js?v=1";
 
-const ALL_DECKS = [
-  ...PHYSICS_FLASHCARDS,
-  ...CHEMISTRY_FLASHCARDS,
-  ...MATHS_FLASHCARDS,
-  ...BIOLOGY_FLASHCARDS,
-  ...ENGLISH_FLASHCARDS
-];
+// Merge expansion cards cleanly onto existing decks + add dedicated cross-subject NEET packs
+function buildAllDecks() {
+  const base = [
+    ...PHYSICS_FLASHCARDS,
+    ...CHEMISTRY_FLASHCARDS,
+    ...MATHS_FLASHCARDS,
+    ...BIOLOGY_FLASHCARDS,
+    ...ENGLISH_FLASHCARDS
+  ].map((d) => ({ ...d, cards: [...d.cards] }));
+
+  for (const patch of EXTRA_CARDS_BY_DECK) {
+    const target = base.find(
+      (d) =>
+        d.subject === patch.subject &&
+        d.levelClass === patch.levelClass &&
+        d.title.toLowerCase() === patch.title.toLowerCase()
+    );
+    if (target) {
+      const seenQ = new Set(target.cards.map((c) => c.q.toLowerCase().trim()));
+      for (const card of patch.extra) {
+        if (!seenQ.has(card.q.toLowerCase().trim())) {
+          target.cards.push(card);
+          seenQ.add(card.q.toLowerCase().trim());
+        }
+      }
+      if (patch.isNeet) target.isNeet = true;
+    } else {
+      base.push({
+        subject: patch.subject,
+        levelClass: patch.levelClass,
+        title: patch.title,
+        isNeet: Boolean(patch.isNeet),
+        cards: [...patch.extra]
+      });
+    }
+  }
+
+  for (const nd of DEDICATED_NEET_DECKS) {
+    base.push({ ...nd, cards: [...nd.cards] });
+  }
+  return base;
+}
+
+const ALL_DECKS = buildAllDecks();
 
 const SUBJECT_ICONS = {
+  All: "✨",
   Physics: "⚡",
   Chemistry: "⚗️",
   Mathematics: "∑",
@@ -35,13 +76,16 @@ function loadJSON(key, fallback) {
 }
 
 let mastery = loadJSON(STORAGE_KEY, {});
-let srs = loadJSON(SRS_KEY, {}); // { [cardId]: { due: ms, interval: days, ease: number, reps: number, lapses: number, bookmark?: bool } }
+let srs = loadJSON(SRS_KEY, {});
 let revMeta = loadJSON(REV_META_KEY, { todayKey: "", reviewedToday: 0, totalReviewed: 0 });
 
 let activeSubject = "Physics";
 let activeClassFilter = "all";
 let activeLevelFilter = "all";
 let searchQuery = "";
+let reviseTab = "queue"; // "queue" | "formulas" | "sheets" | "quiz"
+let sheetSubjectFilter = "All";
+let sheetSearchQuery = "";
 
 // Modal state
 let currentDeck = null;
@@ -101,32 +145,37 @@ function getDeckMasteredCount(deck) {
   return deck.cards.reduce((acc, _c, idx) => acc + (mastery[makeCardId(deck, idx)] ? 1 : 0), 0);
 }
 
+function matchesSubjectOrExam(deck, filter) {
+  if (filter === "all" || filter === "All") return true;
+  if (filter === "NEET") return Boolean(deck.isNeet || deck.cards.some((c) => (c.tag || "").includes("NEET")));
+  if (filter === "JEE") return Boolean(deck.isJee || deck.cards.some((c) => (c.tag || "").includes("JEE")));
+  return deck.subject === filter;
+}
+
 function getDueCards(subjectFilter = "all") {
   const now = Date.now();
   return getCardEntryList().filter((e) => {
-    if (subjectFilter !== "all" && e.deck.subject !== subjectFilter) return false;
+    if (!matchesSubjectOrExam(e.deck, subjectFilter)) return false;
     const st = srs[e.id];
-    if (!st) return false;
-    return Number(st.due || 0) <= now;
+    return Boolean(st && Number(st.due || 0) <= now);
   });
 }
 
 function getWeakOrBookmarkedCards(subjectFilter = "all") {
   return getCardEntryList().filter((e) => {
-    if (subjectFilter !== "all" && e.deck.subject !== subjectFilter) return false;
+    if (!matchesSubjectOrExam(e.deck, subjectFilter)) return false;
     const st = srs[e.id];
     return Boolean(st && (st.bookmark || st.lapses > 0 || st.interval === 0));
   });
 }
 
-function getUnseenCards(subjectFilter = "all", limit = 20) {
+function getUnseenCards(subjectFilter = "all", limit = 25) {
   return getCardEntryList()
-    .filter((e) => (subjectFilter === "all" || e.deck.subject === subjectFilter) && !srs[e.id] && !mastery[e.id])
+    .filter((e) => matchesSubjectOrExam(e.deck, subjectFilter) && !srs[e.id] && !mastery[e.id])
     .slice(0, limit);
 }
 
 function rateCard(cardId, quality) {
-  // quality: 1=Again, 2=Hard, 3=Good, 4=Easy (SM-2 Lite)
   ensureRevToday();
   const prev = srs[cardId] || { due: 0, interval: 0, ease: 2.5, reps: 0, lapses: 0, bookmark: false };
   let { interval, ease, reps, lapses, bookmark } = prev;
@@ -185,8 +234,8 @@ function findDeck(subject, chapterTitle, classLevel) {
 
 function deckMatchesLevel(deck, level) {
   if (level === "all") return true;
-  if (level === "jee") return deck.isJee || deck.cards.some((c) => (c.tag || "").includes("JEE"));
-  if (level === "neet") return deck.isNeet || deck.cards.some((c) => (c.tag || "").includes("NEET"));
+  if (level === "jee") return Boolean(deck.isJee || deck.cards.some((c) => (c.tag || "").includes("JEE")));
+  if (level === "neet") return Boolean(deck.isNeet || deck.cards.some((c) => (c.tag || "").includes("NEET")));
   if (level === "boards") return deck.cards.some((c) => (c.tag || "").includes("Boards"));
   return true;
 }
@@ -194,13 +243,14 @@ function deckMatchesLevel(deck, level) {
 function filterDecks() {
   const q = normalize(searchQuery);
   return ALL_DECKS.filter((deck) => {
-    if (deck.subject !== activeSubject) return false;
+    if (activeSubject !== "All" && deck.subject !== activeSubject) return false;
     if (activeClassFilter === "12" && deck.levelClass !== "12") return false;
     if (activeClassFilter === "11" && deck.levelClass !== "11") return false;
     if (activeClassFilter === "9-10" && !["9", "10"].includes(deck.levelClass)) return false;
     if (!deckMatchesLevel(deck, activeLevelFilter)) return false;
     if (!q) return true;
     return normalize(deck.title).includes(q) ||
+      normalize(deck.subject).includes(q) ||
       (deck.aliases || []).some((a) => normalize(a).includes(q)) ||
       deck.cards.some((c) => normalize(c.q).includes(q) || normalize(c.a).includes(q));
   });
@@ -208,6 +258,7 @@ function filterDecks() {
 
 /* =================================
    DEDICATED REVISION HUB PAGE (#revise)
+   Includes: Revision Queue | Formula Sheets | Quick Revision Sheets | Quiz
 ================================= */
 function mountReviseHub() {
   const page = document.getElementById("revise");
@@ -215,63 +266,133 @@ function mountReviseHub() {
   page.innerHTML = `
     <div class="section-header">
       <div>
-        <p class="eyebrow">SPACED REPETITION • ACTIVE RECALL • QUIZ</p>
-        <h1>🔁 Revise & Flashcards</h1>
-        <p>Smart SM-2 review queues, weak-card bookmarking, and instant MCQ quizzes across Physics, Chemistry, Maths, Biology & English.</p>
+        <p class="eyebrow">ACTIVE RECALL • FORMULA SHEETS • QUIZ</p>
+        <h1>Revise & Sheets</h1>
+        <p>Spaced-repetition flashcards (Boards, JEE & NEET), formula sheets, quick revision notes, and instant quizzes.</p>
       </div>
-      <button type="button" class="primary-save-btn sf-inline-btn" id="revStartDueBtn">Start Due Review</button>
+      <button type="button" class="primary-save-btn sf-inline-btn" id="revStartDueBtn">Start Revision</button>
     </div>
 
     <div class="rev-stats-grid">
+      <div class="sf-card rev-stat"><strong id="revTotalCards">0</strong><small>Total Cards</small></div>
       <div class="sf-card rev-stat"><strong id="revDueCount">0</strong><small>Due Today</small></div>
       <div class="sf-card rev-stat"><strong id="revWeakCount">0</strong><small>Weak / Saved</small></div>
-      <div class="sf-card rev-stat"><strong id="revTodayDone">0</strong><small>Reviewed Today</small></div>
-      <div class="sf-card rev-stat"><strong id="revMasterPct">0%</strong><small>Total Mastery</small></div>
+      <div class="sf-card rev-stat"><strong id="revMasterPct">0%</strong><small>Mastery</small></div>
     </div>
 
-    <div class="sf-card rev-actions-card">
-      <h3>Quick Revision Modes</h3>
-      <div class="sf-row">
-        <select id="revSubjectSelect" class="cursor-select">
-          <option value="all">All Subjects</option>
-          <option value="Physics">⚡ Physics</option>
-          <option value="Chemistry">⚗️ Chemistry</option>
-          <option value="Mathematics">∑ Mathematics</option>
-          <option value="Biology">🧬 Biology / NEET</option>
-          <option value="English">📖 English</option>
-        </select>
-        <button type="button" class="sound-pill" id="revQueueDueBtn">📅 Due Queue</button>
-        <button type="button" class="sound-pill" id="revQueueWeakBtn">⭐ Weak / Bookmarked</button>
-        <button type="button" class="sound-pill" id="revQueueNewBtn">✨ Learn 15 New</button>
-        <button type="button" class="sound-pill active" id="revStartQuizBtn">🧠 10-Q Quick Quiz</button>
-      </div>
+    <div class="sf-row sf-filter-row" id="revMainTabs">
+      <button type="button" class="sound-pill active" data-rev-tab="queue">🃏 Flashcard Queue</button>
+      <button type="button" class="sound-pill" data-rev-tab="formulas">∑ Formula Sheets</button>
+      <button type="button" class="sound-pill" data-rev-tab="sheets">⚡ Quick Revision Sheets</button>
+      <button type="button" class="sound-pill" data-rev-tab="quiz">🧠 Quick Quiz</button>
     </div>
 
-    <div class="sf-card" id="revQuizCard" hidden>
-      <div class="fr-chat-head">
-        <div>
-          <p class="eyebrow" id="revQuizMeta">QUIZ MODE</p>
-          <h3 id="revQuizQ">Question</h3>
+    <div id="revPaneQueue">
+      <div class="sf-card rev-actions-card">
+        <h3>Practice Mode</h3>
+        <div class="sf-row">
+          <select id="revSubjectSelect" class="cursor-select">
+            <option value="all">All Subjects</option>
+            <option value="NEET">🩺 NEET (Physics + Chem + Bio)</option>
+            <option value="JEE">🚀 JEE (Physics + Chem + Maths)</option>
+            <option value="Physics">⚡ Physics</option>
+            <option value="Chemistry">⚗️ Chemistry</option>
+            <option value="Mathematics">∑ Mathematics</option>
+            <option value="Biology">🧬 Biology</option>
+            <option value="English">📖 English</option>
+          </select>
+          <button type="button" class="sound-pill" id="revQueueDueBtn">📅 Due Queue</button>
+          <button type="button" class="sound-pill" id="revQueueWeakBtn">⭐ Weak / Saved</button>
+          <button type="button" class="sound-pill" id="revQueueNewBtn">✨ Learn 20 New</button>
+          <button type="button" class="sound-pill active" id="revBrowseAllBtn">📚 Browse Decks</button>
         </div>
-        <button type="button" class="sound-pill-mini" id="revQuizCloseBtn">Close</button>
       </div>
-      <div id="revQuizOptions" class="rev-quiz-options"></div>
-      <p id="revQuizFeedback" class="sf-muted"></p>
-      <div class="sf-row">
-        <button type="button" class="primary-save-btn sf-inline-btn" id="revQuizNextBtn" hidden>Next Question →</button>
+
+      <div class="sf-card">
+        <h3>Subject & Exam Mastery</h3>
+        <div id="revSubjectBars" class="rev-subj-bars"></div>
       </div>
     </div>
 
-    <div class="sf-card">
-      <h3>Subject Mastery Breakdown</h3>
-      <div id="revSubjectBars" class="rev-subj-bars"></div>
+    <div id="revPaneFormulas" hidden>
+      <div class="sf-card">
+        <div class="sf-row lb-toolbar">
+          <input type="text" id="rsSearchInput" placeholder="Search formulas, laws, reactions, or traps...">
+          <div class="sf-row" id="rsSubjTabs" style="margin-top:0">
+            ${["All", "Physics", "Chemistry", "Mathematics", "Biology", "English"].map((s, i) =>
+              `<button type="button" class="sound-pill${i === 0 ? " active" : ""}" data-rs-subj="${s}">${SUBJECT_ICONS[s]} ${s}</button>`
+            ).join("")}
+          </div>
+        </div>
+      </div>
+      <div id="rsFormulaGrid" class="rs-grid"></div>
+    </div>
+
+    <div id="revPaneSheets" hidden>
+      <div class="sf-card">
+        <p class="sf-muted" style="margin:0">High-yield exam traps, exceptions, and rapid-fire hooks across subjects. Tap Print or Save to keep offline!</p>
+      </div>
+      <div id="rsNotesGrid" class="rs-grid"></div>
+    </div>
+
+    <div id="revPaneQuiz" hidden>
+      <div class="sf-card" id="revQuizSetup">
+        <h3>Generate Instant Revision Quiz</h3>
+        <div class="sf-row">
+          <select id="revQuizSubjSelect" class="cursor-select">
+            <option value="all">All Subjects</option>
+            <option value="NEET">🩺 NEET (Phy + Chem + Bio)</option>
+            <option value="JEE">🚀 JEE (Phy + Chem + Maths)</option>
+            <option value="Physics">⚡ Physics</option>
+            <option value="Chemistry">⚗️ Chemistry</option>
+            <option value="Mathematics">∑ Mathematics</option>
+            <option value="Biology">🧬 Biology</option>
+            <option value="English">📖 English</option>
+          </select>
+          <button type="button" class="primary-save-btn sf-inline-btn" id="revStartQuizBtn">Start 10-Q Quiz</button>
+        </div>
+      </div>
+
+      <div class="sf-card" id="revQuizCard" hidden>
+        <div class="fr-chat-head">
+          <div>
+            <p class="eyebrow" id="revQuizMeta">QUIZ MODE</p>
+            <h3 id="revQuizQ">Question</h3>
+          </div>
+          <button type="button" class="sound-pill-mini" id="revQuizCloseBtn">Close</button>
+        </div>
+        <div id="revQuizOptions" class="rev-quiz-options"></div>
+        <p id="revQuizFeedback" class="sf-muted"></p>
+        <div class="sf-row">
+          <button type="button" class="primary-save-btn sf-inline-btn" id="revQuizNextBtn" hidden>Next Question →</button>
+        </div>
+      </div>
     </div>
   `;
+
+  page.querySelectorAll("[data-rev-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      reviseTab = btn.dataset.revTab;
+      syncReviseTabs();
+    });
+  });
+
+  page.querySelectorAll("[data-rs-subj]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sheetSubjectFilter = btn.dataset.rsSubj;
+      page.querySelectorAll("[data-rs-subj]").forEach((b) => b.classList.toggle("active", b.dataset.rsSubj === sheetSubjectFilter));
+      renderSheets();
+    });
+  });
+  document.getElementById("rsSearchInput")?.addEventListener("input", (e) => {
+    sheetSearchQuery = e.target.value;
+    renderSheets();
+  });
 
   const subSel = () => document.getElementById("revSubjectSelect")?.value || "all";
   const openQueue = (entries, title) => {
     if (!entries.length) {
-      alert(`No cards in "${title}" right now — try "Learn 15 New" or open a deck in Subjects!`);
+      alert(`No cards in "${title}" right now — try "Learn 20 New"!`);
       return;
     }
     launchQueue(entries, title);
@@ -279,12 +400,34 @@ function mountReviseHub() {
 
   document.getElementById("revStartDueBtn")?.addEventListener("click", () => {
     const due = getDueCards(subSel());
-    openQueue(due.length ? due : getUnseenCards(subSel(), 15), due.length ? "Due Review Queue" : "Quick Warm-Up (15 New)");
+    openQueue(due.length ? due : getUnseenCards(subSel(), 20), due.length ? "Due Review Queue" : "Quick Revision (20 Cards)");
   });
   document.getElementById("revQueueDueBtn")?.addEventListener("click", () => openQueue(getDueCards(subSel()), "Due Today"));
   document.getElementById("revQueueWeakBtn")?.addEventListener("click", () => openQueue(getWeakOrBookmarkedCards(subSel()), "Weak & Bookmarked Cards"));
-  document.getElementById("revQueueNewBtn")?.addEventListener("click", () => openQueue(getUnseenCards(subSel(), 15), "New Cards Session"));
-  document.getElementById("revStartQuizBtn")?.addEventListener("click", () => startQuiz(subSel()));
+  document.getElementById("revQueueNewBtn")?.addEventListener("click", () => openQueue(getUnseenCards(subSel(), 20), "New Cards Session"));
+  document.getElementById("revBrowseAllBtn")?.addEventListener("click", () => {
+    const chosen = subSel();
+    window.sfApp?.navigate("subjects");
+    setTimeout(() => {
+      if (chosen === "NEET") {
+        activeSubject = "All";
+        activeLevelFilter = "neet";
+      } else if (chosen === "JEE") {
+        activeSubject = "All";
+        activeLevelFilter = "jee";
+      } else if (chosen !== "all") {
+        activeSubject = chosen;
+        activeLevelFilter = "all";
+      }
+      syncStudioFilters();
+      renderStudio();
+      document.getElementById("flashcardsStudio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  });
+
+  document.getElementById("revStartQuizBtn")?.addEventListener("click", () => {
+    startQuiz(document.getElementById("revQuizSubjSelect")?.value || "all");
+  });
   document.getElementById("revQuizCloseBtn")?.addEventListener("click", () => {
     document.getElementById("revQuizCard").hidden = true;
   });
@@ -294,7 +437,89 @@ function mountReviseHub() {
     else finishQuiz();
   });
 
+  syncReviseTabs();
   renderReviseHub();
+  renderSheets();
+}
+
+function syncReviseTabs() {
+  document.querySelectorAll("#revMainTabs [data-rev-tab]").forEach((b) => b.classList.toggle("active", b.dataset.revTab === reviseTab));
+  const map = { queue: "revPaneQueue", formulas: "revPaneFormulas", sheets: "revPaneSheets", quiz: "revPaneQuiz" };
+  Object.entries(map).forEach(([k, id]) => {
+    const node = document.getElementById(id);
+    if (node) node.hidden = k !== reviseTab;
+  });
+}
+
+function renderSheets() {
+  const fGrid = document.getElementById("rsFormulaGrid");
+  const nGrid = document.getElementById("rsNotesGrid");
+  const q = normalize(sheetSearchQuery);
+
+  if (fGrid) {
+    const sheets = FORMULA_SHEETS.filter((s) => {
+      if (sheetSubjectFilter !== "All" && s.subject !== sheetSubjectFilter) return false;
+      if (!q) return true;
+      return normalize(s.title).includes(q) || normalize(s.subject).includes(q) ||
+        s.items.some((i) => normalize(i.label).includes(q) || normalize(i.expr).includes(q));
+    });
+    if (!sheets.length) {
+      fGrid.replaceChildren(el("div", { className: "sf-card sf-empty", textContent: "No formula sheets match your search." }));
+    } else {
+      fGrid.replaceChildren(
+        ...sheets.map((sheet) => {
+          const card = el("div", { className: "sf-card rs-card" });
+          const head = el("div", { className: "rs-card-head" });
+          const hLeft = el("div");
+          hLeft.append(
+            el("span", { className: "fc-badge fc-badge-cls", textContent: `${SUBJECT_ICONS[sheet.subject] || "📘"} ${sheet.subject} · ${sheet.tag}` }),
+            el("h3", { textContent: sheet.title })
+          );
+          const dlBtn = el("button", { type: "button", className: "sound-pill-mini", textContent: "⬇ Save" });
+          dlBtn.onclick = () => downloadSheetAsHtml(sheet);
+          head.append(hLeft, dlBtn);
+
+          const list = el("div", { className: "rs-formula-list" });
+          sheet.items.forEach((item) => {
+            const row = el("div", { className: "rs-formula-row" });
+            row.append(el("span", { className: "rs-formula-label", textContent: item.label }));
+            const val = el("div", { className: "rs-formula-expr" });
+            renderRichText(val, item.expr);
+            row.append(val);
+            list.append(row);
+          });
+          card.append(head, list);
+          return card;
+        })
+      );
+    }
+  }
+
+  if (nGrid) {
+    nGrid.replaceChildren(
+      ...REVISION_NOTES.map((sheet) => {
+        const card = el("div", { className: "sf-card rs-card" });
+        const head = el("div", { className: "rs-card-head" });
+        const hLeft = el("div");
+        hLeft.append(
+          el("span", { className: "fc-badge fc-badge-neet", textContent: `${SUBJECT_ICONS[sheet.subject] || "⚡"} ${sheet.subject}` }),
+          el("h3", { textContent: sheet.title })
+        );
+        const dlBtn = el("button", { type: "button", className: "sound-pill-mini", textContent: "⬇ Save" });
+        dlBtn.onclick = () => downloadSheetAsHtml(sheet);
+        head.append(hLeft, dlBtn);
+
+        const ul = el("ul", { className: "rs-notes-list" });
+        sheet.bullets.forEach((b) => {
+          const li = el("li");
+          renderRichText(li, b);
+          ul.append(li);
+        });
+        card.append(head, ul);
+        return card;
+      })
+    );
+  }
 }
 
 function renderReviseHub() {
@@ -304,24 +529,25 @@ function renderReviseHub() {
   const masteredTotal = allEntries.filter((e) => mastery[e.id]).length;
   const pct = allEntries.length ? Math.round((masteredTotal / allEntries.length) * 100) : 0;
 
+  if (document.getElementById("revTotalCards")) document.getElementById("revTotalCards").textContent = String(allEntries.length);
   document.getElementById("revDueCount").textContent = String(getDueCards().length);
   document.getElementById("revWeakCount").textContent = String(getWeakOrBookmarkedCards().length);
-  document.getElementById("revTodayDone").textContent = String(revMeta.reviewedToday || 0);
   document.getElementById("revMasterPct").textContent = `${pct}%`;
 
   const bars = document.getElementById("revSubjectBars");
   if (!bars) return;
   bars.replaceChildren(
-    ...Object.keys(SUBJECT_ICONS).map((sub) => {
-      const pool = allEntries.filter((e) => e.deck.subject === sub);
+    ...["Physics", "Chemistry", "Mathematics", "Biology", "English", "NEET"].map((sub) => {
+      const pool = allEntries.filter((e) => matchesSubjectOrExam(e.deck, sub));
       const done = pool.filter((e) => mastery[e.id]).length;
       const p = pool.length ? Math.round((done / pool.length) * 100) : 0;
       const due = getDueCards(sub).length;
       const row = el("div", { className: "rev-subj-row" });
       const top = el("div", { className: "rev-subj-top" });
+      const label = sub === "NEET" ? "🩺 NEET All-Subjects (Phy+Chem+Bio)" : `${SUBJECT_ICONS[sub]} ${sub}`;
       top.append(
-        el("strong", { textContent: `${SUBJECT_ICONS[sub]} ${sub}` }),
-        el("small", { className: "sf-muted", textContent: `${done}/${pool.length} mastered (${p}%)${due ? ` · ${due} due` : ""}` })
+        el("strong", { textContent: label }),
+        el("small", { className: "sf-muted", textContent: `${done}/${pool.length} cards (${p}%)${due ? ` · ${due} due` : ""}` })
       );
       const track = el("div", { className: "progress-track" });
       const fill = el("div", { className: "syllabus-bar-fill" });
@@ -330,7 +556,18 @@ function renderReviseHub() {
       const btn = el("button", { type: "button", className: "sound-pill-mini", textContent: "Practice" });
       btn.onclick = () => {
         window.sfApp?.navigate("subjects");
-        window.sfFlashcards?.openSubject(sub);
+        setTimeout(() => {
+          if (sub === "NEET") {
+            activeSubject = "All";
+            activeLevelFilter = "neet";
+          } else {
+            activeSubject = sub;
+            activeLevelFilter = "all";
+          }
+          syncStudioFilters();
+          renderStudio();
+          document.getElementById("flashcardsStudio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
       };
       row.append(top, track, btn);
       return row;
@@ -339,7 +576,7 @@ function renderReviseHub() {
 }
 
 function startQuiz(subjectFilter) {
-  const pool = getCardEntryList().filter((e) => subjectFilter === "all" || e.deck.subject === subjectFilter);
+  const pool = getCardEntryList().filter((e) => matchesSubjectOrExam(e.deck, subjectFilter));
   if (pool.length < 4) {
     alert("Need at least 4 cards in this subject to generate a quiz.");
     return;
@@ -370,7 +607,9 @@ function renderQuizQuestion() {
   const optsWrap = document.getElementById("revQuizOptions");
   optsWrap.replaceChildren(
     ...options.map((ans) => {
-      const b = el("button", { type: "button", className: "rev-quiz-opt", textContent: ans });
+      const b = el("button", { type: "button", className: "rev-quiz-opt" });
+      renderFormula(b, ans);
+      b.dataset.raw = ans;
       b.onclick = () => {
         if (quizAnswered) return;
         quizAnswered = true;
@@ -384,9 +623,9 @@ function renderQuizQuestion() {
           b.classList.add("wrong");
           rateCard(item.id, 1);
           optsWrap.querySelectorAll("button").forEach((x) => {
-            if (x.textContent === item.card.a) x.classList.add("correct");
+            if (x.dataset.raw === item.card.a) x.classList.add("correct");
           });
-          document.getElementById("revQuizFeedback").textContent = `Not quite — added to your Weak / Due queue!`;
+          document.getElementById("revQuizFeedback").textContent = "Added to your Weak / Due queue!";
         }
         const nb = document.getElementById("revQuizNextBtn");
         nb.textContent = quizIdx < quizPool.length - 1 ? "Next Question →" : "See Score";
@@ -403,13 +642,27 @@ function finishQuiz() {
   document.getElementById("revQuizQ").textContent = `You scored ${quizScore} / ${quizPool.length} (${pct}%) 🎉`;
   document.getElementById("revQuizOptions").replaceChildren();
   document.getElementById("revQuizFeedback").textContent =
-    pct >= 80 ? "Awesome recall! Missed cards are queued for review." : "Good practice! Open Weak / Bookmarked cards to strengthen gaps.";
+    pct >= 80 ? "Awesome recall! Missed cards are queued for review." : "Good practice! Open Weak / Saved cards to lock gaps.";
   document.getElementById("revQuizNextBtn").hidden = true;
 }
 
 /* =================================
    INJECT FLASHCARDS STUDIO INTO #subjects
 ================================= */
+function syncStudioFilters() {
+  const studio = document.getElementById("flashcardsStudio");
+  if (!studio) return;
+  studio.querySelectorAll("[data-fc-subject]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.fcSubject === activeSubject)
+  );
+  studio.querySelectorAll("[data-fc-class]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.fcClass === activeClassFilter)
+  );
+  studio.querySelectorAll("[data-fc-level]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.fcLevel === activeLevelFilter)
+  );
+}
+
 function mountFlashcardsStudio() {
   const subjectsSection = document.getElementById("subjects");
   if (!subjectsSection || document.getElementById("flashcardsStudio")) return;
@@ -420,7 +673,7 @@ function mountFlashcardsStudio() {
       <div>
         <p class="eyebrow">ACTIVE RECALL • BOARDS + JEE + NEET</p>
         <h3>🃏 Chapter Flashcards</h3>
-        <p class="fc-sub">Short, crisp & exam-ready flashcards for Physics, Chemistry, Maths, Biology & English.</p>
+        <p class="fc-sub">Expanded revision decks for Physics, Chemistry, Maths, Biology & English — pick NEET to see all 3 sciences together!</p>
       </div>
       <div class="fc-mastery-pill" id="fcOverallMastery">
         <span id="fcMasteryLabel">0 / 0 mastered</span>
@@ -429,6 +682,7 @@ function mountFlashcardsStudio() {
     </div>
 
     <div class="fc-subject-tabs" id="fcSubjectTabs">
+      <button type="button" class="fc-tab" data-fc-subject="All">✨ All</button>
       <button type="button" class="fc-tab active" data-fc-subject="Physics">⚡ Physics</button>
       <button type="button" class="fc-tab" data-fc-subject="Chemistry">⚗️ Chemistry</button>
       <button type="button" class="fc-tab" data-fc-subject="Mathematics">∑ Maths</button>
@@ -437,7 +691,7 @@ function mountFlashcardsStudio() {
     </div>
 
     <div class="fc-toolbar">
-      <input type="text" id="fcSearch" placeholder="Search chapter or formula...">
+      <input type="text" id="fcSearch" placeholder="Search chapter, law, or formula...">
       <div class="fc-filter-group" id="fcClassFilters">
         <button type="button" class="fc-chip active" data-fc-class="all">All Classes</button>
         <button type="button" class="fc-chip" data-fc-class="12">Class 12</button>
@@ -448,7 +702,7 @@ function mountFlashcardsStudio() {
         <button type="button" class="fc-chip active" data-fc-level="all">All</button>
         <button type="button" class="fc-chip" data-fc-level="boards">Boards</button>
         <button type="button" class="fc-chip" data-fc-level="jee">JEE</button>
-        <button type="button" class="fc-chip" data-fc-level="neet">NEET</button>
+        <button type="button" class="fc-chip" data-fc-level="neet">🩺 NEET</button>
       </div>
     </div>
 
@@ -460,29 +714,27 @@ function mountFlashcardsStudio() {
   studio.querySelectorAll("[data-fc-subject]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeSubject = btn.dataset.fcSubject;
-      studio.querySelectorAll("[data-fc-subject]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.fcSubject === activeSubject)
-      );
+      syncStudioFilters();
       renderStudio();
     });
   });
-
   studio.querySelectorAll("[data-fc-class]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeClassFilter = btn.dataset.fcClass;
-      studio.querySelectorAll("[data-fc-class]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.fcClass === activeClassFilter)
-      );
+      syncStudioFilters();
       renderStudio();
     });
   });
-
   studio.querySelectorAll("[data-fc-level]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeLevelFilter = btn.dataset.fcLevel;
-      studio.querySelectorAll("[data-fc-level]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.fcLevel === activeLevelFilter)
-      );
+      // Clicking NEET shows ALL 3 NEET sciences unless user narrows to Physics/Chem/Bio!
+      if (activeLevelFilter === "neet" && !["All", "Physics", "Chemistry", "Biology"].includes(activeSubject)) {
+        activeSubject = "All";
+      } else if (activeLevelFilter === "jee" && activeSubject === "Biology") {
+        activeSubject = "All";
+      }
+      syncStudioFilters();
       renderStudio();
     });
   });
@@ -512,7 +764,7 @@ function renderStudio() {
 
   const decks = filterDecks();
   if (decks.length === 0) {
-    grid.replaceChildren(el("p", { className: "sf-empty", textContent: "No matching flashcard decks found." }));
+    grid.replaceChildren(el("p", { className: "sf-empty", textContent: "No matching flashcard decks found — try switching to 'All' subjects." }));
     return;
   }
 
@@ -530,8 +782,12 @@ function renderStudio() {
 
       const top = el("div", { className: "fc-deck-top" });
       const badges = el("div", { className: "fc-deck-badges" });
+      if (activeSubject === "All") {
+        badges.append(el("span", { className: "fc-badge fc-badge-cls", textContent: `${SUBJECT_ICONS[deck.subject] || ""} ${deck.subject}` }));
+      }
       badges.append(el("span", { className: "fc-badge fc-badge-cls", textContent: `Class ${deck.levelClass}` }));
-      if (hasNeet) badges.append(el("span", { className: "fc-badge fc-badge-neet", textContent: "🩺 NEET" }));
+      if (hasNeet && hasJee) badges.append(el("span", { className: "fc-badge fc-badge-neet", textContent: "NEET + JEE" }));
+      else if (hasNeet) badges.append(el("span", { className: "fc-badge fc-badge-neet", textContent: "🩺 NEET" }));
       else if (hasBoards && hasJee) badges.append(el("span", { className: "fc-badge fc-badge-both", textContent: "Boards + JEE" }));
       else if (hasJee) badges.append(el("span", { className: "fc-badge fc-badge-jee", textContent: "🚀 JEE" }));
       else badges.append(el("span", { className: "fc-badge fc-badge-boards", textContent: "Boards" }));
@@ -656,9 +912,7 @@ function mountFlashcardModal() {
       if (cardIndex < deckCards.length - 1) {
         cardIndex++;
         renderActiveCard();
-      } else {
-        showDeckComplete();
-      }
+      } else showDeckComplete();
     });
   });
 
@@ -775,7 +1029,7 @@ function launchDeck(deck) {
   isFlipped = false;
   const icon = SUBJECT_ICONS[deck.subject] || "📘";
   document.getElementById("fcModalMeta").textContent =
-    `${deck.subject.toUpperCase()} • CLASS ${deck.levelClass}` + (deck.isNeet ? " • NEET" : deck.isJee ? " • JEE EXTRA" : " • BOARDS");
+    `${deck.subject.toUpperCase()} • CLASS ${deck.levelClass}` + (deck.isNeet ? " • NEET" : deck.isJee ? " • JEE" : " • BOARDS");
   document.getElementById("fcModalTitle").textContent = `${icon} ${deck.title}`;
   document.getElementById("fcDoneView").hidden = true;
   document.getElementById("fcStage").hidden = false;
@@ -801,8 +1055,8 @@ function renderActiveCard(keepFlip = false) {
 
   const tag = entry.card.tag || "Boards";
   const tagClass = "fc-tag " + (tag.includes("NEET") ? "neet" : tag.includes("JEE") && tag.includes("Boards") ? "both" : tag.includes("JEE") ? "jee" : "boards");
-  document.getElementById("fcFrontText").textContent = entry.card.q;
-  document.getElementById("fcBackText").textContent = entry.card.a;
+  renderFormula(document.getElementById("fcFrontText"), entry.card.q);
+  renderFormula(document.getElementById("fcBackText"), entry.card.a);
   const tf = document.getElementById("fcCardTagFront");
   const tb = document.getElementById("fcCardTagBack");
   if (tf) { tf.textContent = tag; tf.className = tagClass; }
@@ -829,9 +1083,6 @@ function showDeckComplete() {
   document.getElementById("fcNextDeckBtn").textContent = isQueueMode ? "Done ✓" : "Next Chapter →";
 }
 
-/* =================================
-   PUBLIC API & CLOUD SYNC HOOK
-================================= */
 window.sfFlashcards = {
   openDeck: (subject, chapterTitle, classLevel) => {
     const deck = findDeck(subject, chapterTitle, classLevel);
@@ -841,12 +1092,10 @@ window.sfFlashcards = {
   openSubject: (subject) => {
     if (!SUBJECT_ICONS[subject]) return;
     activeSubject = subject;
-    const studio = document.getElementById("flashcardsStudio");
-    studio?.querySelectorAll("[data-fc-subject]").forEach((b) =>
-      b.classList.toggle("active", b.dataset.fcSubject === activeSubject)
-    );
+    activeLevelFilter = "all";
+    syncStudioFilters();
     renderStudio();
-    studio?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("flashcardsStudio")?.scrollIntoView({ behavior: "smooth", block: "start" });
   },
   hasDeck: (subject, chapterTitle, classLevel) => Boolean(findDeck(subject, chapterTitle, classLevel)),
   getDeckCardCount: (subject, chapterTitle, classLevel) => findDeck(subject, chapterTitle, classLevel)?.cards.length || 0,
@@ -889,5 +1138,5 @@ mountFlashcardModal();
 
 window.addEventListener("sf:page-change", (e) => {
   if (e.detail?.page === "subjects") renderStudio();
-  if (e.detail?.page === "revise") renderReviseHub();
+  if (e.detail?.page === "revise") { renderReviseHub(); renderSheets(); }
 });

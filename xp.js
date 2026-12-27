@@ -1,5 +1,5 @@
-// StudyFlow XP, Levels, Grades & Rank Progression Engine
-// Single source of truth used by Leaderboard, Profile, Dashboard & Toasts.
+// StudyFlow XP, Levels, Grades & Rank Progression Engine (v2 — 22 Intermediate Tiers!)
+// Single source of truth used by Leaderboard, Profile, Friends, Reviews, Dashboard & Toasts.
 // XP matches Firestore's verified `score` formula:
 //   XP = completedTasks * 10 + focusSessions * 25 + streak * 15
 
@@ -10,21 +10,34 @@ export const XP_RATES = {
 };
 
 export const GRADE_TIERS = [
-  { grade: "D",  title: "Spark Novice",      minLevel: 1,  maxLevel: 2,  color: "#94a3b8", glow: "rgba(148,163,184,0.35)", icon: "🌱" },
-  { grade: "C",  title: "Steady Learner",    minLevel: 3,  maxLevel: 4,  color: "#2dd4bf", glow: "rgba(45,212,191,0.35)",  icon: "📘" },
-  { grade: "B",  title: "Rising Scholar",    minLevel: 5,  maxLevel: 7,  color: "#34d399", glow: "rgba(52,211,153,0.38)",  icon: "⚡" },
-  { grade: "B+", title: "Focused Striker",   minLevel: 8,  maxLevel: 10, color: "#60a5fa", glow: "rgba(96,165,250,0.40)",  icon: "🎯" },
-  { grade: "A",  title: "Board Ace",         minLevel: 11, maxLevel: 14, color: "#a78bfa", glow: "rgba(167,139,250,0.42)", icon: "💎" },
-  { grade: "A+", title: "JEE Vanguard",      minLevel: 15, maxLevel: 19, color: "#fbbf24", glow: "rgba(251,191,36,0.45)",  icon: "🚀" },
-  { grade: "S",  title: "Apex Strategist",   minLevel: 20, maxLevel: 25, color: "#fb923c", glow: "rgba(251,146,60,0.48)",  icon: "🔥" },
-  { grade: "S+", title: "Grand Scholar",     minLevel: 26, maxLevel: 32, color: "#f472b6", glow: "rgba(244,114,182,0.50)", icon: "👑" },
-  { grade: "SS", title: "StudyFlow Legend",  minLevel: 33, maxLevel: 999, color: "#fde047", glow: "rgba(253,224,71,0.55)",  icon: "🏆" }
+  { grade: "D",     title: "Spark Starter",      minLevel: 1,  maxLevel: 1,   color: "#94a3b8", glow: "rgba(148,163,184,0.30)", icon: "🌱" },
+  { grade: "D+",    title: "Fresh Learner",      minLevel: 2,  maxLevel: 2,   color: "#a1a1aa", glow: "rgba(161,161,170,0.32)", icon: "🍃" },
+  { grade: "C-",    title: "Page Turner",        minLevel: 3,  maxLevel: 3,   color: "#67e8f9", glow: "rgba(103,232,249,0.32)", icon: "📄" },
+  { grade: "C",     title: "Steady Learner",     minLevel: 4,  maxLevel: 5,   color: "#2dd4bf", glow: "rgba(45,212,191,0.35)",  icon: "📘" },
+  { grade: "C+",    title: "Daily Builder",      minLevel: 6,  maxLevel: 7,   color: "#5eead4", glow: "rgba(94,234,212,0.36)",  icon: "🧱" },
+  { grade: "B-",    title: "Rising Scholar",     minLevel: 8,  maxLevel: 9,   color: "#4ade80", glow: "rgba(74,222,128,0.38)",  icon: "⚡" },
+  { grade: "B",     title: "Momentum Maker",     minLevel: 10, maxLevel: 11,  color: "#34d399", glow: "rgba(52,211,153,0.40)",  icon: "🌿" },
+  { grade: "B+",    title: "Focused Striker",    minLevel: 12, maxLevel: 14,  color: "#38bdf8", glow: "rgba(56,189,248,0.40)",  icon: "🎯" },
+  { grade: "A-",    title: "Concept Hunter",     minLevel: 15, maxLevel: 17,  color: "#60a5fa", glow: "rgba(96,165,250,0.42)",  icon: "🧭" },
+  { grade: "A",     title: "Board Ace",          minLevel: 18, maxLevel: 20,  color: "#818cf8", glow: "rgba(129,140,248,0.42)", icon: "💎" },
+  { grade: "A+",    title: "Topper Contender",   minLevel: 21, maxLevel: 23,  color: "#a78bfa", glow: "rgba(167,139,250,0.44)", icon: "🚀" },
+  { grade: "S-",    title: "Exam Vanguard",      minLevel: 24, maxLevel: 26,  color: "#c084fc", glow: "rgba(192,132,252,0.45)", icon: "🌟" },
+  { grade: "S",     title: "Apex Strategist",    minLevel: 27, maxLevel: 30,  color: "#f472b6", glow: "rgba(244,114,182,0.48)", icon: "🔥" },
+  { grade: "S+",    title: "Discipline Titan",   minLevel: 31, maxLevel: 34,  color: "#fb7185", glow: "rgba(251,113,133,0.48)", icon: "🛡️" },
+  { grade: "SS",    title: "Grand Scholar",      minLevel: 35, maxLevel: 39,  color: "#fb923c", glow: "rgba(251,146,60,0.50)",  icon: "👑" },
+  { grade: "SS+",   title: "Master Tactician",   minLevel: 40, maxLevel: 44,  color: "#fbbf24", glow: "rgba(251,191,36,0.52)",  icon: "⚔️" },
+  { grade: "SSS",   title: "StudyFlow Prodigy",  minLevel: 45, maxLevel: 50,  color: "#facc15", glow: "rgba(250,204,21,0.55)",  icon: "🏆" },
+  { grade: "M-I",   title: "Master I",           minLevel: 51, maxLevel: 58,  color: "#38bdf8", glow: "rgba(56,189,248,0.56)",  icon: "💠" },
+  { grade: "M-II",  title: "Master II",          minLevel: 59, maxLevel: 68,  color: "#a855f7", glow: "rgba(168,85,247,0.58)",  icon: "🔮" },
+  { grade: "GM",    title: "Grandmaster",        minLevel: 69, maxLevel: 80,  color: "#f43f5e", glow: "rgba(244,63,94,0.60)",   icon: "☄️" },
+  { grade: "LGND",  title: "Living Legend",      minLevel: 81, maxLevel: 99,  color: "#fde047", glow: "rgba(253,224,71,0.62)",  icon: "☀️" },
+  { grade: "MYTH",  title: "Immortal Scholar",   minLevel: 100, maxLevel: 999, color: "#f0abfc", glow: "rgba(240,171,252,0.65)", icon: "🌌" }
 ];
 
-// XP cost to advance from level `L` to `L + 1`
+// Smoother XP curve so intermediate levels unlock steadily & frequently
 export function xpCostForLevel(level) {
   const L = Math.max(1, Math.floor(level));
-  return 50 + (L - 1) * 25;
+  return Math.round(35 + (L - 1) * 18);
 }
 
 // Cumulative total XP required to reach `level`
@@ -46,11 +59,12 @@ export function getGradeForLevel(level) {
 
 export function getStreakTier(streakDays) {
   const d = Math.max(0, Math.floor(Number(streakDays || 0)));
-  if (d >= 30) return { label: "Mythic Streak", icon: "💎", color: "#a78bfa" };
-  if (d >= 14) return { label: "Legendary",     icon: "👑", color: "#fbbf24" };
-  if (d >= 7)  return { label: "Unstoppable",   icon: "🔥", color: "#fb923c" };
-  if (d >= 3)  return { label: "Consistent",    icon: "⚡", color: "#34d399" };
-  if (d >= 1)  return { label: "Active",        icon: "✨", color: "#60a5fa" };
+  if (d >= 60) return { label: "Eternal",        icon: "🌌", color: "#f0abfc" };
+  if (d >= 30) return { label: "Mythic Streak",  icon: "💎", color: "#a78bfa" };
+  if (d >= 14) return { label: "Legendary",      icon: "👑", color: "#fbbf24" };
+  if (d >= 7)  return { label: "Unstoppable",    icon: "🔥", color: "#fb923c" };
+  if (d >= 3)  return { label: "Consistent",     icon: "⚡", color: "#34d399" };
+  if (d >= 1)  return { label: "Active",         icon: "✨", color: "#60a5fa" };
   return { label: "Start Today", icon: "🌱", color: "#94a3b8" };
 }
 
@@ -83,7 +97,7 @@ export function getLevelInfo(totalXPInput) {
   const xp = Math.max(0, Math.floor(Number(totalXPInput || 0)));
   let level = 1;
   let remaining = xp;
-  while (level < 200) {
+  while (level < 500) {
     const needed = xpCostForLevel(level);
     if (remaining < needed) break;
     remaining -= needed;
@@ -154,7 +168,6 @@ export function showXPToast({ text, subtext = "", variant = "xp", color = "" } =
   }, variant === "levelup" ? 4200 : 2400);
 }
 
-// Track previous XP/level for live feedback toasts
 let lastKnownXP = null;
 let lastKnownLevel = null;
 
@@ -166,7 +179,7 @@ export function syncXPFeedback(stats = {}, silent = false) {
     const delta = breakdown.totalXP - lastKnownXP;
     if (info.level > lastKnownLevel) {
       showXPToast({
-        text: `🎉 Level Up! Lv. ${info.level} — Grade ${info.grade}`,
+        text: `🎉 Level Up! Lv. ${info.level} — ${info.grade}`,
         subtext: `${info.icon} ${info.title} · +${delta} XP earned`,
         variant: "levelup",
         color: info.color

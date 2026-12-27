@@ -12,16 +12,19 @@ import {
   orderBy,
   limit
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getLevelInfo } from "./xp.js?v=2";
 
 const db = getFirestore(getApp());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-const CATEGORIES = ["Overall", "Planner", "AI Bot", "Flashcards", "Focus Room", "Design"];
+const CATEGORIES = ["Overall", "Planner", "AI Bot", "Flashcards", "Focus Room", "Design", "Study Guide", "Video Call", "Other"];
 
 let user = null;
 let myRating = 5;
 let reviews = [];
+let profileMap = new Map();
 let sortMode = "newest";
 let filterCat = "all";
+let loadErrorMsg = "";
 
 const page = document.getElementById("reviews");
 if (page) {
@@ -30,10 +33,12 @@ if (page) {
       <div>
         <p class="eyebrow">COMMUNITY FEEDBACK</p>
         <h1>⭐ Ratings & Reviews</h1>
-        <p>Tell us what you love and what we should build next in StudyFlow.</p>
+        <p>Share your experience — your name, @username, level & avatar appear beside your review.</p>
       </div>
       <button type="button" class="sound-pill-mini" id="rvRefreshBtn">↻ Refresh</button>
     </div>
+
+    <div id="rvPermAlert" class="vc-perm-alert" hidden></div>
 
     <div class="rv-top-grid">
       <div class="sf-card rv-summary-card">
@@ -96,13 +101,20 @@ function syncStars() {
 const starsText = (n) => "★".repeat(Math.max(0, Math.min(5, Math.round(n)))) + "☆".repeat(Math.max(0, 5 - Math.round(n)));
 
 async function loadReviews() {
-  if (!user) {
-    renderReviews();
-    return;
-  }
+  const alertEl = document.getElementById("rvPermAlert");
+  loadErrorMsg = "";
+  if (alertEl) alertEl.hidden = true;
+  if (!user) { renderReviews(); return; }
+
   try {
-    const snap = await getDocs(query(collection(db, "reviews"), orderBy("at", "desc"), limit(200)));
-    reviews = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+    const [rvSnap, prSnap] = await Promise.all([
+      getDocs(query(collection(db, "reviews"), orderBy("at", "desc"), limit(200))),
+      getDocs(query(collection(db, "profiles"), limit(200))).catch(() => null)
+    ]);
+    profileMap = new Map();
+    prSnap?.docs?.forEach((d) => profileMap.set(d.id, d.data()));
+    reviews = rvSnap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+
     const mine = reviews.find((r) => r.uid === user.uid);
     if (mine) {
       myRating = Number(mine.rating || 5);
@@ -118,6 +130,13 @@ async function loadReviews() {
     renderReviews();
   } catch (e) {
     console.warn("[Reviews] load failed:", e);
+    if (e?.code === "permission-denied") {
+      loadErrorMsg = "⚠ Reviews are blocked by live Firestore rules. Admin: paste & publish firestore.rules in Firebase Console → Firestore Database → Rules.";
+    } else {
+      loadErrorMsg = `Could not load reviews (${e?.code || e?.message}).`;
+    }
+    if (alertEl) { alertEl.textContent = loadErrorMsg; alertEl.hidden = false; }
+    renderReviews();
   }
 }
 
@@ -162,20 +181,44 @@ function renderReviews() {
   else rows.sort((a, b) => Number(b.at) - Number(a.at));
 
   if (!rows.length) {
-    listEl.replaceChildren(el("p", { className: "sf-empty", textContent: "No reviews yet — be the first to rate StudyFlow!" }));
+    listEl.replaceChildren(el("p", {
+      className: "sf-empty",
+      textContent: loadErrorMsg || "No reviews yet — be the first to rate StudyFlow!"
+    }));
     return;
   }
 
   listEl.replaceChildren(
     ...rows.map((r) => {
+      const prof = profileMap.get(r.uid) || {};
+      const handle = (r.username || prof.username || "").replace(/^@/, "");
+      const displayName = r.name || prof.name || (handle ? `@${handle}` : "Student");
+      const lv = getLevelInfo(prof.score || 0);
+
       const card = el("div", { className: "nt-item" + (r.uid === user.uid ? " unread" : "") });
       const top = el("div", { className: "nt-item-top" });
       const who = el("div", { className: "nt-author" });
-      who.append(el("span", { className: "nt-icon", textContent: r.icon || "🙂" }));
-      const nameBtn = el("button", { type: "button", className: "nt-author-btn", textContent: r.name || r.username || "Student" });
-      nameBtn.onclick = () => window.openUserProfile?.(r.uid, r.name || r.username);
-      who.append(nameBtn);
-      if (r.username) who.append(el("small", { className: "sf-muted", textContent: `@${r.username}` }));
+      who.append(el("span", { className: "nt-icon", textContent: r.icon || prof.icon || "🙂" }));
+
+      const identityWrap = el("div", { className: "rv-who-stack" });
+      const nameRow = el("div", { style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" });
+      const nameBtn = el("button", { type: "button", className: "nt-author-btn", textContent: displayName });
+      nameBtn.onclick = () => window.openUserProfile?.(r.uid, displayName);
+      nameRow.append(nameBtn);
+      if (handle) {
+        nameRow.append(el("span", { className: "rv-username-pill", textContent: `@${handle}` }));
+      }
+      if (prof.score !== undefined) {
+        const gp = el("span", { className: "xp-grade-pill xs", textContent: prof.grade || lv.grade });
+        gp.style.setProperty("--grade-color", lv.color);
+        gp.style.setProperty("--grade-glow", lv.glow);
+        nameRow.append(
+          gp,
+          el("span", { className: "xp-level-pill xs", textContent: `Lv.${prof.level || lv.level}` })
+        );
+      }
+      identityWrap.append(nameRow);
+      who.append(identityWrap);
 
       const meta = el("div", { className: "nt-meta" });
       meta.append(
@@ -205,20 +248,28 @@ async function submitReview() {
   st.textContent = "Saving...";
 
   try {
-    const p = (await getDoc(doc(db, "profiles", user.uid)).catch(() => null))?.data() || {};
+    const [pSnap, uSnap] = await Promise.all([
+      getDoc(doc(db, "profiles", user.uid)).catch(() => null),
+      getDoc(doc(db, "users", user.uid)).catch(() => null)
+    ]);
+    const p = pSnap?.data() || {};
+    const u = uSnap?.data() || {};
+    const uname = String(p.username || u.username || "").trim().replace(/^@/, "").slice(0, 30);
     await setDoc(doc(db, "reviews", user.uid), {
       rating: myRating,
       comment,
       category,
-      name: String(p.name || p.username || user.displayName || "Student").slice(0, 40),
-      username: String(p.username || "").slice(0, 20),
+      name: String(p.name || uname || user.displayName || "Student").slice(0, 40),
+      username: uname,
       icon: String(p.icon || "🙂").slice(0, 16),
       at: Date.now()
     });
     st.textContent = "Thank you for your review! ✓";
     await loadReviews();
   } catch (e) {
-    st.textContent = "Failed: " + (e.code || e.message);
+    st.textContent = e?.code === "permission-denied"
+      ? "Blocked by Firestore rules — re-publish firestore.rules in Firebase Console."
+      : "Failed: " + (e.code || e.message);
   } finally {
     btn.disabled = false;
   }

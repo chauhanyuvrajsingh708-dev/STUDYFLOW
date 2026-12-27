@@ -17,8 +17,12 @@ import {
   limitToLast,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
+import { getLevelInfo } from "./xp.js?v=2";
 
-const db = getFirestore(getApp());
+const app = getApp();
+const db = getFirestore(app);
+const storage = getStorage(app);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
 let user = null;
@@ -32,6 +36,7 @@ let openFriendUid = null;
 let focusEnd = 0;
 let stopList = null;
 let stopChat = null;
+let chatRecorder = null;
 
 const container = document.getElementById("friends");
 if (container) {
@@ -40,7 +45,7 @@ if (container) {
       <div>
         <p class="eyebrow">STUDY TOGETHER</p>
         <h1>Friends</h1>
-        <p>Find friends, send requests, view profiles, chat live, and focus together.</p>
+        <p>Find friends, check everyone's level & streak, share photos/videos/documents, and start voice or video calls.</p>
       </div>
       <span class="profile-pill" id="frMyHandle">Not signed in</span>
     </div>
@@ -80,13 +85,17 @@ if (container) {
         <div class="sf-row fr-chat-actions">
           <button type="button" class="sound-pill-mini" id="frChatProfile">Profile</button>
           <button type="button" class="sound-pill-mini" id="frFocus">Focus 25m</button>
-          <button type="button" class="sound-pill-mini" id="frFocus50">Focus 50m</button>
-          <button type="button" class="sound-pill-mini" id="frVideo">Video call</button>
+          <button type="button" class="sound-pill-mini" id="frVoiceCall" title="Start Voice Call">📞 Voice</button>
+          <button type="button" class="sound-pill-mini" id="frVideo" title="Start Video Call">📹 Video</button>
           <button type="button" class="sound-pill-mini" id="frCloseChat">Close</button>
         </div>
       </div>
       <div id="frMsgs" class="fr-msgs"></div>
-      <div class="sf-row fr-send-row">
+      <input type="file" id="frFileInput" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.md,.csv,.ppt,.pptx,.xls,.xlsx,.zip">
+      <div id="frUploadStatus" class="sf-muted" style="font-size:12px;margin-top:6px" hidden></div>
+      <div class="sf-row fr-send-row ai-compose-row">
+        <button type="button" class="ai-tool-btn" id="frAttachBtn" title="Share photo, video, or document">📎</button>
+        <button type="button" class="ai-tool-btn" id="frMicBtn" title="Send voice note">🎤</button>
         <input type="text" id="frText" placeholder="Write a message..." maxlength="500" autocomplete="off">
         <button type="button" class="primary-save-btn sf-inline-btn" id="frSend">Send</button>
       </div>
@@ -96,6 +105,12 @@ if (container) {
 
 const $ = (id) => document.getElementById(id);
 const say = (t) => { if ($("frStatus")) $("frStatus").textContent = t; };
+const setUploadStatus = (t) => {
+  const s = $("frUploadStatus");
+  if (!s) return;
+  s.hidden = !t;
+  s.textContent = t || "";
+};
 
 function btn(text, fn, cls = "sound-pill-mini") {
   const b = el("button", { type: "button", className: cls, textContent: text });
@@ -119,10 +134,12 @@ function getRelation(otherUid) {
 function closeChat() {
   stopChat?.();
   stopChat = null;
+  chatRecorder?.stop?.();
   openId = null;
   openFriendUid = null;
   openFriendName = "";
   focusEnd = 0;
+  setUploadStatus("");
   if ($("frChat")) $("frChat").hidden = true;
 }
 
@@ -158,48 +175,43 @@ function updateHandlePill() {
   else pill.textContent = "Set username in Profile";
 }
 
+function formatUserStatsBadge(prof) {
+  if (!prof) return null;
+  const score = Number(prof.score || 0);
+  const lv = getLevelInfo(score);
+  const streak = Number(prof.streak || 0);
+  const wrap = el("span", { className: "xp-inline-badges", style: "margin-top:4px;justify-content:flex-start" });
+  const gp = el("span", { className: "xp-grade-pill xs", textContent: prof.grade || lv.grade });
+  gp.style.setProperty("--grade-color", lv.color);
+  gp.style.setProperty("--grade-glow", lv.glow);
+  wrap.append(
+    gp,
+    el("span", { className: "xp-level-pill xs", textContent: `Lv. ${prof.level || lv.level}` }),
+    el("span", { className: "xp-level-pill xs", textContent: `${score} XP` }),
+    el("span", { className: "xp-level-pill xs", textContent: `🔥 ${streak}d` })
+  );
+  return wrap;
+}
+
 async function sendFriendRequest(targetUsername, targetUid = null) {
-  if (!user) {
-    say("Sign in first.");
-    return false;
-  }
+  if (!user) { say("Sign in first."); return false; }
   if (!myName) {
     await claimUsername();
     if (!myName) return false;
   }
-
   let uname = (targetUsername || "").trim().toLowerCase().replace(/^@/, "");
   let otherUid = targetUid;
-
-  if (!uname && otherUid) {
-    const p = directory.find((x) => x.uid === otherUid);
-    uname = (p?.username || "").trim().toLowerCase();
-  }
+  if (!uname && otherUid) uname = (directory.find((x) => x.uid === otherUid)?.username || "").trim().toLowerCase();
   if (!otherUid && uname) {
-    try {
-      otherUid = (await getDoc(doc(db, "usernames", uname))).data()?.uid || null;
-    } catch {
-      otherUid = null;
-    }
+    try { otherUid = (await getDoc(doc(db, "usernames", uname))).data()?.uid || null; } catch { otherUid = null; }
   }
-
-  if (!uname && otherUid) {
-    say("This user hasn't set a username yet.");
-    return false;
-  }
-  if (!otherUid || otherUid === user.uid) {
-    say("User not found.");
-    return false;
-  }
+  if (!uname && otherUid) { say("This user hasn't set a username yet."); return false; }
+  if (!otherUid || otherUid === user.uid) { say("User not found."); return false; }
 
   const users = [user.uid, otherUid].sort();
   try {
     await setDoc(doc(db, "friendships", users.join("_")), {
-      users,
-      from: user.uid,
-      fromName: myName,
-      toName: uname,
-      status: "pending"
+      users, from: user.uid, fromName: myName, toName: uname, status: "pending"
     });
     say(`Friend request sent to @${uname}!`);
     return true;
@@ -213,9 +225,7 @@ async function acceptRequest(id) {
   try {
     await updateDoc(doc(db, "friendships", id), { status: "accepted" });
     say("Friend request accepted!");
-  } catch (e) {
-    say("Could not accept: " + (e.code || e.message));
-  }
+  } catch (e) { say("Could not accept: " + (e.code || e.message)); }
 }
 
 async function declineOrRemove(id, label = "this user", skipConfirm = false) {
@@ -224,9 +234,45 @@ async function declineOrRemove(id, label = "this user", skipConfirm = false) {
     await deleteDoc(doc(db, "friendships", id));
     if (openId === id) closeChat();
     say(`Removed ${label}.`);
-  } catch (e) {
-    say("Failed: " + (e.code || e.message));
+  } catch (e) { say("Failed: " + (e.code || e.message)); }
+}
+
+function renderMessageNode(m) {
+  const mine = m.from === user.uid;
+  const bubble = el("div", { className: mine ? "fr-msg mine" : "fr-msg" });
+  const senderPrefix = !mine ? `${openFriendName}: ` : "";
+
+  if (m.fileUrl && (m.type === "image" || String(m.mimeType || "").startsWith("image/"))) {
+    if (!mine) bubble.append(el("small", { className: "fr-msg-sender", textContent: openFriendName }));
+    const img = el("img", { src: m.fileUrl, alt: m.fileName || "Photo", className: "fr-chat-img", loading: "lazy" });
+    img.onclick = () => window.open(m.fileUrl, "_blank", "noopener");
+    bubble.append(img);
+    if (m.text) bubble.append(el("div", { textContent: m.text, style: "margin-top:4px" }));
+  } else if (m.fileUrl && (m.type === "video" || String(m.mimeType || "").startsWith("video/"))) {
+    if (!mine) bubble.append(el("small", { className: "fr-msg-sender", textContent: openFriendName }));
+    const vid = el("video", { src: m.fileUrl, controls: true, className: "fr-chat-vid", preload: "metadata" });
+    bubble.append(vid);
+    if (m.text) bubble.append(el("div", { textContent: m.text, style: "margin-top:4px" }));
+  } else if (m.fileUrl && (m.type === "audio" || String(m.mimeType || "").startsWith("audio/"))) {
+    if (!mine) bubble.append(el("small", { className: "fr-msg-sender", textContent: openFriendName }));
+    const aud = el("audio", { src: m.fileUrl, controls: true, className: "fr-chat-audio" });
+    bubble.append(aud);
+  } else if (m.fileUrl) {
+    if (!mine) bubble.append(el("small", { className: "fr-msg-sender", textContent: openFriendName }));
+    const link = el("a", {
+      href: m.fileUrl,
+      target: "_blank",
+      rel: "noopener",
+      download: m.fileName || "document",
+      className: "fr-file-pill",
+      textContent: `📄 ${m.fileName || "Document"}${m.fileSize ? ` (${Math.max(1, Math.round(m.fileSize / 1024))} KB)` : ""}`
+    });
+    bubble.append(link);
+    if (m.text) bubble.append(el("div", { textContent: m.text, style: "margin-top:4px" }));
+  } else {
+    bubble.textContent = `${senderPrefix}${m.text || ""}`;
   }
+  return bubble;
 }
 
 function openChatById(id, name, otherUid = null) {
@@ -238,29 +284,17 @@ function openChatById(id, name, otherUid = null) {
   openFriendUid = otherUid;
   $("frChat").hidden = false;
   $("frTitle").textContent = `Chat with ${openFriendName}`;
-  getDoc(doc(db, "friendships", id)).then((d) => {
-    focusEnd = d.data()?.focusEnd || 0;
-  }).catch(() => {});
+  getDoc(doc(db, "friendships", id)).then((d) => { focusEnd = d.data()?.focusEnd || 0; }).catch(() => {});
   stopChat = onSnapshot(
     query(collection(db, "friendships", id, "messages"), orderBy("at"), limitToLast(60)),
     (snap) => {
       const box = $("frMsgs");
       if (!box) return;
       if (snap.empty) {
-        box.replaceChildren(el("p", { className: "sf-muted", textContent: "No messages yet. Say hi! 👋" }));
+        box.replaceChildren(el("p", { className: "sf-muted", textContent: "No messages yet. Say hi or share a note! 👋" }));
         return;
       }
-      box.replaceChildren(
-        ...snap.docs.map((d) => {
-          const m = d.data();
-          const mine = m.from === user.uid;
-          const p = el("p", {
-            className: mine ? "fr-msg mine" : "fr-msg",
-            textContent: mine ? m.text : `${openFriendName}: ${m.text}`
-          });
-          return p;
-        })
-      );
+      box.replaceChildren(...snap.docs.map((d) => renderMessageNode(d.data())));
       box.scrollTop = box.scrollHeight;
     },
     () => say("Chat failed to load.")
@@ -295,7 +329,6 @@ function renderList() {
     renderDiscover();
     return;
   }
-
   listEl.hidden = false;
   discoverWrap.hidden = true;
 
@@ -304,12 +337,12 @@ function renderList() {
     listEl.replaceChildren(el("p", { className: "sf-muted", textContent: "Sign in to view your friends." }));
     return;
   }
-  if (rows.length === 0) {
-    const emptyText =
-      activeTab === "friends" ? "No friends yet. Add someone by username or check Find Users!" :
-      activeTab === "incoming" ? "No pending friend requests." :
-      "No sent requests waiting.";
-    listEl.replaceChildren(el("p", { className: "sf-muted", textContent: emptyText }));
+  if (!rows.length) {
+    listEl.replaceChildren(el("p", {
+      className: "sf-muted",
+      textContent: activeTab === "friends" ? "No friends yet. Add someone by username or browse Find Users!" :
+        activeTab === "incoming" ? "No pending friend requests." : "No sent requests waiting."
+    }));
     return;
   }
 
@@ -320,11 +353,10 @@ function renderList() {
       const prof = findProfile(otherUid);
       const handle = mine ? f.toName : f.fromName;
       const display = prof?.name || handle;
-      const icon = prof?.icon || "🙂";
 
       const row = el("div", { className: "fr-user-row" });
       const info = el("div", { className: "fr-user-info" });
-      const av = el("span", { className: "sf-avatar-sm", textContent: icon });
+      info.append(el("span", { className: "sf-avatar-sm", textContent: prof?.icon || "🙂" }));
       const textWrap = el("div");
       const nameBtn = el("button", { type: "button", className: "fr-name-btn", textContent: display });
       nameBtn.onclick = () => window.openUserProfile?.(otherUid, handle);
@@ -332,14 +364,17 @@ function renderList() {
         nameBtn,
         el("small", { className: "sf-muted", textContent: `@${handle}${prof?.status ? " · " + prof.status : ""}` })
       );
-      info.append(av, textWrap);
+      const badgeRow = formatUserStatsBadge(prof);
+      if (badgeRow) textWrap.append(badgeRow);
+      info.append(textWrap);
 
       const actions = el("div", { className: "sf-row fr-row-actions" });
       actions.append(btn("Profile", () => window.openUserProfile?.(otherUid, handle)));
-
       if (f.status === "accepted") {
         actions.append(
           btn("Chat", () => openChatById(f.id, display, otherUid)),
+          btn("📞", () => window.sfVideoCall?.startVoiceCall?.(f.id, otherUid, display)),
+          btn("📹", () => window.sfVideoCall?.startFriendCall?.(f.id, otherUid, display, "video")),
           btn("Remove", () => declineOrRemove(f.id, display))
         );
       } else if (activeTab === "incoming") {
@@ -350,7 +385,6 @@ function renderList() {
       } else {
         actions.append(btn("Cancel", () => declineOrRemove(f.id, display, true)));
       }
-
       row.append(info, actions);
       return row;
     })
@@ -358,12 +392,9 @@ function renderList() {
 }
 
 async function loadDirectory() {
-  if (!user) {
-    directory = [];
-    return;
-  }
+  if (!user) { directory = []; return; }
   try {
-    const snap = await getDocs(query(collection(db, "profiles"), limit(100)));
+    const snap = await getDocs(query(collection(db, "profiles"), limit(150)));
     directory = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
     renderDiscover();
     renderList();
@@ -375,21 +406,15 @@ async function loadDirectory() {
 function renderDiscover() {
   const box = $("frDiscoverList");
   if (!box) return;
-  if (!user) {
-    box.replaceChildren(el("p", { className: "sf-muted", textContent: "Sign in to browse users." }));
-    return;
-  }
+  if (!user) { box.replaceChildren(el("p", { className: "sf-muted", textContent: "Sign in to browse users." })); return; }
   const term = ($("frDiscoverSearch")?.value || "").trim().toLowerCase();
-  const filtered = directory.filter((p) => {
-    if (!term) return true;
-    return (
-      String(p.name || "").toLowerCase().includes(term) ||
-      String(p.username || "").toLowerCase().includes(term) ||
-      String(p.classLevel || "").toLowerCase().includes(term)
-    );
-  });
-
-  if (filtered.length === 0) {
+  const filtered = directory.filter((p) =>
+    !term ||
+    String(p.name || "").toLowerCase().includes(term) ||
+    String(p.username || "").toLowerCase().includes(term) ||
+    String(p.classLevel || "").toLowerCase().includes(term)
+  );
+  if (!filtered.length) {
     box.replaceChildren(el("p", { className: "sf-muted", textContent: "No matching users found." }));
     return;
   }
@@ -403,37 +428,139 @@ function renderDiscover() {
       const textWrap = el("div");
       const nameBtn = el("button", { type: "button", className: "fr-name-btn", textContent: p.name || p.username || "Student" });
       nameBtn.onclick = () => window.openUserProfile?.(p.uid, p.name || p.username);
-      const subParts = [];
-      if (p.username) subParts.push(`@${p.username}`);
-      if (p.classLevel) subParts.push(`Class ${p.classLevel}`);
-      if (typeof p.score === "number") {
-        const lv = window.sfXP?.getLevelInfo?.(p.score);
-        subParts.push(lv ? `Lv. ${lv.level} (${lv.grade}) · ${p.score} XP` : `${p.score} XP`);
-      }
-      textWrap.append(nameBtn, el("small", { className: "sf-muted", textContent: subParts.join(" · ") || "StudyFlow student" }));
+      textWrap.append(
+        nameBtn,
+        el("small", { className: "sf-muted", textContent: [p.username ? `@${p.username}` : "", p.classLevel ? `Class ${p.classLevel}` : ""].filter(Boolean).join(" · ") || "StudyFlow student" })
+      );
+      const badgeRow = formatUserStatsBadge(p);
+      if (badgeRow) textWrap.append(badgeRow);
       info.append(textWrap);
 
       const actions = el("div", { className: "sf-row fr-row-actions" });
       actions.append(btn("Profile", () => window.openUserProfile?.(p.uid, p.name || p.username)));
-      if (rel.status === "self") {
-        actions.append(el("span", { className: "profile-pill", textContent: "You" }));
-      } else if (rel.status === "friends") {
-        actions.append(btn("Chat", () => openChatById(rel.id, p.name || rel.name, p.uid)));
-      } else if (rel.status === "incoming") {
-        actions.append(btn("Accept", () => acceptRequest(rel.id), "sound-pill-mini nt-accept"));
-      } else if (rel.status === "outgoing") {
-        actions.append(el("span", { className: "profile-pill", textContent: "Pending" }));
-      } else if (p.username) {
-        actions.append(btn("+ Add", () => sendFriendRequest(p.username, p.uid)));
-      } else {
-        actions.append(el("small", { className: "sf-muted", textContent: "No username" }));
-      }
-
+      if (rel.status === "self") actions.append(el("span", { className: "profile-pill", textContent: "You" }));
+      else if (rel.status === "friends") actions.append(btn("Chat", () => openChatById(rel.id, p.name || rel.name, p.uid)));
+      else if (rel.status === "incoming") actions.append(btn("Accept", () => acceptRequest(rel.id), "sound-pill-mini nt-accept"));
+      else if (rel.status === "outgoing") actions.append(el("span", { className: "profile-pill", textContent: "Pending" }));
+      else if (p.username) actions.append(btn("+ Add", () => sendFriendRequest(p.username, p.uid)));
       row.append(info, actions);
       return row;
     })
   );
 }
+
+/* =================================
+   RICH FILE / PHOTO / VIDEO / VOICE UPLOAD
+================================= */
+function compressImageForChat(file, maxDim = 960, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const s = Math.min(maxDim / width, maxDim / height);
+        width = Math.max(1, Math.round(width * s));
+        height = Math.max(1, Math.round(height * s));
+      }
+      const c = document.createElement("canvas");
+      c.width = width;
+      c.height = height;
+      c.getContext("2d").drawImage(img, 0, 0, width, height);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Image decode error")); };
+    img.src = url;
+  });
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(new Error("File read failed"));
+    r.readAsDataURL(file);
+  });
+}
+
+async function sendMediaFile(file) {
+  if (!openId || !user || !file) return;
+  if (file.size > 20 * 1024 * 1024) {
+    alert("Max file size is 20 MB.");
+    return;
+  }
+
+  const isImg = file.type.startsWith("image/");
+  const isVid = file.type.startsWith("video/");
+  const isAud = file.type.startsWith("audio/");
+  const msgType = isImg ? "image" : isVid ? "video" : isAud ? "audio" : "file";
+
+  setUploadStatus(`Uploading ${file.name}...`);
+  let fileUrl = "";
+  let mimeType = file.type || "application/octet-stream";
+
+  // Try Firebase Storage first (supports large videos, PDFs, Office docs & photos cleanly)
+  try {
+    const safeName = String(file.name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+    const refPath = storageRef(storage, `chats/${openId}/${Date.now()}_${safeName}`);
+    await uploadBytes(refPath, file, { contentType: mimeType });
+    fileUrl = await getDownloadURL(refPath);
+  } catch (stErr) {
+    // Graceful inline fallback for photos & small PDFs/text/audio if Storage isn't enabled yet!
+    try {
+      if (isImg) {
+        fileUrl = await compressImageForChat(file);
+        mimeType = "image/jpeg";
+      } else if (file.size <= 300 * 1024 && (isAud || file.type === "application/pdf" || file.type.startsWith("text/"))) {
+        fileUrl = await fileToDataUrl(file);
+      } else {
+        setUploadStatus("");
+        alert(`Couldn't upload "${file.name}". Enable Firebase Storage rules for videos/large documents, or share a smaller image/PDF (<300 KB).`);
+        return;
+      }
+    } catch {
+      setUploadStatus("");
+      alert("Upload failed.");
+      return;
+    }
+  }
+
+  try {
+    await addDoc(collection(db, "friendships", openId, "messages"), {
+      from: user.uid,
+      text: ($("frText")?.value || "").trim().slice(0, 500),
+      type: msgType,
+      fileName: String(file.name || msgType).slice(0, 120),
+      mimeType: String(mimeType).slice(0, 120),
+      fileSize: Math.min(25000000, Number(file.size || 0)),
+      fileUrl,
+      at: Date.now()
+    });
+    if ($("frText")) $("frText").value = "";
+    setUploadStatus("");
+  } catch (e) {
+    setUploadStatus("");
+    alert("Could not send attachment: " + (e.code === "permission-denied" ? "re-publish firestore.rules in Firebase Console." : e.message));
+  }
+}
+
+$("frAttachBtn")?.addEventListener("click", () => $("frFileInput")?.click());
+$("frFileInput")?.addEventListener("change", async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (f) await sendMediaFile(f);
+});
+
+setTimeout(() => {
+  chatRecorder = window.sfAI?.createVoiceRecorder($("frMicBtn"), async (audioAtt) => {
+    if (!openId || !audioAtt?.data) return;
+    const bytes = Uint8Array.from(atob(audioAtt.data), (c) => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: audioAtt.mimeType || "audio/webm" });
+    const file = new File([blob], `voice-${Date.now()}.webm`, { type: audioAtt.mimeType || "audio/webm" });
+    await sendMediaFile(file);
+  });
+}, 100);
 
 /* EVENT WIRING */
 $("frTabs")?.querySelectorAll("[data-fr-tab]").forEach((b) => {
@@ -452,10 +579,7 @@ $("frAdd")?.addEventListener("click", async () => {
   if (ok && $("frName")) $("frName").value = "";
 });
 $("frName")?.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    $("frAdd")?.click();
-  }
+  if (e.key === "Enter") { e.preventDefault(); $("frAdd")?.click(); }
 });
 $("frDiscoverSearch")?.addEventListener("input", renderDiscover);
 $("frRefreshUsers")?.addEventListener("click", loadDirectory);
@@ -469,6 +593,7 @@ async function sendMsg() {
     await addDoc(collection(db, "friendships", openId, "messages"), {
       from: user.uid,
       text,
+      type: "text",
       at: Date.now()
     });
   } catch (e) {
@@ -478,21 +603,17 @@ async function sendMsg() {
 }
 $("frSend")?.addEventListener("click", sendMsg);
 $("frText")?.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    sendMsg();
-  }
+  if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
 });
 $("frChatProfile")?.addEventListener("click", () => openFriendUid && window.openUserProfile?.(openFriendUid, openFriendName));
 $("frFocus")?.addEventListener("click", () => openId && updateDoc(doc(db, "friendships", openId), { focusEnd: Date.now() + 25 * 60000 }));
-$("frFocus50")?.addEventListener("click", () => openId && updateDoc(doc(db, "friendships", openId), { focusEnd: Date.now() + 50 * 60000 }));
+$("frVoiceCall")?.addEventListener("click", () => {
+  if (!openId || !openFriendUid) return;
+  window.sfVideoCall?.startVoiceCall?.(openId, openFriendUid, openFriendName);
+});
 $("frVideo")?.addEventListener("click", () => {
   if (!openId || !openFriendUid) return;
-  if (window.sfVideoCall?.startFriendCall) {
-    window.sfVideoCall.startFriendCall(openId, openFriendUid, openFriendName);
-  } else {
-    alert("Video call module is still loading. Please try again.");
-  }
+  window.sfVideoCall?.startFriendCall?.(openId, openFriendUid, openFriendName, "video");
 });
 $("frCloseChat")?.addEventListener("click", closeChat);
 
@@ -503,7 +624,7 @@ setInterval(() => {
   timerEl.textContent = s ? `⏱ Together: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
 }, 1000);
 
-onAuthStateChanged(getAuth(getApp()), async (u) => {
+onAuthStateChanged(getAuth(app), async (u) => {
   stopList?.();
   stopList = null;
   closeChat();
@@ -518,7 +639,7 @@ onAuthStateChanged(getAuth(getApp()), async (u) => {
   const uData = (await getDoc(doc(db, "users", u.uid)).catch(() => null))?.data();
   myName = uData?.username?.toLowerCase() || null;
   updateHandlePill();
-  say(myName ? `Signed in as @${myName}. Add friends by username or browse Find Users.` : "Set your username in Profile (or add a friend to claim one).");
+  say(myName ? `Signed in as @${myName}. Add friends or browse Find Users.` : "Set your username in Profile (or add a friend to claim one).");
 
   stopList = onSnapshot(
     query(collection(db, "friendships"), where("users", "array-contains", u.uid)),
@@ -527,7 +648,7 @@ onAuthStateChanged(getAuth(getApp()), async (u) => {
       renderList();
       window.dispatchEvent(new CustomEvent("sf:friends-updated"));
     },
-    () => say("Friends failed to load. Check the Firestore rules.")
+    () => say("Friends failed to load. Check Firestore rules.")
   );
 
   loadDirectory();

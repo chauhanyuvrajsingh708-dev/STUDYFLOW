@@ -17,12 +17,19 @@ import {
   getLevelInfo,
   getXPBreakdown,
   getStreakTier
-} from "./xp.js?v=1";
+} from "./xp.js?v=2";
 
 const db = getFirestore(getApp());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-const AVATAR_CHOICES = ["🙂", "🚀", "⚡", "🧠", "📚", "🎯", "🔥", "🌙", "🌸", "🌲", "🎧", "💻", "🏆", "✨", "🦉", "🐼"];
+const AVATAR_CHOICES = [
+  "🙂", "😎", "🤓", "🥳", "😇", "🤩", "🧐", "😴", "🤯", "🫡", "🤗", "😏",
+  "🚀", "⚡", "🧠", "📚", "🎯", "🔥", "🏆", "💎", "👑", "🥇", "🎓", "💡",
+  "🧪", "⚗️", "🔬", "🧬", "🩺", "∑", "📐", "💻", "🤖", "🎮", "🎨", "🎧",
+  "🎸", "🎹", "📸", "⚽", "🏏", "🏀", "🏸", "♟️", "🚴", "🏋️", "🧘", "☕",
+  "🦉", "🐼", "🦊", "🐯", "🦁", "🐺", "🐻", "🐨", "🐸", "🦋", "🐉", "🦄",
+  "🌙", "⭐", "☀️", "🌈", "🌸", "🌺", "🍀", "🌲", "🌊", "🪐", "✨", "💜"
+];
 
 let user = null;
 let myUsername = "";
@@ -227,11 +234,15 @@ function updateProfilePreview() {
 async function syncPublicProfile(overrides = null) {
   if (!user) return;
   const stats = getStatsPayload();
+  const lvInfo = getLevelInfo(stats.score);
   const payload = {
     name: String((overrides?.name ?? myProfile.name) || "Student").slice(0, 40),
     icon: String((overrides?.icon ?? myProfile.icon) || "🙂").slice(0, 16),
     bio: String(overrides?.bio ?? myProfile.bio ?? "").slice(0, 160),
     status: String(overrides?.status ?? myProfile.status ?? "").slice(0, 80),
+    level: lvInfo.level,
+    grade: String(lvInfo.grade).slice(0, 16),
+    rankTitle: String(lvInfo.title).slice(0, 40),
     ...stats,
     updatedAt: Date.now()
   };
@@ -679,7 +690,7 @@ function renderLeaderboard() {
       miniFill.style.background = lv.color;
       miniTrack.append(miniFill);
       const breakdown = lbScope === "weekly"
-        ? `✓ ${p._m.completedTasks} · ⏱ ${p._m.focusSessions} this week`
+        ? `✓ ${p._m.completedTasks} · ⏱ ${p._m.focusSessions} · 🔥 ${p.streak || 0}d`
         : `✓ ${p._m.completedTasks} · ⏱ ${p._m.focusSessions} · 🔥 ${p._m.streak}d`;
       right.append(
         el("span", { className: "lb-score", textContent: `${p._m.score.toLocaleString()} XP` }),

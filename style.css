@@ -6700,3 +6700,282 @@ body.light #calendar .calendar-header button { color: #fff !important; }
 }
 .fr-msg-act:hover { background: rgba(0, 0, 0, 0.3); }
 .fr-msg-act.del:hover { background: rgba(220, 38, 38, 0.72); color: #fff; border-color: #ef4444; }
+
+
+/* =================================================================
+   STUDYFLOW v6 — BULLETPROOF MOBILE & TABLET DRAWER + RESPONSIVE FIX
+   Fixes the hidden `display: none` sidebar bug on <=760px,
+   fixes horizontal nav override inside the drawer, restores
+   Themes/Cursor/Founders inside the drawer, and extends clean
+   mobile/tablet navigation up to 1024px (phones + iPad/Android tablets).
+================================================================= */
+
+html, body {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+.sidebar-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.sidebar-head-row .brand { margin-bottom: 0 !important; }
+.sidebar-close-btn,
+.topbar-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  padding: 0;
+  cursor: pointer !important;
+  touch-action: manipulation;
+}
+.sidebar-close-btn:hover,
+.topbar-menu-btn:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--card));
+}
+
+body.sf-drawer-open {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
+@media (max-width: 1024px) {
+  .app {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .topbar-menu-btn,
+  .sidebar-close-btn {
+    display: inline-flex !important;
+  }
+
+  /* Critical fix: overrides legacy `display: none` at <=760px and `position: relative`! */
+  .sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(310px, 84vw) !important;
+    max-width: 310px !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    z-index: 10020 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    transform: translateX(-108%) !important;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58) !important;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+    border-right: 1px solid var(--border) !important;
+    background: var(--sidebar, var(--panel, var(--card))) !important;
+    touch-action: pan-y !important;
+  }
+
+  body.sf-drawer-open .sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  /* Critical fix: overrides legacy horizontal row nav inside <=760px */
+  .sidebar nav {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+    gap: 5px !important;
+    width: 100% !important;
+    padding-bottom: 6px !important;
+  }
+
+  .sidebar nav a {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 11px 14px !important;
+    white-space: normal !important;
+    flex-shrink: 1 !important;
+    font-size: 14px !important;
+    border-radius: 12px !important;
+  }
+
+  /* Critical fix: restores Themes, Cursor Engine & Meet Founders inside More drawer */
+  .sidebar-bottom {
+    display: block !important;
+    margin-top: 18px !important;
+    padding-top: 14px !important;
+    padding-bottom: 24px !important;
+    border-top: 1px solid var(--border);
+  }
+  .theme-pills {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .sf-drawer-backdrop {
+    z-index: 10010 !important;
+    touch-action: none;
+  }
+
+  .main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(12px, 3vw, 24px) calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .topbar {
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .topbar > p { display: none !important; }
+  .mobile-brand { display: inline-block !important; font-size: 18px; font-weight: 800; }
+  .account-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  /* Unified bottom nav bar on phones & tablets */
+  .sf-mobile-nav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 9975 !important;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    background: color-mix(in srgb, var(--card) 96%, transparent) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border) !important;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.24) !important;
+    pointer-events: auto !important;
+  }
+  .sf-mobile-nav button {
+    min-height: 50px !important;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    touch-action: manipulation;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+  .sf-mobile-nav button span { font-size: 19px; line-height: 1; }
+  .sf-mobile-nav button.active {
+    color: var(--accent) !important;
+    background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
+  }
+
+  /* Keep floating controls cleanly above bottom nav on both phone & tablet */
+  #aiFab {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+    z-index: 9985 !important;
+  }
+  #aiBox {
+    bottom: calc(142px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 10px !important;
+    width: min(400px, calc(100vw - 20px)) !important;
+    max-height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 9995 !important;
+  }
+  #ntWrap {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 12px !important;
+    right: auto !important;
+    z-index: 9984 !important;
+  }
+  #ntBox {
+    width: min(360px, calc(100vw - 24px)) !important;
+    max-height: calc(100dvh - 165px) !important;
+  }
+  .install-corner {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 9970 !important;
+  }
+
+  /* Tablet-friendly 2-col grids */
+  .stats,
+  #analytics .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .quick-nav-clean,
+  .rs-grid,
+  .fc-deck-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .focus-card,
+  .profile-layout,
+  .rv-top-grid {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+  }
+  .sf-modal-card {
+    width: min(560px, calc(100vw - 20px)) !important;
+    max-height: calc(100dvh - 28px) !important;
+    overflow-y: auto !important;
+  }
+  input, select, textarea { font-size: 16px !important; }
+}
+
+@media (max-width: 600px) {
+  .stats,
+  #analytics .analytics-grid,
+  .quick-nav-clean,
+  .rs-grid,
+  .fc-deck-grid,
+  .edit-form-grid,
+  .quiz-builder-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .hero { padding: 22px 18px !important; min-height: auto !important; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .hero h1 { font-size: clamp(28px, 8vw, 38px) !important; }
+  .hero-art { width: 64px !important; height: 64px !important; font-size: 32px !important; }
+  #analytics .weekly-chart { height: 200px !important; gap: 6px !important; padding: 14px 4px 6px !important; }
+  #analytics .chart-bar-track { max-width: 30px !important; }
+  #calendar .calendar-day { min-height: 46px !important; padding: 4px !important; font-size: 12px !important; }
+  #calendar .calendar-day small { font-size: 8.5px !important; }
+  .task-form, .sf-row { flex-wrap: wrap !important; }
+  .fr-chat-actions { width: 100%; justify-content: flex-start; }
+  .account-actions button { padding: 7px 10px !important; font-size: 12px !important; }
+}

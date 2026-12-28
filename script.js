@@ -2537,19 +2537,35 @@ window.sfApp = {
   setTheme: (next) => applyTheme?.(next)
 };
 
-// Mobile/Android drawer menu & native hardware Back button handling
+// Mobile/Tablet/Android drawer menu & native hardware Back button handling
 (() => {
   const menuBtn = document.getElementById("mobileMenuBtn");
+  const topbarMenuBtn = document.getElementById("topbarMenuBtn");
+  const closeBtn = document.getElementById("sidebarCloseBtn");
+  const aiLink = document.getElementById("aiNavLink");
   const backdrop = document.getElementById("mobileNavBackdrop");
-  const closeDrawer = () => {
-    document.body.classList.remove("sf-drawer-open");
-    if (backdrop) backdrop.hidden = true;
-  };
-  menuBtn?.addEventListener("click", () => {
-    const open = document.body.classList.toggle("sf-drawer-open");
+
+  const setDrawer = (open) => {
+    document.body.classList.toggle("sf-drawer-open", open);
     if (backdrop) backdrop.hidden = !open;
-  });
+    menuBtn?.setAttribute("aria-expanded", String(open));
+    topbarMenuBtn?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const sb = document.getElementById("appSidebar");
+      if (sb) sb.scrollTop = 0;
+    }
+  };
+  const toggleDrawer = () => setDrawer(!document.body.classList.contains("sf-drawer-open"));
+  const closeDrawer = () => setDrawer(false);
+
+  menuBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleDrawer(); });
+  topbarMenuBtn?.addEventListener("click", (e) => { e.stopPropagation(); toggleDrawer(); });
+  closeBtn?.addEventListener("click", closeDrawer);
   backdrop?.addEventListener("click", closeDrawer);
+  aiLink?.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("sf-drawer-open")) closeDrawer();
+  });
 
   // Seed base history entry so pressing mobile Back never exits immediately!
   history.replaceState({ sfPage: currentActivePage }, "", `#${currentActivePage}`);

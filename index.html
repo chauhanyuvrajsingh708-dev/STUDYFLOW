@@ -20,7 +20,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>StudyFlow — Personal Study Dashboard</title>
- <link rel="stylesheet" href="style.css?v=12">
+ <link rel="stylesheet" href="style.css?v=13">
   <meta name="theme-color" content="#0b0d17" id="themeColorMeta">
 </head>
 <body>
@@ -190,8 +190,11 @@
 
   <!-- MAIN APP -->
   <div class="app" hidden>
-    <aside class="sidebar">
-      <div class="brand">✦ StudyFlow<span>.</span></div>
+    <aside class="sidebar" id="appSidebar" aria-label="Main menu">
+      <div class="sidebar-head-row">
+        <div class="brand">✦ StudyFlow<span>.</span></div>
+        <button id="sidebarCloseBtn" class="sidebar-close-btn" type="button" aria-label="Close menu">×</button>
+      </div>
       <p class="nav-label">WORKSPACE</p>
 
       <nav id="mainNav">
@@ -257,6 +260,7 @@
     <main class="main" id="dashboard">
       <header class="topbar">
         <div class="topbar-left">
+          <button id="topbarMenuBtn" class="topbar-menu-btn" type="button" title="Open menu" aria-label="Open menu" aria-expanded="false">☰</button>
           <button id="topbarBackBtn" class="topbar-back-btn" type="button" title="Go Back" aria-label="Go Back" hidden>← Back</button>
           <div class="mobile-brand">✦ StudyFlow.</div>
         </div>
@@ -823,7 +827,7 @@
   </script>
   <script type="module" src="formatter.js?v=1"></script>
   <script type="module" src="xp.js?v=2"></script>
-  <script type="module" src="script.js?v=14"></script>
+  <script type="module" src="script.js?v=15"></script>
   <script type="module" src="flashcards.js?v=5"></script>
   <script type="module" src="videocall.js?v=4"></script>
   <script type="module" src="features.js?v=3"></script>

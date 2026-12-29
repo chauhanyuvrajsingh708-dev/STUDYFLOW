@@ -723,6 +723,7 @@ let multiNotes = loadData("sf_multi_notes", null);
 let mockTests = loadData("sf_mock_tests", []);
 let mistakes = loadData("sf_mistakes", []);
 let customDecks = loadData("sf_custom_decks", []);
+let chapterConfidence = loadData("sf_chapter_confidence", {});
 
 function scheduleCloudSave(immediate = false) {
   if (!currentUser || !dataLoaded) return;
@@ -744,6 +745,7 @@ function scheduleCloudSave(immediate = false) {
         mockTests: Array.isArray(mockTests) ? mockTests.slice(0, 200) : [],
         mistakes: Array.isArray(mistakes) ? mistakes.slice(0, 250) : [],
         customDecks: Array.isArray(customDecks) ? customDecks.slice(0, 50) : [],
+        chapterConfidence,
         dailyCompletions,
         completedDays: completedDays.slice(-730),
         calendarArchive: calendarArchive.slice(-500),
@@ -1058,6 +1060,10 @@ onAuthStateChanged(auth, async (user) => {
       if (Array.isArray(cloudData.customDecks)) {
         customDecks = cloudData.customDecks;
         localStorage.setItem("sf_custom_decks", JSON.stringify(customDecks));
+      }
+      if (cloudData.chapterConfidence && typeof cloudData.chapterConfidence === "object") {
+        chapterConfidence = { ...chapterConfidence, ...cloudData.chapterConfidence };
+        localStorage.setItem("sf_chapter_confidence", JSON.stringify(chapterConfidence));
       }
       window.dispatchEvent(new CustomEvent("sf:cloud-hydrated"));
 
@@ -1976,16 +1982,32 @@ function renderSyllabusChapters() {
     cb.type = "checkbox";
     cb.checked = isDone;
     cb.addEventListener("change", () => {
-      if (cb.checked) syllabusProgress[ch.key] = true;
-      else delete syllabusProgress[ch.key];
+      if (cb.checked) {
+        syllabusProgress[ch.key] = true;
+        chapterConfidence[ch.key] = "mastered";
+      } else {
+        delete syllabusProgress[ch.key];
+        if (chapterConfidence[ch.key] === "mastered") delete chapterConfidence[ch.key];
+      }
+      localStorage.setItem("sf_chapter_confidence", JSON.stringify(chapterConfidence));
       saveAcademicState();
       renderSyllabusChapters();
       renderSubjectsUI();
+      window.sfWeightage?.refreshBanner?.();
     });
 
     const nameSpan = document.createElement("span");
     nameSpan.className = "chapter-name";
     nameSpan.textContent = ch.title;
+
+    // Weightage badge (High / Med / Core)
+    const wt = window.sfWeightage?.getWeightage?.(ch.title);
+    if (wt) {
+      const wtSpan = document.createElement("span");
+      wtSpan.className = `wt-pill wt-${wt.level}`;
+      wtSpan.textContent = wt.label;
+      nameSpan.appendChild(wtSpan);
+    }
 
     if (ch.isJee) {
       const jeeBadge = document.createElement("span");
@@ -2004,6 +2026,31 @@ function renderSyllabusChapters() {
 
     const rowActions = document.createElement("div");
     rowActions.className = "chapter-row-actions";
+
+    // 4-state Confidence pill (New -> Reading -> Weak -> Strong)
+    if (window.sfWeightage) {
+      const curState = isDone ? "mastered" : (chapterConfidence[ch.key] || "none");
+      const meta = window.sfWeightage.getConfMeta(curState);
+      const confBtn = document.createElement("button");
+      confBtn.type = "button";
+      confBtn.className = "conf-pill";
+      confBtn.textContent = meta.short;
+      confBtn.title = `Confidence: ${meta.label} (click to cycle)`;
+      confBtn.style.setProperty("--conf-c", meta.color);
+      confBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextSt = window.sfWeightage.nextConfState(curState);
+        if (nextSt === "mastered") syllabusProgress[ch.key] = true;
+        else delete syllabusProgress[ch.key];
+        chapterConfidence[ch.key] = nextSt;
+        localStorage.setItem("sf_chapter_confidence", JSON.stringify(chapterConfidence));
+        saveAcademicState();
+        renderSyllabusChapters();
+        renderSubjectsUI();
+        window.sfWeightage.refreshBanner();
+      });
+      rowActions.appendChild(confBtn);
+    }
 
     const deckCount = window.sfFlashcards?.getDeckCardCount?.(
       activeSyllabusSubject,
@@ -2649,6 +2696,29 @@ window.sfApp = {
     customDecks = Array.isArray(next) ? next : [];
     localStorage.setItem("sf_custom_decks", JSON.stringify(customDecks));
     scheduleCloudSave();
+  },
+  getChapterConfidence: () => ({ ...chapterConfidence }),
+  setChapterConfidence: (key, state) => {
+    chapterConfidence[key] = state;
+    if (state === "mastered") syllabusProgress[key] = true;
+    else delete syllabusProgress[key];
+    localStorage.setItem("sf_chapter_confidence", JSON.stringify(chapterConfidence));
+    saveAcademicState();
+    renderSubjectsUI();
+  },
+  getAllVisibleChapters: () => {
+    const out = [];
+    (academicProfile.visibleSubjects || []).forEach((subject) => {
+      getChaptersForSubject(subject).forEach((ch) => {
+        out.push({
+          ...ch,
+          subject,
+          classLevel: academicProfile.classLevel,
+          done: Boolean(syllabusProgress[ch.key])
+        });
+      });
+    });
+    return out;
   },
   setTopbarName: (label) => {
     if (userEmail && label) userEmail.textContent = label;

@@ -19,13 +19,32 @@ import {
 const db = getFirestore(getApp());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-const RTC_CONFIG = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" }
-  ]
-};
+const DEFAULT_STUN_SERVERS = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" },
+  { urls: "stun:global.stun.twilio.com:3478" }
+];
+
+// Pluggable TURN config: set window.STUDYFLOW_TURN_CONFIG = [{ urls, username, credential }]
+// OR save JSON array via the in-call "⚙ TURN" button (Cloudflare Realtime 1TB/mo free or Metered 20GB/mo free!).
+function getRtcConfig() {
+  let turnServers = [];
+  if (Array.isArray(window.STUDYFLOW_TURN_CONFIG)) {
+    turnServers = window.STUDYFLOW_TURN_CONFIG;
+  } else {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sf_turn_config") || "[]");
+      if (Array.isArray(saved)) turnServers = saved;
+    } catch {}
+  }
+  const validTurn = turnServers.filter((s) => s && (s.urls || s.url));
+  return {
+    iceServers: [...DEFAULT_STUN_SERVERS, ...validTurn],
+    iceCandidatePoolSize: 6
+  };
+}
 
 let user = null;
 let myName = "Student";
@@ -59,6 +78,7 @@ overlay.innerHTML = `
       <span id="vcStatus" class="vc-status">Connecting...</span>
     </div>
     <div class="sf-row" style="margin-top:0">
+      <button type="button" class="sound-pill-mini" id="vcTurnBtn" title="Configure TURN relay for 4G/5G & school Wi-Fi">⚙ TURN</button>
       <button type="button" class="sound-pill-mini" id="vcCopyBtn">Copy Code</button>
       <button type="button" class="sound-pill-mini" id="vcToggleChatBtn">💬 Chat</button>
     </div>
@@ -276,10 +296,10 @@ async function sendSignal(to, type, data) {
 
 function getPeerRecord(remoteUid, remoteName = "Student", remoteIcon = "🙂") {
   if (peers.has(remoteUid)) return peers.get(remoteUid);
-  const pc = new RTCPeerConnection(RTC_CONFIG);
+  const pc = new RTCPeerConnection(getRtcConfig());
   const tile = makeTile(remoteUid, remoteName, remoteIcon, false);
   const videoEl = tile.querySelector("video");
-  const rec = { pc, tileEl: tile, videoEl, iceQueue: [], remoteDescSet: false };
+  const rec = { pc, tileEl: tile, videoEl, iceQueue: [], remoteDescSet: false, iceRestarts: 0 };
   peers.set(remoteUid, rec);
 
   const activeTrackStream = screenStream || localStream;
@@ -306,9 +326,40 @@ function getPeerRecord(remoteUid, remoteName = "Student", remoteIcon = "🙂") {
   pc.onicecandidate = (ev) => {
     if (ev.candidate) sendSignal(remoteUid, "ice", ev.candidate.toJSON());
   };
+  pc.oniceconnectionstatechange = async () => {
+    const st = pc.iceConnectionState;
+    if (st === "connected" || st === "completed") {
+      rec.iceRestarts = 0;
+      let viaRelay = false;
+      try {
+        const stats = await pc.getStats();
+        stats.forEach((rep) => {
+          if (rep.type === "candidate-pair" && rep.state === "succeeded" && rep.nominated) {
+            const loc = stats.get(rep.localCandidateId);
+            if (loc?.candidateType === "relay") viaRelay = true;
+          }
+        });
+      } catch {}
+      const modeLabel = activeCallType === "voice" ? "Voice Call" : "Live";
+      setStatus(`${modeLabel} • Connected (${viaRelay ? "TURN Relay" : "Direct P2P"})`);
+    } else if (st === "disconnected") {
+      setStatus("Reconnecting…");
+      if (rec.iceRestarts < 2 && typeof pc.restartIce === "function") {
+        rec.iceRestarts++;
+        try { pc.restartIce(); } catch {}
+      }
+    } else if (st === "failed") {
+      if (rec.iceRestarts < 2 && typeof pc.restartIce === "function") {
+        rec.iceRestarts++;
+        setStatus("Network drop — retrying via relay…");
+        try { pc.restartIce(); } catch {}
+      } else {
+        setStatus("Connection blocked — tap ⚙ TURN to add a relay server");
+      }
+    }
+  };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "connected") setStatus(activeCallType === "voice" ? "Voice Call • Connected" : "Live • Connected");
-    if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+    if (pc.connectionState === "closed") {
       closePeer(remoteUid);
     }
   };
@@ -722,6 +773,50 @@ $("vcShareBtn")?.addEventListener("click", async () => {
 });
 
 $("vcLeaveBtn")?.addEventListener("click", () => leaveCall(true));
+// Compact TURN relay configuration modal (Cloudflare Realtime 1 TB/mo free or Metered Open Relay 20 GB/mo free)
+const turnModal = el("div", { id: "sfTurnModal", className: "sf-modal", hidden: true });
+turnModal.innerHTML = `
+  <div class="sf-modal-card edit-modal-card">
+    <div class="sf-modal-head">
+      <div><p class="eyebrow">CALL RELIABILITY (4G / 5G / SCHOOL WI-FI)</p><h3>⚙ TURN Relay Config</h3></div>
+      <button type="button" class="modal-close-btn" id="vcTurnClose">×</button>
+    </div>
+    <p class="sf-muted" style="margin-bottom:10px">
+      StudyFlow uses 5 STUN servers + automatic ICE restart by default. To traverse strict 4G/5G or school firewalls, paste your free TURN server JSON array from <strong>Cloudflare Realtime TURN</strong> (1 TB/mo free) or <strong>Metered Open Relay</strong> (20 GB/mo free).
+    </p>
+    <textarea id="vcTurnJson" rows="5" placeholder='[{"urls":"turn:your-host:3478","username":"...","credential":"..."}]'></textarea>
+    <div class="sf-row" style="margin-top:12px">
+      <button type="button" class="primary-save-btn sf-inline-btn" id="vcTurnSave">Save TURN Config</button>
+      <button type="button" class="sound-pill-mini" id="vcTurnClear">Reset to Default</button>
+    </div>
+  </div>
+`;
+document.body.append(turnModal);
+$("vcTurnBtn")?.addEventListener("click", () => {
+  $("vcTurnJson").value = localStorage.getItem("sf_turn_config") || "";
+  turnModal.hidden = false;
+});
+$("vcTurnClose")?.addEventListener("click", () => { turnModal.hidden = true; });
+turnModal.addEventListener("click", (e) => { if (e.target === turnModal) turnModal.hidden = true; });
+$("vcTurnSave")?.addEventListener("click", () => {
+  const raw = ($("vcTurnJson").value || "").trim();
+  if (!raw) { localStorage.removeItem("sf_turn_config"); turnModal.hidden = true; window.sfToast?.("Using default STUN servers.", "info"); return; }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("Must be a JSON array [...]");
+    localStorage.setItem("sf_turn_config", JSON.stringify(parsed));
+    turnModal.hidden = true;
+    window.sfToast?.("TURN relay saved!", "success", "Rejoin call to apply.");
+  } catch (e) {
+    window.sfToast?.("Invalid JSON: " + e.message, "error");
+  }
+});
+$("vcTurnClear")?.addEventListener("click", () => {
+  localStorage.removeItem("sf_turn_config");
+  $("vcTurnJson").value = "";
+  window.sfToast?.("TURN config cleared.", "info");
+});
+
 $("vcToggleChatBtn")?.addEventListener("click", () => {
   chatOpen = !chatOpen;
   $("vcChatPanel").hidden = !chatOpen;

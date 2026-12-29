@@ -1,4 +1,4 @@
-const CACHE_NAME = "studyflow-v24";
+const CACHE_NAME = "studyflow-v25";
 
 const APP_ASSETS = [
   "./",
@@ -7,6 +7,9 @@ const APP_ASSETS = [
   "./formatter.js",
   "./xp.js",
   "./script.js",
+  "./weightage.js",
+  "./tools.js",
+  "./sharecard.js",
   "./retention.js",
   "./notes.js",
   "./mocks.js",

@@ -311,9 +311,9 @@ function renderMessageNode(msgId, m) {
           editedAt: Date.now()
         });
       } catch (e) {
-        alert(e?.code === "permission-denied"
-          ? "Edit window expired (5 mins) or firestore.rules not yet published."
-          : "Edit failed: " + (e.code || e.message));
+        window.sfToast?.(e?.code === "permission-denied"
+          ? "Edit window expired (5 mins) or unavailable right now."
+          : "Edit failed: " + (e.code || e.message), "error");
       }
     };
     const delBtn = el("button", { type: "button", className: "fr-msg-act del", textContent: "🗑 Delete", title: "Delete message (within 5 min)" });
@@ -322,9 +322,9 @@ function renderMessageNode(msgId, m) {
       try {
         await deleteDoc(doc(db, "friendships", openId, "messages", msgId));
       } catch (e) {
-        alert(e?.code === "permission-denied"
-          ? "Delete window expired (5 mins) or firestore.rules not yet published."
-          : "Delete failed: " + (e.code || e.message));
+        window.sfToast?.(e?.code === "permission-denied"
+          ? "Delete window expired (5 mins) or unavailable right now."
+          : "Delete failed: " + (e.code || e.message), "error");
       }
     };
     meta.append(editBtn, delBtn);
@@ -578,7 +578,7 @@ function uploadWithProgress(refPath, file, mimeType) {
 async function sendMediaFile(file) {
   if (!openId || !user || !file) return;
   if (file.size > MAX_UPLOAD_BYTES) {
-    alert(`Max file size is 20 MB. "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`);
+    window.sfToast?.(`Max file size is 20 MB. "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`, "warn");
     return;
   }
 
@@ -594,7 +594,7 @@ async function sendMediaFile(file) {
   // Block dangerous HTML/SVG inline uploads
   if (/^(text\/html|image\/svg\+xml)$/i.test(mimeType) || /\.(html?|svg)$/i.test(file.name)) {
     setUploadStatus("");
-    alert("HTML and SVG files are blocked for security. Upload a PDF, photo, video, audio, or document instead.");
+    window.sfToast?.("HTML and SVG files are blocked for security.", "warn", "Upload a PDF, photo, video, audio, or document.");
     return;
   }
 
@@ -613,12 +613,12 @@ async function sendMediaFile(file) {
         fileUrl = await fileToDataUrl(file);
       } else {
         setUploadStatus("");
-        alert(`Couldn't upload "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB). Enable Firebase Storage & publish storage.rules in Firebase Console (Storage → Rules) for files up to 20 MB.`);
+        window.sfToast?.(`Couldn't upload "${file.name}" (max 20 MB).`, "error", "Storage may need to be enabled for large files.");
         return;
       }
     } catch {
       setUploadStatus("");
-      alert("Upload failed.");
+      window.sfToast?.("Upload failed. Please try again.", "error");
       return;
     }
   }
@@ -638,7 +638,7 @@ async function sendMediaFile(file) {
     setUploadStatus("");
   } catch (e) {
     setUploadStatus("");
-    alert("Could not send attachment: " + (e.code === "permission-denied" ? "re-publish firestore.rules in Firebase Console." : e.message));
+    window.sfToast?.("Could not send attachment.", "error", e.code === "permission-denied" ? "Temporarily unavailable." : e.message);
   }
 }
 
@@ -695,7 +695,7 @@ async function sendMsg() {
     });
   } catch (e) {
     input.value = text;
-    alert("Message not sent: " + (e.code || e.message));
+    window.sfToast?.("Message not sent: " + (e.code || e.message), "error");
   }
 }
 $("frSend")?.addEventListener("click", sendMsg);

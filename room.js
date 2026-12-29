@@ -8,9 +8,9 @@ const panel = document.createElement("div");
 panel.className = "analytics-panel";
 panel.id = "privateRoom";
 panel.innerHTML = `<h2>Private Focus Room</h2><p id="prStatus">Sign in to use private rooms.</p>
-  <div class="sf-row"><input id="pfIcon" placeholder="🙂" maxlength="4" size="3"><input id="pfName" placeholder="Your name" maxlength="30"><input id="pfBio" placeholder="About you" maxlength="80"><button class="sound-pill-mini" id="pfSave">Save profile</button></div>
   <div class="sf-row" id="prLobby"><button class="sound-pill-mini" id="prCreate">Create room</button>
-    <input id="prCode" placeholder="Invite code" maxlength="12"><button class="sound-pill-mini" id="prJoin">Join</button></div>
+    <input id="prCode" placeholder="Invite code" maxlength="12"><button class="sound-pill-mini" id="prJoin">Join</button>
+    <button class="sound-pill-mini" id="prEditProfileBtn">☺ Edit Profile →</button></div>
   <div id="prRoom" hidden>
     <div class="sf-row"><b id="prTitle"></b><button class="sound-pill-mini" id="prCopy">Copy code</button><button class="sound-pill-mini" id="prVideoBtn">🎥 Video Call</button><button class="sound-pill-mini" id="prLeave">Leave</button></div>
     <b id="prTimer"></b><p id="prNow"></p>
@@ -54,7 +54,6 @@ onAuthStateChanged(getAuth(getApp()), async (u) => {
   name = p?.name || (await getDoc(doc(db, "users", u.uid))).data()?.username || u.displayName || "Student";
   icon = p?.icon || "🙂";
   bio = p?.bio || "";
-  $("pfName").value = name; $("pfIcon").value = icon; $("pfBio").value = bio;
   say("Create a room or enter an invite code.");
 });
 
@@ -152,24 +151,14 @@ panel.querySelectorAll("[data-min]").forEach((b) => b.onclick = () =>
 document.querySelectorAll(".sound-pill[data-sound]").forEach((p) => $("prSound").add(new Option(p.textContent, p.dataset.sound)));
 const setSound = () => updateDoc(ref(), { sound: $("prSound").value, hz: +$("prHz").value || 432 }).catch(oops);
 $("prSound").onchange = $("prHz").onchange = setSound;
-$("pfSave").onclick = async () => {
-  if (!user) return say("Sign in first.");
-  name = $("pfName").value.trim() || name;
-  icon = $("pfIcon").value.trim() || "🙂";
-  bio = $("pfBio").value.trim();
-  try {
-    await setDoc(doc(db, "profiles", user.uid), { name, icon, bio }, { merge: true });
-    if (code) await announce();
-    say("Profile saved.");
-  } catch (e) { oops(e); }
-};
+$("prEditProfileBtn")?.addEventListener("click", () => window.sfApp?.navigate?.("profile"));
 $("prGoalBtn").onclick = () => { goal = $("prGoal").value.trim(); announce(); };
 async function send() {
   const text = $("prText").value.trim();
   if (!text || !code) return;
   $("prText").value = "";
   try { await addDoc(collection(db, "focusRooms", code, "messages"), { uid: user.uid, name, text, at: Date.now() }); }
-  catch (e) { $("prText").value = text; alert("Message not sent: " + (e.code || e.message)); }
+  catch (e) { $("prText").value = text; window.sfToast?.("Message not sent: " + (e.code || e.message), "error"); }
 }
 $("prSend").onclick = send;
 $("prText").onkeydown = (e) => e.key === "Enter" && send();

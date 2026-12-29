@@ -25,6 +25,7 @@ let profileMap = new Map();
 let sortMode = "newest";
 let filterCat = "all";
 let loadErrorMsg = "";
+let isReviewAdmin = false;
 
 const page = document.getElementById("reviews");
 if (page) {
@@ -131,10 +132,18 @@ async function loadReviews() {
   } catch (e) {
     console.warn("[Reviews] load failed:", e);
     if (e?.code === "permission-denied") {
-      loadErrorMsg = "⚠ Reviews are blocked by live Firestore rules. Click below to open Firebase Console & publish firestore.rules:";
-      if (alertEl) {
-        alertEl.innerHTML = `${loadErrorMsg} <a href="https://console.firebase.google.com/project/studyflow-7f652/firestore/rules" target="_blank" rel="noopener">Open Firebase Rules ↗</a> · <a href="https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules" target="_blank" rel="noopener">View firestore.rules ↗</a>`;
-        alertEl.hidden = false;
+      if (isReviewAdmin) {
+        loadErrorMsg = "⚠ Reviews are blocked by live Firestore rules. Publish firestore.rules:";
+        if (alertEl) {
+          alertEl.innerHTML = `${loadErrorMsg} <a href="https://console.firebase.google.com/project/studyflow-7f652/firestore/rules" target="_blank" rel="noopener">Open Firebase Rules ↗</a> · <a href="https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules" target="_blank" rel="noopener">View firestore.rules ↗</a>`;
+          alertEl.hidden = false;
+        }
+      } else {
+        loadErrorMsg = "Reviews are temporarily unavailable right now. Please check back soon.";
+        if (alertEl) {
+          alertEl.textContent = loadErrorMsg;
+          alertEl.hidden = false;
+        }
       }
       renderReviews();
       return;
@@ -302,9 +311,16 @@ document.getElementById("rvSortBtns")?.querySelectorAll("[data-rv-sort]").forEac
   });
 });
 
-onAuthStateChanged(getAuth(getApp()), (u) => {
+onAuthStateChanged(getAuth(getApp()), async (u) => {
   user = u;
   reviews = [];
+  isReviewAdmin = false;
+  if (u) {
+    try {
+      const adm = await getDoc(doc(db, "admins", u.uid));
+      isReviewAdmin = adm.exists();
+    } catch {}
+  }
   loadReviews();
 });
 

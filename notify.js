@@ -324,7 +324,7 @@ popSendBtn.onclick = async () => {
   if (!text) return;
   popSendBtn.disabled = true;
   try { await sendAnnouncement(text); popInput.value = ""; }
-  catch (e) { alert("Not sent: " + (e.code || e.message)); }
+  catch (e) { window.sfToast?.("Not sent: " + (e.code || e.message), "error"); }
   finally { popSendBtn.disabled = false; }
 };
 popInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); popSendBtn.click(); } });

@@ -457,7 +457,7 @@ function mountReviseHub() {
   // Queue buttons
   const subSel = () => document.getElementById("revSubjectSelect")?.value || "all";
   const openQueue = (entries, title) => {
-    if (!entries.length) { alert(`No cards in "${title}" right now — try "Learn 20 New"!`); return; }
+    if (!entries.length) { window.sfToast?.(`No cards in "${title}" right now — try "Learn 20 New"!`, "info"); return; }
     launchQueue(entries, title);
   };
   document.getElementById("revStartDueBtn")?.addEventListener("click", () => {
@@ -613,7 +613,7 @@ function startCustomQuiz() {
     deck.cards.forEach((card, idx) => pool.push({ deck, deckId: did, card, idx, id: `${did}__${idx}` }));
   });
   if (pool.length < 2) {
-    alert("Select at least 1 chapter with 2+ cards to start a quiz.");
+    window.sfToast?.("Select at least 1 chapter with 2+ cards to start a quiz.", "warn");
     return;
   }
   const desired = Math.max(1, Math.min(pool.length, Number(document.getElementById("qzCountInput")?.value || quizDesiredCount || 10)));

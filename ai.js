@@ -215,7 +215,7 @@ async function processFilesForAI(fileList) {
   const results = [];
   for (const file of Array.from(fileList || []).slice(0, 4)) {
     if (file.size > 20 * 1024 * 1024) {
-      alert(`"${file.name}" is larger than 20 MB. Please choose a smaller file.`);
+      window.sfToast?.(`"${file.name}" is larger than 20 MB. Please choose a smaller file.`, "warn");
       continue;
     }
     try {
@@ -243,7 +243,7 @@ async function processFilesForAI(fileList) {
       }
     } catch (e) {
       console.warn("Could not read attachment:", file.name, e);
-      alert(`Could not read "${file.name}".`);
+      window.sfToast?.(`Could not read "${file.name}".`, "error");
     }
   }
   return results;
@@ -301,7 +301,7 @@ function createVoiceRecorder(button, onAudioReady) {
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      alert("Voice recording is not supported in this browser.");
+      window.sfToast?.("Voice recording is not supported in this browser.", "warn");
       return;
     }
     try {
@@ -347,7 +347,7 @@ function createVoiceRecorder(button, onAudioReady) {
         if (secs >= 120) stop();
       }, 1000);
     } catch {
-      alert("Microphone permission denied. Allow mic access to send voice messages.");
+      window.sfToast?.("Microphone permission denied. Allow mic access to send voice messages.", "error");
     }
   });
 

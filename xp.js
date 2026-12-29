@@ -165,7 +165,32 @@ export function showXPToast({ text, subtext = "", variant = "xp", color = "" } =
     toast.classList.remove("show");
     toast.classList.add("hide");
     setTimeout(() => toast.remove(), 350);
-  }, variant === "levelup" ? 4200 : 2400);
+  }, variant === "levelup" ? 4200 : variant === "error" ? 3600 : 2600);
+}
+
+// Universal non-blocking toast helper (replaces native alert() across StudyFlow)
+export function sfToast(message, type = "info", subtext = "") {
+  const colors = {
+    success: "#34d399",
+    error: "#f87171",
+    warn: "#fbbf24",
+    info: "#60a5fa",
+    xp: ""
+  };
+  const icons = {
+    success: "✓ ",
+    error: "⚠ ",
+    warn: "⚡ ",
+    info: "✦ ",
+    xp: ""
+  };
+  const prefix = icons[type] ?? "";
+  showXPToast({
+    text: `${prefix}${String(message || "")}`,
+    subtext,
+    variant: type === "error" ? "error" : "xp",
+    color: colors[type] || ""
+  });
 }
 
 let lastKnownXP = null;
@@ -210,5 +235,7 @@ window.sfXP = {
   getXPBreakdown,
   getLevelInfo,
   showXPToast,
+  sfToast,
   syncXPFeedback
 };
+window.sfToast = sfToast;

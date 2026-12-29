@@ -29,7 +29,7 @@ $("musicBtn").addEventListener("click", () => {
       else if (list) src = `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}`;
     }
   } catch {}
-  if (!src) return alert("Paste a valid Spotify or YouTube link.");
+  if (!src) return window.sfToast?.("Paste a valid Spotify or YouTube link.", "warn");
   const frame = document.createElement("iframe");
   frame.src = src;
   frame.allow = "autoplay; encrypted-media";
@@ -39,7 +39,7 @@ $("musicBtn").addEventListener("click", () => {
 // Study rooms: built-in WebRTC video meetings right inside StudyFlow (no external redirects!)
 const openRoom = (code, name = "Study Room") => {
   if (window.sfVideoCall?.joinRoom) window.sfVideoCall.joinRoom(code, name);
-  else alert("Video room module is still loading. Please try again.");
+  else window.sfToast?.("Video room module is still loading. Please try again.", "info");
 };
 
 $("createRoom").addEventListener("click", async () => {

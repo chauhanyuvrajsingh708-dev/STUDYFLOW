@@ -5,7 +5,10 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
-  deleteUser
+  deleteUser,
+  GoogleAuthProvider,
+  signInWithPopup,
+  sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 import {
   getFirestore,
@@ -715,6 +718,11 @@ openFoundersBtn?.addEventListener("click", () => showWelcomeOverlay(1));
 let currentUser = null;
 let dataLoaded = false;
 let cloudSaveTimer = null;
+let retentionData = loadData("sf_retention", {});
+let multiNotes = loadData("sf_multi_notes", null);
+let mockTests = loadData("sf_mock_tests", []);
+let mistakes = loadData("sf_mistakes", []);
+let customDecks = loadData("sf_custom_decks", []);
 
 function scheduleCloudSave(immediate = false) {
   if (!currentUser || !dataLoaded) return;
@@ -731,6 +739,11 @@ function scheduleCloudSave(immediate = false) {
         flashcardProgress,
         flashcardSrs,
         flashcardRevMeta,
+        retentionData,
+        ...(Array.isArray(multiNotes) ? { multiNotes: multiNotes.slice(0, 100) } : {}),
+        mockTests: Array.isArray(mockTests) ? mockTests.slice(0, 200) : [],
+        mistakes: Array.isArray(mistakes) ? mistakes.slice(0, 250) : [],
+        customDecks: Array.isArray(customDecks) ? customDecks.slice(0, 50) : [],
         dailyCompletions,
         completedDays: completedDays.slice(-730),
         calendarArchive: calendarArchive.slice(-500),
@@ -898,6 +911,75 @@ authForm?.addEventListener("submit", async (e) => {
   }
 });
 
+// Forgot Password flow
+document.getElementById("forgotPasswordBtn")?.addEventListener("click", async () => {
+  const raw = (authUsername?.value || authEmail?.value || "").trim();
+  let targetEmail = raw.includes("@") ? raw : "";
+  if (!targetEmail && raw) {
+    try {
+      const snap = await getDoc(doc(db, "usernames", raw.toLowerCase()));
+      if (snap.exists() && snap.data()?.email) targetEmail = snap.data().email;
+    } catch {}
+  }
+  if (!targetEmail) {
+    const prompted = prompt("Enter your account email to receive a password reset link:")?.trim();
+    if (!prompted) return;
+    targetEmail = prompted;
+  }
+  try {
+    await sendPasswordResetEmail(auth, targetEmail);
+    if (authMessage) authMessage.textContent = `Password reset link sent to ${targetEmail}! Check Inbox / Spam.`;
+    window.sfToast?.("Password reset email sent!", "success", targetEmail);
+  } catch (err) {
+    const msg = err?.code === "auth/invalid-email"
+      ? "Please enter a valid email address."
+      : err?.code === "auth/user-not-found"
+        ? "No account found with that email."
+        : (err?.message || "Could not send reset email.");
+    if (authMessage) authMessage.textContent = msg;
+    window.sfToast?.(msg, "error");
+  }
+});
+
+// Google Sign-In flow
+document.getElementById("googleSignInBtn")?.addEventListener("click", async () => {
+  const gBtn = document.getElementById("googleSignInBtn");
+  try {
+    if (gBtn) gBtn.disabled = true;
+    if (authMessage) authMessage.textContent = "";
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const cred = await signInWithPopup(auth, provider);
+    const gUser = cred.user;
+    const uRef = doc(db, "users", gUser.uid);
+    const snap = await getDoc(uRef).catch(() => null);
+    if (!snap || !snap.exists()) {
+      await setDoc(uRef, {
+        email: gUser.email || "",
+        tasks: [],
+        notes: "",
+        academicProfile: { ...DEFAULT_PROFILE, userGoal: selectedGoal },
+        syllabusProgress: {},
+        createdAt: serverTimestamp()
+      }, { merge: true });
+    }
+    showOnlyScreen("app");
+    window.sfToast?.("Signed in with Google!", "success");
+  } catch (err) {
+    console.warn("Google Sign-In error:", err);
+    if (err?.code === "auth/popup-closed-by-user") return;
+    const msg = err?.code === "auth/unauthorized-domain"
+      ? "Add this domain in Firebase Auth → Authorized domains."
+      : err?.code === "auth/operation-not-allowed"
+        ? "Enable Google provider in Firebase Authentication → Sign-in method."
+        : (err?.message || "Google Sign-In failed.");
+    if (authMessage) authMessage.textContent = msg;
+    window.sfToast?.(msg, "error");
+  } finally {
+    if (gBtn) gBtn.disabled = false;
+  }
+});
+
 onAuthStateChanged(auth, async (user) => {
   dataLoaded = false;
   clearTimeout(cloudSaveTimer);
@@ -956,6 +1038,28 @@ onAuthStateChanged(auth, async (user) => {
         localStorage.setItem("sf_revision_meta", JSON.stringify(flashcardRevMeta));
       }
       window.sfFlashcards?.mergeCloudMastery?.(flashcardProgress, flashcardSrs, flashcardRevMeta);
+
+      if (cloudData.retentionData && typeof cloudData.retentionData === "object") {
+        retentionData = { ...retentionData, ...cloudData.retentionData };
+        localStorage.setItem("sf_retention", JSON.stringify(retentionData));
+      }
+      if (Array.isArray(cloudData.multiNotes) && cloudData.multiNotes.length > 0) {
+        multiNotes = cloudData.multiNotes;
+        localStorage.setItem("sf_multi_notes", JSON.stringify(multiNotes));
+      }
+      if (Array.isArray(cloudData.mockTests)) {
+        mockTests = cloudData.mockTests;
+        localStorage.setItem("sf_mock_tests", JSON.stringify(mockTests));
+      }
+      if (Array.isArray(cloudData.mistakes)) {
+        mistakes = cloudData.mistakes;
+        localStorage.setItem("sf_mistakes", JSON.stringify(mistakes));
+      }
+      if (Array.isArray(cloudData.customDecks)) {
+        customDecks = cloudData.customDecks;
+        localStorage.setItem("sf_custom_decks", JSON.stringify(customDecks));
+      }
+      window.dispatchEvent(new CustomEvent("sf:cloud-hydrated"));
 
       if (cloudData.dailyCompletions && typeof cloudData.dailyCompletions === "object") {
         Object.entries(cloudData.dailyCompletions).forEach(([k, v]) => {
@@ -1129,6 +1233,9 @@ function computeStudyStreak() {
   Object.entries(dailyCompletions).forEach(([k, v]) => {
     if (Number(v || 0) > 0) days.add(k);
   });
+  // Streak Freeze: frozen days bridge a missed day without losing the streak!
+  const frozen = Array.isArray(retentionData?.frozenDays) ? retentionData.frozenDays : [];
+  frozen.forEach((k) => { if (typeof k === "string") days.add(k); });
   if (days.size === 0) return 0;
 
   const cursor = new Date();
@@ -1304,7 +1411,7 @@ function closeEditTaskModal() {
 saveEditBtn?.addEventListener("click", () => {
   const newName = editTaskName.value.trim();
   if (!newName) {
-    alert("Task name cannot be empty.");
+    window.sfToast?.("Task name cannot be empty.", "warn");
     return;
   }
 
@@ -1440,7 +1547,7 @@ function renderTasks() {
 function addTask() {
   const name = taskInput.value.trim();
   if (!name) {
-    alert("Please enter a task first!");
+    window.sfToast?.("Please enter a task first!", "warn");
     return;
   }
 
@@ -1623,7 +1730,7 @@ function renderSubjectsUI() {
       chip.addEventListener("click", () => {
         if (academicProfile.visibleSubjects.includes(sub)) {
           if (academicProfile.visibleSubjects.length === 1) {
-            alert("Keep at least one subject visible on your homepage.");
+            window.sfToast?.("Keep at least one subject visible on your homepage.", "warn");
             return;
           }
           academicProfile.visibleSubjects = academicProfile.visibleSubjects.filter((s) => s !== sub);
@@ -2028,7 +2135,7 @@ document.getElementById("startTimer")?.addEventListener("click", () => {
         emitStatsUpdated();
         window.sfXP?.syncXPFeedback?.(window.sfApp?.getStats?.() || {}, false);
       }
-      alert("Your focus session is complete! Great work.");
+      window.sfToast?.("Focus session complete! Great work!", "success", "+25 XP earned");
     }
   }, 1000);
 });
@@ -2329,6 +2436,7 @@ const PAGES = [
   "planner",
   "subjects",
   "revise",
+  "mocks",
   "focus",
   "analytics",
   "calendar",
@@ -2508,6 +2616,40 @@ window.sfApp = {
     scheduleCloudSave();
   },
   getUser: () => currentUser,
+  getDailyCompletions: () => ({ ...dailyCompletions }),
+  getCompletedDays: () => [...completedDays],
+  getTasksSnapshot: () => tasks.map((t) => ({ ...t })),
+  getRetentionData: () => ({ ...retentionData }),
+  saveRetentionData: (next) => {
+    retentionData = { ...retentionData, ...(next || {}) };
+    localStorage.setItem("sf_retention", JSON.stringify(retentionData));
+    scheduleCloudSave();
+    updateStats();
+  },
+  getMultiNotes: () => (Array.isArray(multiNotes) ? multiNotes : null),
+  saveMultiNotes: (next) => {
+    multiNotes = Array.isArray(next) ? next : [];
+    localStorage.setItem("sf_multi_notes", JSON.stringify(multiNotes));
+    scheduleCloudSave();
+  },
+  getMockTests: () => (Array.isArray(mockTests) ? mockTests : []),
+  saveMockTests: (next) => {
+    mockTests = Array.isArray(next) ? next : [];
+    localStorage.setItem("sf_mock_tests", JSON.stringify(mockTests));
+    scheduleCloudSave();
+  },
+  getMistakes: () => (Array.isArray(mistakes) ? mistakes : []),
+  saveMistakes: (next) => {
+    mistakes = Array.isArray(next) ? next : [];
+    localStorage.setItem("sf_mistakes", JSON.stringify(mistakes));
+    scheduleCloudSave();
+  },
+  getCustomDecks: () => (Array.isArray(customDecks) ? customDecks : []),
+  saveCustomDecks: (next) => {
+    customDecks = Array.isArray(next) ? next : [];
+    localStorage.setItem("sf_custom_decks", JSON.stringify(customDecks));
+    scheduleCloudSave();
+  },
   setTopbarName: (label) => {
     if (userEmail && label) userEmail.textContent = label;
   },
@@ -3149,13 +3291,21 @@ function renderCalendarTasks() {
     return;
   }
 
-  container.innerHTML = dayTasks.map(task => `
-    <div class="calendar-task ${task.done ? "completed" : "pending"}">
-      <strong>${task.name}</strong>
-      <p>${task.subject || "General"}</p>
-      <small>${task.done ? "✓ Completed" : "○ Pending"}</small>
-    </div>
-  `).join("");
+  // XSS-safe DOM rendering for user-created task titles & subjects
+  container.replaceChildren(
+    ...dayTasks.map((task) => {
+      const card = document.createElement("div");
+      card.className = `calendar-task ${task.done ? "completed" : "pending"}`;
+      const strong = document.createElement("strong");
+      strong.textContent = String(task.name || "");
+      const sub = document.createElement("p");
+      sub.textContent = String(task.subject || "General");
+      const status = document.createElement("small");
+      status.textContent = task.done ? "✓ Completed" : "○ Pending";
+      card.append(strong, sub, status);
+      return card;
+    })
+  );
 }
 
 document.getElementById("prevMonth")?.addEventListener("click", () => {

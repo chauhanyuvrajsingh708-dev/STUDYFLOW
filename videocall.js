@@ -106,26 +106,31 @@ let pendingIncoming = null;
 
 const $ = (id) => document.getElementById(id);
 const setStatus = (t) => { if ($("vcStatus")) $("vcStatus").textContent = t; };
+let isCallAdmin = false;
 const showPermAlert = (msg) => {
   const elAlert = $("vcPermAlert");
   if (!elAlert) return;
   if (!msg) { elAlert.hidden = true; elAlert.textContent = ""; return; }
   elAlert.hidden = false;
   elAlert.innerHTML = "";
-  elAlert.append(document.createTextNode(msg + " "));
-  const fbLink = el("a", {
-    href: "https://console.firebase.google.com/project/studyflow-7f652/firestore/rules",
-    target: "_blank",
-    rel: "noopener",
-    textContent: "Open Firebase Rules ↗"
-  });
-  const ghLink = el("a", {
-    href: "https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules",
-    target: "_blank",
-    rel: "noopener",
-    textContent: "View firestore.rules ↗"
-  });
-  elAlert.append(fbLink, document.createTextNode(" · "), ghLink);
+  if (isCallAdmin) {
+    elAlert.append(document.createTextNode(msg + " "));
+    const fbLink = el("a", {
+      href: "https://console.firebase.google.com/project/studyflow-7f652/firestore/rules",
+      target: "_blank",
+      rel: "noopener",
+      textContent: "Open Firebase Rules ↗"
+    });
+    const ghLink = el("a", {
+      href: "https://github.com/chauhanyuvrajsingh708-dev/STUDYFLOW/blob/main/firestore.rules",
+      target: "_blank",
+      rel: "noopener",
+      textContent: "View firestore.rules ↗"
+    });
+    elAlert.append(fbLink, document.createTextNode(" · "), ghLink);
+  } else {
+    elAlert.textContent = "Video/voice calls are temporarily unavailable. Please try again later.";
+  }
 };
 
 /* SOFT WEB AUDIO RINGTONE */
@@ -421,7 +426,7 @@ function syncControlLabels() {
 
 async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPublic = false, callType = "video", allowedUsers = null } = {}) {
   if (!user) {
-    alert("Please sign in first to join a call.");
+    window.sfToast?.("Please sign in first to join a call.", "warn");
     return;
   }
   await leaveCall(false);
@@ -563,12 +568,12 @@ async function joinVideoRoom(code, title = "Study Room", { isNew = false, isPubl
               ed.onclick = async () => {
                 const next = prompt("Edit message:", m.text || "")?.trim();
                 if (!next || next === m.text) return;
-                await updateDoc(doc(db, "videoRooms", code, "messages", d.id), { text: next.slice(0, 500), editedAt: Date.now() }).catch((e) => alert("Edit failed: " + (e.code || e.message)));
+                await updateDoc(doc(db, "videoRooms", code, "messages", d.id), { text: next.slice(0, 500), editedAt: Date.now() }).catch((e) => window.sfToast?.("Edit failed: " + (e.code || e.message), "error"));
               };
               const dl = el("button", { type: "button", className: "fr-msg-act", textContent: "🗑", title: "Delete (5 min)" });
               dl.onclick = async () => {
                 if (!confirm("Delete this message?")) return;
-                await deleteDoc(doc(db, "videoRooms", code, "messages", d.id)).catch((e) => alert("Delete failed: " + (e.code || e.message)));
+                await deleteDoc(doc(db, "videoRooms", code, "messages", d.id)).catch((e) => window.sfToast?.("Delete failed: " + (e.code || e.message), "error"));
               };
               meta.append(ed, dl);
             }
@@ -665,7 +670,7 @@ $("vcCamBtn")?.addEventListener("click", async () => {
       }
     } catch {
       syncControlLabels();
-      alert("Could not turn on camera — check browser permissions.");
+      window.sfToast?.("Could not turn on camera — check browser permissions.", "error");
     } finally {
       camBtn.disabled = false;
     }
@@ -680,7 +685,7 @@ $("vcCamBtn")?.addEventListener("click", async () => {
 
 $("vcShareBtn")?.addEventListener("click", async () => {
   if (!navigator.mediaDevices?.getDisplayMedia) {
-    alert("Screen sharing isn't supported on this browser.");
+    window.sfToast?.("Screen sharing isn't supported on this browser.", "warn");
     return;
   }
   if (isSharing) {
@@ -743,7 +748,7 @@ async function sendRoomMsg() {
     if (e?.code === "permission-denied") {
       showPermAlert("⚠ Chat permission denied. Re-publish firestore.rules in Firebase Console.");
     } else {
-      alert("Chat failed: " + (e.code || e.message));
+      window.sfToast?.("Chat failed: " + (e.code || e.message), "error");
     }
   }
 }
@@ -806,15 +811,20 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
-onAuthStateChanged(getAuth(getApp()), (u) => {
+onAuthStateChanged(getAuth(getApp()), async (u) => {
   inviteUnsub?.();
   inviteUnsub = null;
   hideIncomingPopup();
   user = u;
+  isCallAdmin = false;
   if (!u) {
     if (activeCode) leaveCall(false);
     return;
   }
+  try {
+    const adm = await getDoc(doc(db, "admins", u.uid));
+    isCallAdmin = adm.exists();
+  } catch {}
 
   // Listen for incoming voice & video call invites!
   inviteUnsub = onSnapshot(
